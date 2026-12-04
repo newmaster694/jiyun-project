@@ -40,3 +40,4 @@ build/
 
 ### custom
 .idea/**
+**/src/main/resources/application.yml
