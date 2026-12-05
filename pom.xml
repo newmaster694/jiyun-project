@@ -10,6 +10,7 @@
 	<packaging>pom</packaging>
 	<modules>
 		<module>jiyun-admin</module>
+		<module>jiyun-common</module>
 	</modules>
 	
 	<parent>

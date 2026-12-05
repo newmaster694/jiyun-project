@@ -1,21 +1,20 @@
 package com.jiyun.admin.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
-
-import java.time.LocalDateTime;
-import java.util.Date;
+import com.jiyun.common.annotation.Unique;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.experimental.Accessors;
+
+import java.time.LocalDateTime;
 
 /**
  * 系统用户表（员工）
  */
 @Data
 @AllArgsConstructor
-@TableName(value = "sys_user")
+@Accessors(chain = true)
 public class SysUser {
     /**
      * 系统用户id
@@ -26,6 +25,7 @@ public class SysUser {
     /**
      * 登录用户名（唯一字段）
      */
+    @Unique(msg = "用户名已被注册")
     private String username;
 
     /**
@@ -41,16 +41,19 @@ public class SysUser {
     /**
      * 身份证号码
      */
+    @Unique(msg = "身份证号已被注册")
     private String idCard;
 
     /**
      * 手机号（唯一字段）
      */
+    @Unique(msg = "手机号已被注册")
     private String phone;
 
     /**
      * 邮箱号（唯一字段）
      */
+    @Unique(msg = "邮箱号已被注册")
     private String email;
 
     /**
