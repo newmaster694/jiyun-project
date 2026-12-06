@@ -12,7 +12,6 @@ import lombok.Data;
  */
 @Data
 @AllArgsConstructor
-@TableName(value = "sys_user_role")
 public class SysUserRole {
     /**
      * 用户id

@@ -8,14 +8,17 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
 import java.util.Date;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
 
 /**
  * 系统操作记录表
  */
-@Data
 @AllArgsConstructor
-@TableName(value = "sys_oper_log")
+@Builder
+@Data
 public class SysOperLog {
     /**
      * 操作记录id
@@ -47,6 +50,8 @@ public class SysOperLog {
      * 操作结果（0失败 1成功）
      */
     private Boolean status;
+    
+    private String errorMsg;
 
     /**
      * 创建时间

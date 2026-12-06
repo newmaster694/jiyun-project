@@ -12,7 +12,6 @@ import lombok.Data;
  */
 @Data
 @AllArgsConstructor
-@TableName(value = "sys_role_permission")
 public class SysRolePermission {
     
     /**

@@ -15,7 +15,6 @@ import lombok.Data;
  */
 @Data
 @AllArgsConstructor
-@TableName(value = "sys_permission")
 public class SysPermission {
     /**
      * 权限id
