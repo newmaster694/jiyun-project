@@ -2,7 +2,8 @@ package com.jiyun.admin.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.crypto.digest.BCrypt;
-import com.jiyun.admin.dao.SysOperLogMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.dao.SysUserRoleMapper;
 import com.jiyun.admin.domain.dto.SysUserDTO;
@@ -22,7 +23,6 @@ public class SysUserServiceImpl implements ISysUserService {
 	
 	private final SysUserMapper sysUserMapper;
 	private final SysUserRoleMapper sysUserRoleMapper;
-	private final SysOperLogMapper sysOperLogMapper;
 	
 	@Transactional
 	@Override
@@ -41,5 +41,36 @@ public class SysUserServiceImpl implements ISysUserService {
 					.map(item -> new SysUserRole(user.getId(), item.getId())).toList();
 			sysUserRoleMapper.insert(sysUserRoleList);
 		}
+	}
+	
+	@Transactional
+	@Override
+	public void removeUser(List<Long> ids) {
+		//将这些 id 对应的系统用户查询出来
+		List<SysUser> sysUserList = sysUserMapper.selectByIds(ids);
+		if (sysUserList.isEmpty()) {
+			return;
+		}
+		
+		//将查出的系统用户列表做处理（包括用户名加上删除时间，清空手机号、邮箱号等唯一信息，将 isDelete 字段设置为1）
+		for (SysUser item : sysUserList) {
+			LambdaUpdateWrapper<SysUser> updateWrapper = new LambdaUpdateWrapper<>();
+			
+			// 这里要单独设置 updateWrapper，因为直接给字段设置为 null 值的话 mp 会默认跳过
+			updateWrapper.eq(SysUser::getId, item.getId())
+					.set(SysUser::getUsername, "账号已注销" + LocalDateTime.now())
+					.set(SysUser::getPhone, null)
+					.set(SysUser::getEmail, null)
+					.set(SysUser::getUpdateAt, LocalDateTime.now());
+			
+			sysUserMapper.update(updateWrapper);
+		}
+		
+		sysUserMapper.deleteByIds(ids);
+		
+		LambdaQueryWrapper<SysUserRole> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.in(SysUserRole::getUserId, ids);
+		
+		sysUserRoleMapper.delete(queryWrapper);
 	}
 }

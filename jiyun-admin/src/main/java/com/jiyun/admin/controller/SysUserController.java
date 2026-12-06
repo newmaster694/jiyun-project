@@ -5,10 +5,9 @@ import com.jiyun.admin.service.ISysUserService;
 import com.jiyun.common.model.Result;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
@@ -26,6 +25,18 @@ public class SysUserController {
 	@PostMapping
 	public Result<Void> createUser(@RequestBody @Valid SysUserDTO sysUserDTO) {
 		sysUserService.addSysUser(sysUserDTO);
+		return Result.success("操作成功");
+	}
+	
+	/**
+	 * 删除系统用户资料
+	 *
+	 * @param ids 系统用户id
+	 * @return 操作成功消息
+	 */
+	@DeleteMapping
+	public Result<Void> removeUser(@RequestParam("ids") List<Long> ids) {
+		sysUserService.removeUser(ids);
 		return Result.success("操作成功");
 	}
 }
