@@ -58,7 +58,7 @@ public class SysUserServiceImpl implements ISysUserService {
 			
 			// 这里要单独设置 updateWrapper，因为直接给字段设置为 null 值的话 mp 会默认跳过
 			updateWrapper.eq(SysUser::getId, item.getId())
-					.set(SysUser::getUsername, "账号已注销" + LocalDateTime.now())
+					.set(SysUser::getUsername, "账号已注销-" + item.getId())
 					.set(SysUser::getPhone, null)
 					.set(SysUser::getEmail, null)
 					.set(SysUser::getUpdateAt, LocalDateTime.now());
@@ -72,5 +72,27 @@ public class SysUserServiceImpl implements ISysUserService {
 		queryWrapper.in(SysUserRole::getUserId, ids);
 		
 		sysUserRoleMapper.delete(queryWrapper);
+	}
+	
+	@Transactional
+	@Override
+	public void updateUser(SysUserDTO sysUserDTO) {
+		SysUser user = BeanUtil.copyProperties(sysUserDTO, SysUser.class);
+		sysUserMapper.updateById(user);
+		
+		if (sysUserDTO.roles() != null) {
+			//把原来的角色都删除
+			LambdaQueryWrapper<SysUserRole> queryWrapper = new LambdaQueryWrapper<>();
+			
+			//delete * from sys_user_role where user_id in #{userId}
+			queryWrapper.in(SysUserRole::getUserId, sysUserDTO.id());
+			
+			sysUserRoleMapper.delete(queryWrapper);
+			
+			//添加新的角色
+			List<SysUserRole> sysUserRoleList = sysUserDTO.roles().stream()
+					.map(item -> new SysUserRole(user.getId(), item.getId())).toList();
+			sysUserRoleMapper.insert(sysUserRoleList);
+		}
 	}
 }

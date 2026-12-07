@@ -2,6 +2,8 @@ package com.jiyun.admin.common;
 
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.Result;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -17,6 +19,16 @@ public class GlobalExceptionHandler {
 		String msg = e.getBindingResult().getFieldErrors().stream()
 				.findFirst() //取得是错误消息列表的第一个（比如用户名和手机号都有重复，只会提示 “用户名已被注册”）
 				.map(FieldError::getDefaultMessage)
+				.orElse("参数校验失败");
+		
+		return Result.fail(msg);
+	}
+	
+	@ExceptionHandler(ConstraintViolationException.class)
+	public Result<Void> handleConstraintViolationException(ConstraintViolationException e) {
+		String msg = e.getConstraintViolations().stream()
+				.findFirst()
+				.map(ConstraintViolation::getMessage)
 				.orElse("参数校验失败");
 		
 		return Result.fail(msg);

@@ -17,4 +17,11 @@ public interface ISysUserService {
 	 * @param ids 用户id 列表
 	 */
 	void removeUser(List<Long> ids);
+	
+	/**
+	 * 更新用户信息接口
+	 *
+	 * @param sysUserDTO 更新的用户信息
+	 */
+	void updateUser(SysUserDTO sysUserDTO);
 }

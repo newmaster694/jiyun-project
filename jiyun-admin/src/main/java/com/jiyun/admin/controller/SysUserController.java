@@ -1,14 +1,20 @@
 package com.jiyun.admin.controller;
 
+import com.jiyun.admin.common.RequestGroup;
 import com.jiyun.admin.domain.dto.SysUserDTO;
 import com.jiyun.admin.service.ISysUserService;
 import com.jiyun.common.model.Result;
-import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * 系统用户管理控制器
+ */
+@Validated
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/sys-user")
@@ -23,7 +29,7 @@ public class SysUserController {
 	 * @return 操作成功消息
 	 */
 	@PostMapping
-	public Result<Void> createUser(@RequestBody @Valid SysUserDTO sysUserDTO) {
+	public Result<Void> createUser(@RequestBody @Validated(RequestGroup.Insert.class) SysUserDTO sysUserDTO) {
 		sysUserService.addSysUser(sysUserDTO);
 		return Result.success("操作成功");
 	}
@@ -35,8 +41,19 @@ public class SysUserController {
 	 * @return 操作成功消息
 	 */
 	@DeleteMapping
-	public Result<Void> removeUser(@RequestParam("ids") List<Long> ids) {
+	public Result<Void> removeUser(@RequestParam("ids") @NotEmpty(message = "传入的id值不能为空") List<Long> ids) {
 		sysUserService.removeUser(ids);
+		return Result.success("操作成功");
+	}
+	
+	/**
+	 * 更新系统用户资料
+	 *
+	 * @return 操作成功消息
+	 */
+	@PutMapping
+	public Result<Void> updateUser(@RequestBody @Validated(RequestGroup.Update.class) SysUserDTO sysUserDTO) {
+		sysUserService.updateUser(sysUserDTO);
 		return Result.success("操作成功");
 	}
 }
