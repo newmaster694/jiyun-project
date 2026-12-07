@@ -1,15 +1,20 @@
 package com.jiyun.admin.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.dao.SysUserRoleMapper;
+import com.jiyun.admin.domain.dto.QuerySysUserDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
 import com.jiyun.admin.domain.entity.SysUser;
 import com.jiyun.admin.domain.entity.SysUserRole;
+import com.jiyun.admin.domain.vo.SysUserVO;
 import com.jiyun.admin.service.ISysUserService;
+import com.jiyun.common.model.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,7 +63,7 @@ public class SysUserServiceImpl implements ISysUserService {
 			
 			// 这里要单独设置 updateWrapper，因为直接给字段设置为 null 值的话 mp 会默认跳过
 			updateWrapper.eq(SysUser::getId, item.getId())
-					.set(SysUser::getUsername, "账号已注销-" + item.getId())
+					.set(SysUser::getUsername, "账号已注销")
 					.set(SysUser::getPhone, null)
 					.set(SysUser::getEmail, null)
 					.set(SysUser::getUpdateAt, LocalDateTime.now());
@@ -94,5 +99,35 @@ public class SysUserServiceImpl implements ISysUserService {
 					.map(item -> new SysUserRole(user.getId(), item.getId())).toList();
 			sysUserRoleMapper.insert(sysUserRoleList);
 		}
+	}
+	
+	@Override
+	public PageResult<SysUserVO> getUserPage(Integer number, Integer limit, QuerySysUserDTO condition) {
+		String username = condition.username();
+		
+		List<Long> uidList;
+		
+		//构造查询条件
+		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper
+				.like(StrUtil.isNotBlank(username), SysUser::getUsername, username);
+		
+		String roleCode = condition.roleCode();
+		if (StrUtil.isNotBlank(roleCode)) {
+			uidList = sysUserRoleMapper.selectUserIdByRoleCode(roleCode);
+			if (uidList.isEmpty()) {
+				//这个分支代表查询条件中的角色下没有任何用户，直接返回空
+				return new PageResult<>(List.of(), 0L);
+			}
+			queryWrapper.in(SysUser::getId, uidList);
+		}
+		
+		Page<SysUser> page = sysUserMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		
+		List<SysUserVO> records = page.getRecords().stream()
+				.map(item -> BeanUtil.copyProperties(item, SysUserVO.class))
+				.toList();
+		
+		return new PageResult<>(records, page.getTotal());
 	}
 }

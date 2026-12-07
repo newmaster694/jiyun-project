@@ -1,6 +1,9 @@
 package com.jiyun.admin.service;
 
+import com.jiyun.admin.domain.dto.QuerySysUserDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
+import com.jiyun.admin.domain.vo.SysUserVO;
+import com.jiyun.common.model.PageResult;
 
 import java.util.List;
 
@@ -24,4 +27,14 @@ public interface ISysUserService {
 	 * @param sysUserDTO 更新的用户信息
 	 */
 	void updateUser(SysUserDTO sysUserDTO);
+	
+	/**
+	 * 分页查询用户信息接口
+	 *
+	 * @param number    页码
+	 * @param limit     每页大小
+	 * @param condition 查询条件
+	 * @return {@code SysUserVO}
+	 */
+	PageResult<SysUserVO> getUserPage(Integer number, Integer limit, QuerySysUserDTO condition);
 }
