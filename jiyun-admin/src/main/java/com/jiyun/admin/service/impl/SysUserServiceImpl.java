@@ -10,10 +10,16 @@ import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.dao.SysUserRoleMapper;
 import com.jiyun.admin.domain.dto.QuerySysUserDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
+import com.jiyun.admin.domain.entity.SysPermission;
+import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.domain.entity.SysUser;
 import com.jiyun.admin.domain.entity.SysUserRole;
+import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
+import com.jiyun.admin.service.ISysPermissionService;
+import com.jiyun.admin.service.ISysRoleService;
 import com.jiyun.admin.service.ISysUserService;
+import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,6 +34,9 @@ public class SysUserServiceImpl implements ISysUserService {
 	
 	private final SysUserMapper sysUserMapper;
 	private final SysUserRoleMapper sysUserRoleMapper;
+	
+	private final ISysRoleService sysRoleService;
+	private final ISysPermissionService sysPermissionService;
 	
 	@Transactional
 	@Override
@@ -112,9 +121,9 @@ public class SysUserServiceImpl implements ISysUserService {
 		queryWrapper
 				.like(StrUtil.isNotBlank(username), SysUser::getUsername, username);
 		
-		String roleCode = condition.roleCode();
-		if (StrUtil.isNotBlank(roleCode)) {
-			uidList = sysUserRoleMapper.selectUserIdByRoleCode(roleCode);
+		Long roleId = condition.roleId();
+		if (roleId != null) {
+			uidList = sysUserRoleMapper.selectUserList(roleId);
 			if (uidList.isEmpty()) {
 				//这个分支代表查询条件中的角色下没有任何用户，直接返回空
 				return new PageResult<>(List.of(), 0L);
@@ -129,5 +138,29 @@ public class SysUserServiceImpl implements ISysUserService {
 				.toList();
 		
 		return new PageResult<>(records, page.getTotal());
+	}
+	
+	@Override
+	public SysUserDetailsVO getUserDetails(Long id) {
+		SysUser sysUser = sysUserMapper.selectById(id);
+		
+		//这里要判空
+		if (sysUser == null) {
+			throw new ServiceException("用户不存在或者已被删除");
+		}
+		
+		SysUserDetailsVO result = BeanUtil.copyProperties(sysUser, SysUserDetailsVO.class);
+		
+		List<SysRole> roleList = sysRoleService.getUserRoleById(id);
+		
+		if (roleList != null && !roleList.isEmpty()) {
+			result.setRoleList(roleList);
+			
+			List<Long> roleIds = roleList.stream().map(SysRole::getId).toList();
+			List<SysPermission> perList = sysPermissionService.getPerListByRoleIds(roleIds);
+			result.setPermissionList(perList);
+		}
+		
+		return result;
 	}
 }

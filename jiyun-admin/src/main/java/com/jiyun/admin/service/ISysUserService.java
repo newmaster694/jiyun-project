@@ -2,6 +2,7 @@ package com.jiyun.admin.service;
 
 import com.jiyun.admin.domain.dto.QuerySysUserDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
+import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
 import com.jiyun.common.model.PageResult;
 
@@ -37,4 +38,6 @@ public interface ISysUserService {
 	 * @return {@code SysUserVO}
 	 */
 	PageResult<SysUserVO> getUserPage(Integer number, Integer limit, QuerySysUserDTO condition);
+	
+	SysUserDetailsVO getUserDetails(Long id);
 }

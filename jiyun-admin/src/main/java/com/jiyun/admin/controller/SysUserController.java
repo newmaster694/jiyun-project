@@ -3,6 +3,7 @@ package com.jiyun.admin.controller;
 import com.jiyun.admin.common.RequestGroup;
 import com.jiyun.admin.domain.dto.QuerySysUserDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
+import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
 import com.jiyun.admin.service.ISysUserService;
 import com.jiyun.common.model.PageResult;
@@ -10,7 +11,6 @@ import com.jiyun.common.model.Result;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +19,6 @@ import java.util.List;
 /**
  * 系统用户管理控制器
  */
-@Slf4j
 @Validated
 @RequiredArgsConstructor
 @RestController
@@ -70,5 +69,17 @@ public class SysUserController {
 	public Result<PageResult<SysUserVO>> getUserPage(@NotNull(message = "页码不能为空") Integer number, @NotNull(message = "每页大小不能为空") Integer limit, QuerySysUserDTO condition) {
 		PageResult<SysUserVO> result = sysUserService.getUserPage(number, limit, condition);
 		return Result.success("查询成功", result);
+	}
+	
+	/**
+	 * 获取系统用户详情接口
+	 *
+	 * @param id 用户id
+	 * @return 用户详情信息
+	 */
+	@GetMapping("/{id}")
+	public Result<SysUserDetailsVO> getUserDetails(@PathVariable Long id) {
+		SysUserDetailsVO userDetails = sysUserService.getUserDetails(id);
+		return Result.success("查询成功", userDetails);
 	}
 }
