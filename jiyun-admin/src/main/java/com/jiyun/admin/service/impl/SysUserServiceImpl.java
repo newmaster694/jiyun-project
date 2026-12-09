@@ -10,13 +10,11 @@ import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.dao.SysUserRoleMapper;
 import com.jiyun.admin.domain.dto.QuerySysUserDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
-import com.jiyun.admin.domain.entity.SysPermission;
 import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.domain.entity.SysUser;
 import com.jiyun.admin.domain.entity.SysUserRole;
 import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
-import com.jiyun.admin.service.ISysPermissionService;
 import com.jiyun.admin.service.ISysRoleService;
 import com.jiyun.admin.service.ISysUserService;
 import com.jiyun.common.exception.ServiceException;
@@ -25,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -36,7 +33,6 @@ public class SysUserServiceImpl implements ISysUserService {
 	private final SysUserRoleMapper sysUserRoleMapper;
 	
 	private final ISysRoleService sysRoleService;
-	private final ISysPermissionService sysPermissionService;
 	
 	@Transactional
 	@Override
@@ -46,7 +42,7 @@ public class SysUserServiceImpl implements ISysUserService {
 		String passwordHash = BCrypt.hashpw(sysUserDTO.password(), BCrypt.gensalt(10));
 		user.setPasswordHash(passwordHash);
 		
-		user.setCreateAt(LocalDateTime.now()).setUpdateAt(LocalDateTime.now()).setIsDelete(false);
+		user.setIsDelete(false);
 		
 		sysUserMapper.insert(user);
 		
@@ -74,8 +70,7 @@ public class SysUserServiceImpl implements ISysUserService {
 			updateWrapper.eq(SysUser::getId, item.getId())
 					.set(SysUser::getUsername, "账号已注销")
 					.set(SysUser::getPhone, null)
-					.set(SysUser::getEmail, null)
-					.set(SysUser::getUpdateAt, LocalDateTime.now());
+					.set(SysUser::getEmail, null);
 			
 			sysUserMapper.update(updateWrapper);
 		}
@@ -155,10 +150,6 @@ public class SysUserServiceImpl implements ISysUserService {
 		
 		if (roleList != null && !roleList.isEmpty()) {
 			result.setRoleList(roleList);
-			
-			List<Long> roleIds = roleList.stream().map(SysRole::getId).toList();
-			List<SysPermission> perList = sysPermissionService.getPerListByRoleIds(roleIds);
-			result.setPermissionList(perList);
 		}
 		
 		return result;

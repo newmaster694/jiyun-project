@@ -1,6 +1,8 @@
 package com.jiyun.admin.domain.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.jiyun.common.annotation.CheckUnique;
 import com.jiyun.common.annotation.Unique;
@@ -43,5 +45,6 @@ public class SysRole {
     /**
      * 创建时间
      */
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createAt;
 }
