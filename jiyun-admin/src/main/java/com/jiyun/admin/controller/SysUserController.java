@@ -1,11 +1,13 @@
 package com.jiyun.admin.controller;
 
 import com.jiyun.admin.common.RequestGroup;
+import com.jiyun.admin.domain.dto.AuthDTO;
 import com.jiyun.admin.domain.dto.QuerySysUserDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
 import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
 import com.jiyun.admin.service.ISysUserService;
+import com.jiyun.admin.service.impl.AuthService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import jakarta.validation.constraints.NotEmpty;
@@ -29,6 +31,14 @@ import java.util.List;
 public class SysUserController {
 	
 	private final ISysUserService sysUserService;
+	
+	private final AuthService authService;
+	
+	@PostMapping("/login/{type}")
+	public Result<Void> login(@PathVariable String type, @RequestBody AuthDTO authDTO) {
+		authService.createAuthHandler(type, authDTO);
+		return Result.success("登录成功");
+	}
 	
 	/**
 	 * 创建系统用户
