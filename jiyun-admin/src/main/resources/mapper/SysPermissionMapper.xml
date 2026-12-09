@@ -21,6 +21,7 @@
 				<where>
 					<if test="ids != null and ids.size != 0" >
 						role_id in
+						<!-- 使用 List 这类集合对象的的时候手写 SQL 拼接需要使用 foreach 循环接收 -->
 						<foreach collection="ids" item="id" open="(" separator="," close=")">
 							#{id}
 						</foreach>

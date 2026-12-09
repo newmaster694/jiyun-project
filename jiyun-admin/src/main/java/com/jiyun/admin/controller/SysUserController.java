@@ -17,12 +17,15 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * 系统用户管理控制器
+ * 系统用户管理接口
+ *
+ * @author newmaster
+ * @version 1.0.0
  */
 @Validated
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/sys-user")
+@RequestMapping("/sys/user")
 public class SysUserController {
 	
 	private final ISysUserService sysUserService;
