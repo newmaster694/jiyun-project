@@ -1,5 +1,8 @@
 package com.jiyun.admin.common;
 
+import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.exception.NotRoleException;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.Result;
 import jakarta.validation.ConstraintViolation;
@@ -37,6 +40,21 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(ServiceException.class)
 	public Result<Void> handleServiceException(Exception exception) {
 		return Result.fail(exception.getMessage());
+	}
+	
+	@ExceptionHandler(NotLoginException.class)
+	public Result<Void> handleNotLoginException(NotLoginException exception) {
+		return Result.fail("未登录或登录已过期，请重新登录");
+	}
+	
+	@ExceptionHandler(NotRoleException.class)
+	public Result<Void> handleNotRoleException(NotRoleException exception) {
+		return Result.fail("无权限：需要角色 " + exception.getRole());
+	}
+	
+	@ExceptionHandler(NotPermissionException.class)
+	public Result<Void> handleNotPermissionException(NotPermissionException exception) {
+		return Result.fail("无权限：需要权限 " + exception.getPermission());
 	}
 	
 	@ExceptionHandler(Exception.class)
