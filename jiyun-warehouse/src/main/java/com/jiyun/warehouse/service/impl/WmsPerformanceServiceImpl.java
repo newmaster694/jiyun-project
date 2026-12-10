@@ -15,6 +15,7 @@ import com.jiyun.warehouse.domain.vo.PerformanceRankVO;
 import com.jiyun.warehouse.domain.vo.PerformanceTrendVO;
 import com.jiyun.warehouse.service.IWmsPerformanceService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.aop.framework.AopContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,13 +23,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 
 @RequiredArgsConstructor
@@ -88,12 +83,14 @@ public class WmsPerformanceServiceImpl implements IWmsPerformanceService {
 	
 	@Override
 	public void incrementInbound(Long userId, int count) {
-		recordActivity(new PerformanceRecordDTO(userId, 0, 0, 0, count, null));
+		IWmsPerformanceService wmsPerformanceService = (IWmsPerformanceService) AopContext.currentProxy();
+		wmsPerformanceService.recordActivity(new PerformanceRecordDTO(userId, 0, 0, 0, count, null));
 	}
 	
 	@Override
 	public void incrementSort(Long userId, int count, int correct) {
-		recordActivity(new PerformanceRecordDTO(userId, 0, count, correct, 0, null));
+		IWmsPerformanceService wmsPerformanceService = (IWmsPerformanceService) AopContext.currentProxy();
+		wmsPerformanceService.recordActivity(new PerformanceRecordDTO(userId, 0, count, correct, 0, null));
 	}
 	
 	@Transactional(rollbackFor = Exception.class)
