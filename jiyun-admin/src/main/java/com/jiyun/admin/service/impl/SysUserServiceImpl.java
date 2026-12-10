@@ -34,7 +34,7 @@ public class SysUserServiceImpl implements ISysUserService {
 	
 	private final ISysRoleService sysRoleService;
 	
-	@Transactional
+	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void addSysUser(SysUserDTO sysUserDTO) {
 		SysUser user = BeanUtil.copyProperties(sysUserDTO, SysUser.class);
@@ -53,7 +53,7 @@ public class SysUserServiceImpl implements ISysUserService {
 		}
 	}
 	
-	@Transactional
+	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void removeUser(List<Long> ids) {
 		//将这些 id 对应的系统用户查询出来
@@ -83,7 +83,7 @@ public class SysUserServiceImpl implements ISysUserService {
 		sysUserRoleMapper.delete(queryWrapper);
 	}
 	
-	@Transactional
+	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void updateUser(SysUserDTO sysUserDTO) {
 		SysUser user = BeanUtil.copyProperties(sysUserDTO, SysUser.class);
