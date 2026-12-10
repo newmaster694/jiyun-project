@@ -1,0 +1,151 @@
+package com.jiyun.admin.controller;
+
+import com.jiyun.admin.anno.OperLog;
+import com.jiyun.admin.domain.enums.OperationType;
+import com.jiyun.admin.domain.dto.AssignWorkOrderDTO;
+import com.jiyun.admin.domain.dto.CreateWorkOrderDTO;
+import com.jiyun.admin.domain.dto.HandleWorkOrderDTO;
+import com.jiyun.admin.domain.dto.QueryWorkOrderDTO;
+import com.jiyun.admin.domain.dto.ReviewWorkOrderDTO;
+import com.jiyun.admin.domain.dto.TriggerWorkOrderDTO;
+import com.jiyun.admin.domain.vo.WorkOrderDetailsVO;
+import com.jiyun.admin.domain.vo.WorkOrderStatsVO;
+import com.jiyun.admin.domain.vo.WorkOrderVO;
+import com.jiyun.admin.service.IWorkOrderService;
+import com.jiyun.admin.service.IWorkOrderTriggerService;
+import com.jiyun.common.model.PageResult;
+import com.jiyun.common.model.Result;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 物流异常工单接口
+ *
+ * @author newmaster
+ * @version 1.0.0
+ */
+@Validated
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/work/order")
+public class WorkOrderController {
+	
+	private final IWorkOrderService workOrderService;
+	
+	private final IWorkOrderTriggerService workOrderTriggerService;
+	
+	/**
+	 * 手动创建工单
+	 *
+	 * @return 新工单id
+	 */
+	@OperLog(module = "异常工单", type = OperationType.CREATE, content = "手动创建工单")
+	@PostMapping
+	public Result<Long> createWorkOrder(@RequestBody @Validated CreateWorkOrderDTO createWorkOrderDTO) {
+		Long id = workOrderService.createWorkOrder(createWorkOrderDTO);
+		return Result.success("创建成功", id);
+	}
+	
+	/**
+	 * 规则引擎自动建单：接收业务模块上报的异常事实数据，命中规则后自动创建工单
+	 *
+	 * @return 创建的工单id列表
+	 */
+	@OperLog(module = "异常工单", type = OperationType.CREATE, content = "规则引擎自动建单")
+	@PostMapping("/trigger")
+	public Result<List<Long>> triggerByRules(@RequestBody @Validated TriggerWorkOrderDTO triggerWorkOrderDTO) {
+		List<Long> ids = workOrderTriggerService.triggerByRules(triggerWorkOrderDTO);
+		return Result.success("触发成功", ids);
+	}
+	
+	/**
+	 * 分配工单
+	 */
+	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "分配工单")
+	@PutMapping("/assign")
+	public Result<Void> assign(@RequestBody @Validated AssignWorkOrderDTO assignWorkOrderDTO) {
+		workOrderService.assign(assignWorkOrderDTO);
+		return Result.success("分配成功");
+	}
+	
+	/**
+	 * 开始处理工单
+	 */
+	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "开始处理工单")
+	@PutMapping("/process")
+	public Result<Void> process(@RequestBody @Validated HandleWorkOrderDTO handleWorkOrderDTO) {
+		workOrderService.process(handleWorkOrderDTO);
+		return Result.success("操作成功");
+	}
+	
+	/**
+	 * 提交复核
+	 */
+	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "提交工单复核")
+	@PutMapping("/submit")
+	public Result<Void> submit(@RequestBody @Validated HandleWorkOrderDTO handleWorkOrderDTO) {
+		workOrderService.submit(handleWorkOrderDTO);
+		return Result.success("提交成功");
+	}
+	
+	/**
+	 * 复核工单（通过/驳回）
+	 */
+	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "复核工单")
+	@PutMapping("/review")
+	public Result<Void> review(@RequestBody @Validated ReviewWorkOrderDTO reviewWorkOrderDTO) {
+		workOrderService.review(reviewWorkOrderDTO);
+		return Result.success("复核完成");
+	}
+	
+	/**
+	 * 关闭工单
+	 */
+	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "关闭工单")
+	@PutMapping("/close")
+	public Result<Void> close(@RequestBody @Validated HandleWorkOrderDTO handleWorkOrderDTO) {
+		workOrderService.close(handleWorkOrderDTO);
+		return Result.success("关闭成功");
+	}
+	
+	/**
+	 * 分页查询工单
+	 */
+	@GetMapping("/page")
+	public Result<PageResult<WorkOrderVO>> getWorkOrderPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
+	                                                        @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
+	                                                        QueryWorkOrderDTO condition) {
+		PageResult<WorkOrderVO> result = workOrderService.getWorkOrderPage(number, limit, condition);
+		return Result.success("查询成功", result);
+	}
+	
+	/**
+	 * 工单统计（总量、状态分布、类型分布、平均处理时长）
+	 */
+	@GetMapping("/stats")
+	public Result<WorkOrderStatsVO> getStats() {
+		WorkOrderStatsVO stats = workOrderService.getStats();
+		return Result.success("查询成功", stats);
+	}
+	
+	/**
+	 * 工单详情（含流转轨迹）
+	 */
+	@GetMapping("/{id}")
+	public Result<WorkOrderDetailsVO> getWorkOrderDetails(@PathVariable Long id) {
+		WorkOrderDetailsVO details = workOrderService.getWorkOrderDetails(id);
+		return Result.success("查询成功", details);
+	}
+}

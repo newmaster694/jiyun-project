@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jiyun.admin.dao.WorkRuleMapper">
+  <resultMap id="BaseResultMap" type="com.jiyun.admin.domain.entity.WorkRule">
+    <!--@mbg.generated-->
+    <!--@Table work_rule-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="rule_name" jdbcType="VARCHAR" property="ruleName" />
+    <result column="condition_expr" jdbcType="VARCHAR" property="conditionExpr" />
+    <result column="wo_type" jdbcType="TINYINT" property="woType" />
+    <result column="priority" jdbcType="TINYINT" property="priority" />
+    <result column="auto_assign_role" jdbcType="VARCHAR" property="autoAssignRole" />
+    <result column="print_label" jdbcType="TINYINT" property="printLabel" />
+    <result column="enabled" jdbcType="TINYINT" property="enabled" />
+    <result column="create_at" jdbcType="TIMESTAMP" property="createAt" />
+    <result column="update_at" jdbcType="TIMESTAMP" property="updateAt" />
+    <result column="is_delete" jdbcType="BOOLEAN" property="isDelete" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, rule_name, condition_expr, wo_type, priority, auto_assign_role, print_label, 
+    enabled, create_at, update_at, is_delete
+  </sql>
+</mapper>

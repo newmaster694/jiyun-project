@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jiyun.admin.dao.WorkOrderMapper">
+  <resultMap id="BaseResultMap" type="com.jiyun.admin.domain.entity.WorkOrder">
+    <!--@mbg.generated-->
+    <!--@Table work_order-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="order_no" jdbcType="VARCHAR" property="orderNo" />
+    <result column="wo_type" jdbcType="TINYINT" property="woType" />
+    <result column="title" jdbcType="VARCHAR" property="title" />
+    <result column="content" jdbcType="VARCHAR" property="content" />
+    <result column="rule_id" jdbcType="BIGINT" property="ruleId" />
+    <result column="alarm_id" jdbcType="BIGINT" property="alarmId" />
+    <result column="biz_type" jdbcType="VARCHAR" property="bizType" />
+    <result column="biz_id" jdbcType="BIGINT" property="bizId" />
+    <result column="priority" jdbcType="TINYINT" property="priority" />
+    <result column="status" jdbcType="TINYINT" property="status" />
+    <result column="assignee_id" jdbcType="BIGINT" property="assigneeId" />
+    <result column="assigned_at" jdbcType="TIMESTAMP" property="assignedAt" />
+    <result column="deadline" jdbcType="TIMESTAMP" property="deadline" />
+    <result column="finished_at" jdbcType="TIMESTAMP" property="finishedAt" />
+    <result column="reviewer_id" jdbcType="BIGINT" property="reviewerId" />
+    <result column="review_time" jdbcType="TIMESTAMP" property="reviewTime" />
+    <result column="review_remark" jdbcType="VARCHAR" property="reviewRemark" />
+    <result column="creator_id" jdbcType="BIGINT" property="creatorId" />
+    <result column="create_at" jdbcType="TIMESTAMP" property="createAt" />
+    <result column="update_at" jdbcType="TIMESTAMP" property="updateAt" />
+    <result column="is_delete" jdbcType="BOOLEAN" property="isDelete" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, order_no, wo_type, title, content, rule_id, alarm_id, biz_type, biz_id, priority, 
+    `status`, assignee_id, assigned_at, deadline, finished_at, reviewer_id, review_time, 
+    review_remark, creator_id, create_at, update_at, is_delete
+  </sql>
+</mapper>
