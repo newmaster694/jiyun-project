@@ -1,0 +1,2 @@
+com.jiyun.common.config.JiyunMybatisPlusAutoConfiguration
+com.jiyun.common.config.JiyunWebAutoConfiguration
