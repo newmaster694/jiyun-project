@@ -1,5 +1,7 @@
 package com.jiyun.admin.controller;
 
+import com.jiyun.admin.anno.OperLog;
+import com.jiyun.admin.enums.OperationType;
 import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.service.ISysRoleService;
 import com.jiyun.common.model.Result;
@@ -30,6 +32,7 @@ public class SysRoleController {
 	 * @param sysRole 角色信息
 	 * @return 操作成功消息
 	 */
+	@OperLog(module = "系统角色", type = OperationType.CREATE, content = "添加角色")
 	@PostMapping
 	public Result<Void> createRole(@RequestBody @Validated SysRole sysRole) {
 		sysRoleService.save(sysRole);
@@ -42,6 +45,7 @@ public class SysRoleController {
 	 * @param sysRole 角色信息
 	 * @return 操作成功消息
 	 */
+	@OperLog(module = "系统角色", type = OperationType.UPDATE, content = "更新角色")
 	@PutMapping
 	public Result<Void> updateRole(@RequestBody @Validated SysRole sysRole) {
 		sysRoleService.updateById(sysRole);
@@ -54,6 +58,7 @@ public class SysRoleController {
 	 * @param ids 角色id
 	 * @return 操作成功消息
 	 */
+	@OperLog(module = "系统角色", type = OperationType.DELETE, content = "删除角色")
 	@DeleteMapping
 	public Result<Void> deleteRole(@RequestParam("ids") @NotNull(message = "删除的id值不能为空") List<Long> ids) {
 		sysRoleService.removeByIds(ids);
