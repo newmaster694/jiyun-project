@@ -1,0 +1,385 @@
+package com.jiyun.order.service.impl;
+
+import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
+import com.alibaba.excel.EasyExcel;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.jiyun.common.exception.ServiceException;
+import com.jiyun.common.model.PageResult;
+import com.jiyun.order.common.StpCustomerUtil;
+import com.jiyun.order.dao.OmsParcelMapper;
+import com.jiyun.order.dao.OrderMapper;
+import com.jiyun.order.domain.dto.AuditOrderDTO;
+import com.jiyun.order.domain.dto.CustomerOrderDTO;
+import com.jiyun.order.domain.dto.OrderDTO;
+import com.jiyun.order.domain.dto.OrderImportDTO;
+import com.jiyun.order.domain.dto.OrderItemDTO;
+import com.jiyun.order.domain.dto.QueryOrderDTO;
+import com.jiyun.order.domain.entity.OmsParcel;
+import com.jiyun.order.domain.entity.Order;
+import com.jiyun.order.domain.enums.OrderAction;
+import com.jiyun.order.domain.enums.OrderStatus;
+import com.jiyun.order.domain.enums.ParcelStatus;
+import com.jiyun.order.domain.vo.ImportResultVO;
+import com.jiyun.order.domain.vo.OrderDetailsVO;
+import com.jiyun.order.domain.vo.OrderVO;
+import com.jiyun.order.service.IOrderService;
+import com.jiyun.order.service.IParcelService;
+import com.jiyun.order.utils.RedisSeqNoGenerator;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+@Slf4j
+@RequiredArgsConstructor
+@Service
+public class OrderServiceImpl implements IOrderService {
+	
+	private static final Pattern PHONE_PATTERN = Pattern.compile("1[3-9]\\d{9}");
+	
+	private final OrderMapper orderMapper;
+	private final OmsParcelMapper omsParcelMapper;
+	private final IParcelService parcelService;
+	private final RedisSeqNoGenerator redisSeqNoGenerator;
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public Long createOrder(OrderDTO orderDTO) {
+		Order order = BeanUtil.copyProperties(orderDTO, Order.class, "items");
+		order.setId(null);
+		order.setDeclaredWeight(resolveDeclaredWeight(orderDTO.declaredWeight(), orderDTO.items()));
+		
+		insertNewOrder(order, orderDTO.items());
+		return order.getId();
+	}
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public Long createByCustomer(CustomerOrderDTO customerOrderDTO) {
+		Order order = BeanUtil.copyProperties(customerOrderDTO, Order.class, "items");
+		order.setId(null);
+		order.setCustomerId(StpCustomerUtil.getLoginIdAsLong());
+		order.setDeclaredWeight(resolveDeclaredWeight(null, customerOrderDTO.items()));
+		
+		insertNewOrder(order, customerOrderDTO.items());
+		return order.getId();
+	}
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public void updateOrder(OrderDTO orderDTO) {
+		Order order = getExisting(orderDTO.id());
+		if (order.getStatus() != OrderStatus.PENDING_AUDIT.getCode()) {
+			throw new ServiceException("只有待审核订单可以修改");
+		}
+		
+		Order update = BeanUtil.copyProperties(orderDTO, Order.class, "items");
+		//客户归属不允许变更
+		update.setCustomerId(null);
+		update.setStatus(null);
+		orderMapper.updateById(update);
+	}
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public void removeOrders(List<Long> ids) {
+		List<Order> orders = orderMapper.selectByIds(ids);
+		if (orders.isEmpty()) {
+			return;
+		}
+		
+		//仅已取消订单允许删除，防止误删进行中的业务数据
+		for (Order order : orders) {
+			if (order.getStatus() != OrderStatus.CANCELED.getCode()) {
+				throw new ServiceException("订单 " + order.getOrderNo() + " 未取消，不允许删除");
+			}
+		}
+		
+		orderMapper.deleteByIds(ids);
+		
+		LambdaQueryWrapper<OmsParcel> parcelWrapper = new LambdaQueryWrapper<>();
+		parcelWrapper.in(OmsParcel::getOrderId, ids);
+		omsParcelMapper.delete(parcelWrapper);
+	}
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public void audit(AuditOrderDTO auditOrderDTO) {
+		Order order = getExisting(auditOrderDTO.orderId());
+		
+		OrderAction action = Boolean.TRUE.equals(auditOrderDTO.pass()) ? OrderAction.AUDIT : OrderAction.CANCEL;
+		OrderStatus current = OrderStatus.of(order.getStatus());
+		action.transition(current);
+		
+		LambdaUpdateWrapper<Order> updateWrapper = new LambdaUpdateWrapper<>();
+		updateWrapper.eq(Order::getId, order.getId())
+				.eq(Order::getStatus, current.getCode())
+				.set(Order::getStatus, action.getTo().getCode())
+				.set(Order::getAuditUserId, currentUserId())
+				.set(Order::getAuditTime, LocalDateTime.now());
+		if (StrUtil.isNotBlank(auditOrderDTO.remark())) {
+			updateWrapper.set(Order::getRemark, auditOrderDTO.remark());
+		}
+		
+		if (orderMapper.update(null, updateWrapper) == 0) {
+			throw new ServiceException("订单状态已被其他操作变更，请刷新后重试");
+		}
+	}
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public void cancel(Long id, String remark) {
+		doCancel(getExisting(id), remark);
+	}
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public void cancelMyOrder(Long id) {
+		Order order = getExisting(id);
+		checkOwnership(order);
+		
+		//客户只能取消待审核订单，已审核进入仓内流程后需联系管理员
+		if (order.getStatus() != OrderStatus.PENDING_AUDIT.getCode()) {
+			throw new ServiceException("订单已进入处理流程，请联系管理员取消");
+		}
+		doCancel(order, "客户自主取消");
+	}
+	
+	@Override
+	public PageResult<OrderVO> getOrderPage(Integer number, Integer limit, QueryOrderDTO condition) {
+		LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper
+				.like(StrUtil.isNotBlank(condition.orderNo()), Order::getOrderNo, condition.orderNo())
+				.eq(condition.customerId() != null, Order::getCustomerId, condition.customerId())
+				.eq(condition.status() != null, Order::getStatus, condition.status())
+				.eq(condition.warehouseId() != null, Order::getWarehouseId, condition.warehouseId())
+				.ge(condition.beginTime() != null, Order::getCreateTime, condition.beginTime())
+				.le(condition.endTime() != null, Order::getCreateTime, condition.endTime())
+				.orderByDesc(Order::getId);
+		
+		Page<Order> page = orderMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		return new PageResult<>(toVOList(page.getRecords()), page.getTotal());
+	}
+	
+	@Override
+	public PageResult<OrderVO> getMyOrderPage(Integer number, Integer limit, Byte status) {
+		QueryOrderDTO condition = new QueryOrderDTO(null, StpCustomerUtil.getLoginIdAsLong(),
+				status, null, null, null);
+		return getOrderPage(number, limit, condition);
+	}
+	
+	@Override
+	public OrderDetailsVO getOrderDetails(Long id) {
+		Order order = getExisting(id);
+		
+		OrderDetailsVO details = BeanUtil.copyProperties(order, OrderDetailsVO.class);
+		details.setStatusDesc(OrderStatus.of(order.getStatus()).getDesc());
+		details.setParcels(parcelService.listByOrder(id));
+		details.setParcelCount((long) details.getParcels().size());
+		return details;
+	}
+	
+	@Override
+	public OrderDetailsVO getMyOrderDetails(Long id) {
+		Order order = getExisting(id);
+		checkOwnership(order);
+		return getOrderDetails(id);
+	}
+	
+	@Override
+	public ImportResultVO importExcel(MultipartFile file) {
+		List<OrderImportDTO> rows;
+		try {
+			rows = EasyExcel.read(file.getInputStream())
+					.head(OrderImportDTO.class)
+					.sheet()
+					.doReadSync();
+		} catch (IOException e) {
+			throw new ServiceException("Excel 文件读取失败，请确认为 xlsx 格式");
+		}
+		
+		if (rows == null || rows.isEmpty()) {
+			return new ImportResultVO(0, 0, 0, List.of());
+		}
+		
+		List<String> errors = new ArrayList<>();
+		int successCount = 0;
+		
+		for (int i = 0; i < rows.size(); i++) {
+			//Excel 第1行是表头，数据从第2行开始
+			int rowNo = i + 2;
+			OrderImportDTO row = rows.get(i);
+			
+			String error = validateImportRow(row);
+			if (error != null) {
+				errors.add("第" + rowNo + "行：" + error);
+				continue;
+			}
+			
+			try {
+				importRow(row);
+				successCount++;
+			} catch (Exception e) {
+				errors.add("第" + rowNo + "行：" + e.getMessage());
+			}
+		}
+		
+		return new ImportResultVO(rows.size(), successCount, errors.size(), errors);
+	}
+	
+	/**
+	 * 订单落库 + 随单包裹建档的公共入口
+	 */
+	private void insertNewOrder(Order order, List<OrderItemDTO> items) {
+		order.setOrderNo(redisSeqNoGenerator.next("OD"));
+		order.setStatus(OrderStatus.PENDING_AUDIT.getCode());
+		order.setTotalAmount(order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount());
+		order.setDeleted(false);
+		orderMapper.insert(order);
+		
+		if (items != null) {
+			for (OrderItemDTO item : items) {
+				OmsParcel parcel = new OmsParcel();
+				parcel.setParcelNo(redisSeqNoGenerator.next("PK"));
+				parcel.setOrderId(order.getId());
+				parcel.setRfidTag(StrUtil.blankToDefault(item.rfidTag(), null));
+				parcel.setDeclaredWeight(item.declaredWeight());
+				parcel.setGoodsName(item.goodsName());
+				parcel.setCategory(item.category());
+				parcel.setStatus(ParcelStatus.PENDING_INBOUND.getCode());
+				parcel.setWeightAbnormal(false);
+				parcel.setDeleted(false);
+				omsParcelMapper.insert(parcel);
+			}
+		}
+	}
+	
+	private void doCancel(Order order, String remark) {
+		OrderStatus current = OrderStatus.of(order.getStatus());
+		OrderAction.CANCEL.transition(current);
+		
+		LambdaUpdateWrapper<Order> updateWrapper = new LambdaUpdateWrapper<>();
+		updateWrapper.eq(Order::getId, order.getId())
+				.eq(Order::getStatus, current.getCode())
+				.set(Order::getStatus, OrderStatus.CANCELED.getCode());
+		if (StrUtil.isNotBlank(remark)) {
+			updateWrapper.set(Order::getRemark, remark);
+		}
+		
+		if (orderMapper.update(null, updateWrapper) == 0) {
+			throw new ServiceException("订单状态已被其他操作变更，请刷新后重试");
+		}
+	}
+	
+	private String validateImportRow(OrderImportDTO row) {
+		if (row.getCustomerId() == null) {
+			return "客户ID不能为空";
+		}
+		if (StrUtil.isBlank(row.getReceiverName())) {
+			return "收货人不能为空";
+		}
+		if (StrUtil.isBlank(row.getReceiverPhone()) || !PHONE_PATTERN.matcher(row.getReceiverPhone()).matches()) {
+			return "收货电话格式不正确";
+		}
+		if (StrUtil.isBlank(row.getReceiverAddress())) {
+			return "收货地址不能为空";
+		}
+		if (row.getDeclaredWeight() != null && row.getDeclaredWeight().compareTo(BigDecimal.ZERO) < 0) {
+			return "申报重量不能为负数";
+		}
+		if (row.getTotalAmount() != null && row.getTotalAmount().compareTo(BigDecimal.ZERO) < 0) {
+			return "订单金额不能为负数";
+		}
+		return null;
+	}
+	
+	private void importRow(OrderImportDTO row) {
+		Order order = BeanUtil.copyProperties(row, Order.class);
+		order.setId(null);
+		order.setDeclaredWeight(row.getDeclaredWeight());
+		order.setTotalAmount(row.getTotalAmount());
+		
+		OrderItemDTO item = new OrderItemDTO(row.getGoodsName(), row.getCategory(),
+				row.getDeclaredWeight(), null);
+		insertNewOrder(order, List.of(item));
+	}
+	
+	private BigDecimal resolveDeclaredWeight(BigDecimal declaredWeight, List<OrderItemDTO> items) {
+		if (declaredWeight != null) {
+			return declaredWeight;
+		}
+		if (items == null || items.isEmpty()) {
+			return null;
+		}
+		//未填申报总重量时按包裹明细求和
+		return items.stream()
+				.map(OrderItemDTO::declaredWeight)
+				.filter(java.util.Objects::nonNull)
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
+	
+	private Order getExisting(Long id) {
+		if (id == null) {
+			throw new ServiceException("订单id不能为空");
+		}
+		Order order = orderMapper.selectById(id);
+		if (order == null) {
+			throw new ServiceException("订单不存在或者已被删除");
+		}
+		return order;
+	}
+	
+	/**
+	 * 客户会话下校验订单归属，防止越权查看/操作他人订单
+	 */
+	private void checkOwnership(Order order) {
+		long customerId = StpCustomerUtil.getLoginIdAsLong();
+		if (order.getCustomerId() != customerId) {
+			throw new ServiceException("无权操作他人订单");
+		}
+	}
+	
+	private Long currentUserId() {
+		try {
+			return StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
+		} catch (Exception e) {
+			return null;
+		}
+	}
+	
+	private List<OrderVO> toVOList(List<Order> list) {
+		if (list.isEmpty()) {
+			return List.of();
+		}
+		
+		//批量统计每个订单的包裹数量，避免逐单查询
+		Set<Long> orderIds = list.stream().map(Order::getId).collect(Collectors.toSet());
+		LambdaQueryWrapper<OmsParcel> parcelWrapper = new LambdaQueryWrapper<>();
+		parcelWrapper.in(OmsParcel::getOrderId, orderIds);
+		
+		Map<Long, Long> parcelCounts = omsParcelMapper.selectList(parcelWrapper).stream()
+				.collect(Collectors.groupingBy(OmsParcel::getOrderId, Collectors.counting()));
+		
+		return list.stream().map(order -> {
+			OrderVO vo = BeanUtil.copyProperties(order, OrderVO.class);
+			vo.setStatusDesc(OrderStatus.of(order.getStatus()).getDesc());
+			vo.setParcelCount(parcelCounts.getOrDefault(order.getId(), 0L));
+			return vo;
+		}).toList();
+	}
+}

@@ -1,0 +1,31 @@
+package com.jiyun.order.configuration;
+
+import cn.dev33.satoken.interceptor.SaInterceptor;
+import cn.dev33.satoken.router.SaRouter;
+import cn.dev33.satoken.same.SaSameUtil;
+import cn.dev33.satoken.stp.StpUtil;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+/**
+ * 服务级鉴权已收缩为"内部接口守卫"：
+ * 员工/客户会话的鉴权由 jiyun-gateway 统一负责（/order/customer/** 在网关校验客户会话），
+ * 这里仅保护服务间接口——绕过网关直连本服务端口时，必须携带 Same-Token。
+ */
+@Configuration
+public class SaTokenConfig implements WebMvcConfigurer {
+	
+	@Override
+	public void addInterceptors(InterceptorRegistry registry) {
+		registry.addInterceptor(new SaInterceptor(handle ->
+						// 服务间内部接口（warehouse RFID匹配/称重回写、logistics 状态推进）：登录用户或 Same-Token
+						SaRouter.match("/order/parcel/internal/**")
+								.free(r -> {
+									if (!StpUtil.isLogin()) {
+										SaSameUtil.checkCurrentRequestToken();
+									}
+								})))
+				.addPathPatterns("/**");
+	}
+}
