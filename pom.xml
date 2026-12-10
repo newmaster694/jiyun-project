@@ -11,6 +11,11 @@
 	<modules>
 		<module>jiyun-admin</module>
 		<module>jiyun-common</module>
+		<module>jiyun-gateway</module>
+		<module>jiyun-warehouse</module>
+		<module>jiyun-iot</module>
+		<module>jiyun-order</module>
+		<module>jiyun-logistics</module>
 	</modules>
 	
 	<parent>

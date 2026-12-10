@@ -2,32 +2,30 @@ package com.jiyun.admin.configuration;
 
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.router.SaRouter;
+import cn.dev33.satoken.same.SaSameUtil;
 import cn.dev33.satoken.stp.StpUtil;
-import com.jiyun.admin.utils.StpCustomerUtil;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Sa-Token 拦截器配置：员工端与客户端分别校验各自的会话
+ * 服务级鉴权已收缩为"内部接口守卫"：
+ * 用户流量的统一鉴权由 jiyun-gateway 负责（白名单集中在网关），
+ * 这里仅保护服务间接口——绕过网关直连本服务端口时，必须携带 Same-Token。
  */
 @Configuration
 public class SaTokenConfig implements WebMvcConfigurer {
 	
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
-		registry.addInterceptor(new SaInterceptor(handle -> {
-					// 客户端路由：除登录、注册接口外必须持有客户 token
-					SaRouter.match("/customer/**")
-							.notMatch("/customer/login", "/customer/register")
-							.check(r -> StpCustomerUtil.checkLogin());
-					
-					// 其余路由：除员工登录接口、错误转发和监控端点外必须持有员工 token
-					SaRouter.notMatch("/customer/**")
-							.notMatch("/sys/user/login/**")
-							.notMatch("/error", "/actuator/**")
-							.check(r -> StpUtil.checkLogin());
-				}))
+		registry.addInterceptor(new SaInterceptor(handle ->
+						// 服务间内部接口：登录用户或 Same-Token 任一凭证即可（供 iot 告警升级工单等 Feign 调用）
+						SaRouter.match("/work/order/trigger")
+								.free(r -> {
+									if (!StpUtil.isLogin()) {
+										SaSameUtil.checkCurrentRequestToken();
+									}
+								})))
 				.addPathPatterns("/**");
 	}
 }
