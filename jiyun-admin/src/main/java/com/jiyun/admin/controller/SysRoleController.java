@@ -1,7 +1,7 @@
 package com.jiyun.admin.controller;
 
 import com.jiyun.admin.anno.OperLog;
-import com.jiyun.admin.enums.OperationType;
+import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.service.ISysRoleService;
 import com.jiyun.common.model.Result;

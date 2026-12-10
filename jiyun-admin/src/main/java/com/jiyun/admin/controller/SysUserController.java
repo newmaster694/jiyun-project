@@ -2,7 +2,7 @@ package com.jiyun.admin.controller;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.jiyun.admin.anno.OperLog;
-import com.jiyun.admin.enums.OperationType;
+import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.common.RequestGroup;
 import com.jiyun.admin.domain.dto.AuthDTO;
 import com.jiyun.admin.domain.dto.QuerySysUserDTO;
