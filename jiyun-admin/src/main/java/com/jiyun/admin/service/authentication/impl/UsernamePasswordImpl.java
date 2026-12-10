@@ -1,5 +1,6 @@
 package com.jiyun.admin.service.authentication.impl;
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.jiyun.admin.dao.SysUserMapper;
@@ -21,7 +22,7 @@ public class UsernamePasswordImpl implements IAuthTemplate {
 		String username = authDTO.principal();
 		String password = authDTO.certificate();
 		
-		if (username == null || password == null) {
+		if (StrUtil.isBlank(username) || StrUtil.isBlank(password)) {
 			throw new ServiceException("用户名和密码不能为空");
 		}
 		
