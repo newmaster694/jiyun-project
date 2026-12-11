@@ -85,6 +85,15 @@ public class IotDeviceServiceImpl implements IIotDeviceService {
 	}
 	
 	@Override
+	public Long getDeviceWarehouseId(Long id) {
+		if (id == null) {
+			return null;
+		}
+		IotDevice device = iotDeviceMapper.selectById(id);
+		return device == null ? null : device.getWarehouseId();
+	}
+	
+	@Override
 	public void changeRunStatus(Long id, Byte runStatus) {
 		IotDevice device = getExisting(id);
 		device.setRunStatus(checkRunStatus(runStatus));

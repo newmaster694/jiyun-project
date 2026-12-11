@@ -8,6 +8,7 @@ import java.util.Map;
 public record TriggerWorkOrderRequest(String bizType,
                                       Long bizId,
                                       Long alarmId,
+                                      Long warehouseId,
                                       String title,
                                       String content,
                                       Map<String, Object> facts) {

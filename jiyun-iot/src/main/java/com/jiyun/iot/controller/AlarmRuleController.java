@@ -1,5 +1,7 @@
 package com.jiyun.iot.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import com.jiyun.common.security.RoleCodes;
 import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
@@ -45,6 +47,7 @@ public class AlarmRuleController {
 	/**
 	 * 添加告警规则
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PostMapping
 	public Result<Void> createRule(@RequestBody @Validated(RequestGroup.Insert.class) AlarmRuleDTO alarmRuleDTO) {
 		AlarmRule rule = BeanUtil.copyProperties(alarmRuleDTO, AlarmRule.class);
@@ -62,6 +65,7 @@ public class AlarmRuleController {
 	/**
 	 * 更新告警规则
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PutMapping
 	public Result<Void> updateRule(@RequestBody @Validated(RequestGroup.Update.class) AlarmRuleDTO alarmRuleDTO) {
 		AlarmRule rule = BeanUtil.copyProperties(alarmRuleDTO, AlarmRule.class);
@@ -75,6 +79,7 @@ public class AlarmRuleController {
 	/**
 	 * 删除告警规则
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@DeleteMapping
 	public Result<Void> deleteRule(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		alarmRuleService.removeByIds(ids);
@@ -84,6 +89,7 @@ public class AlarmRuleController {
 	/**
 	 * 启用/停用规则
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PutMapping("/{id}/enabled")
 	public Result<Void> changeEnabled(@PathVariable Long id,
 	                                  @RequestParam("enabled") @NotNull(message = "启用状态不能为空") Boolean enabled) {

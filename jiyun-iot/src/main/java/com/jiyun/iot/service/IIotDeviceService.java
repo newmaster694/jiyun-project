@@ -24,6 +24,11 @@ public interface IIotDeviceService {
 	IotDevice getDeviceDetails(Long id);
 	
 	/**
+	 * 设备所属仓库id，供其它服务回填数据归属；设备不存在或未绑仓库返回 null
+	 */
+	Long getDeviceWarehouseId(Long id);
+	
+	/**
 	 * 变更运行状态（1正常 2故障 3维护）
 	 */
 	void changeRunStatus(Long id, Byte runStatus);

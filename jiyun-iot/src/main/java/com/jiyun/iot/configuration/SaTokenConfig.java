@@ -19,8 +19,8 @@ public class SaTokenConfig implements WebMvcConfigurer {
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
 		registry.addInterceptor(new SaInterceptor(handle ->
-						// 服务间内部接口（warehouse 分拣指令下发等）：登录用户或 Same-Token
-						SaRouter.match("/iot/command/**")
+						// 服务间内部接口（warehouse 分拣指令下发、仓库归属回填）：登录用户或 Same-Token
+						SaRouter.match("/iot/command/**", "/iot/device/internal/**")
 								.free(r -> {
 									if (!StpUtil.isLogin()) {
 										SaSameUtil.checkCurrentRequestToken();

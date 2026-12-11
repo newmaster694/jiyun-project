@@ -144,6 +144,7 @@ public class AlarmServiceImpl implements IAlarmService {
 					bizTypeOf(rule.getSourceType()),
 					record.getBizId(),
 					record.getId(),
+					record.getWarehouseId(),
 					StrUtil.maxLength("[" + AlarmLevel.of(rule.getAlarmLevel()).getDesc() + "] " + rule.getRuleName(), 190),
 					record.getAlarmContent(),
 					facts);
