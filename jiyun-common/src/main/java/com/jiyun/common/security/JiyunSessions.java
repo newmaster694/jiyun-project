@@ -27,14 +27,14 @@ public final class JiyunSessions {
 	 */
 	public static boolean contextAvailable() {
 		try {
-			return SaManager.getSaTokenContext().isValid();
+			return !SaManager.getSaTokenContext().isValid();
 		} catch (Exception e) {
-			return false;
+			return true;
 		}
 	}
 	
 	public static Long currentEmployeeId() {
-		if (!contextAvailable()) {
+		if (contextAvailable()) {
 			return null;
 		}
 		try {
@@ -46,7 +46,7 @@ public final class JiyunSessions {
 	}
 	
 	public static Long currentCustomerId() {
-		if (!contextAvailable()) {
+		if (contextAvailable()) {
 			return null;
 		}
 		try {

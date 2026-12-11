@@ -5,6 +5,7 @@ import com.jiyun.common.exception.ReLoginException;
 import com.jiyun.common.security.DataScope;
 import com.jiyun.common.security.EmployeeScope;
 import com.jiyun.common.security.JiyunSessions;
+import lombok.extern.slf4j.Slf4j;
 import net.sf.jsqlparser.expression.Expression;
 import net.sf.jsqlparser.expression.LongValue;
 import net.sf.jsqlparser.expression.operators.conditional.OrExpression;
@@ -12,8 +13,6 @@ import net.sf.jsqlparser.expression.operators.relational.EqualsTo;
 import net.sf.jsqlparser.expression.operators.relational.ParenthesedExpressionList;
 import net.sf.jsqlparser.schema.Column;
 import net.sf.jsqlparser.schema.Table;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * 数据权限条件生成器。
@@ -33,9 +32,8 @@ import org.slf4j.LoggerFactory;
  * </ul>
  * 值一律用 {@link LongValue} 拼进表达式树，不拼接字符串，天然没有 SQL 注入面。
  */
+@Slf4j
 public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
-	
-	private static final Logger log = LoggerFactory.getLogger(JiyunDataPermissionHandler.class);
 	
 	private static final String STALE_SESSION_HINT = "登录凭证缺少数据范围信息，请重新登录";
 	

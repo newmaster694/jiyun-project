@@ -46,7 +46,7 @@ public class GlobalExceptionHandler {
 	}
 	
 	@ExceptionHandler(NotLoginException.class)
-	public Result<Void> handleNotLoginException(NotLoginException exception) {
+	public Result<Void> handleNotLoginException() {
 		return Result.reLogin("未登录或登录已过期，请重新登录");
 	}
 	
@@ -67,7 +67,7 @@ public class GlobalExceptionHandler {
 	}
 	
 	@ExceptionHandler(MaxUploadSizeExceededException.class)
-	public Result<Void> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException exception) {
+	public Result<Void> handleMaxUploadSizeExceededException() {
 		return Result.fail("上传文件过大，请压缩后重试");
 	}
 	
