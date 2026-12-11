@@ -54,7 +54,8 @@ public class GatewayAuthConfig {
 					SaRouter.match(WHITE_LIST).stop();
 					
 					//客户路由：必须持有客户 token
-					SaRouter.match("/customer/**", "/order/customer/**")
+					//（/work/order/customer/** 是客户查看自己客诉工单的只读接口，落在 admin 服务）
+					SaRouter.match("/customer/**", "/order/customer/**", "/work/order/customer/**")
 							.check(r -> StpCustomerUtil.checkLogin())
 							.stop();
 					
@@ -62,14 +63,16 @@ public class GatewayAuthConfig {
 					SaRouter.match("/**").check(r -> StpUtil.checkLogin());
 				})
 				.setError(e -> {
+					// 错误码与 jiyun-common 的 GlobalExceptionHandler 保持一致：
+					// 4011 前端清 token 跳登录，4031 只提示不踢出
 					if (e instanceof NotLoginException) {
-						return Result.fail("未登录或登录已过期，请重新登录");
+						return Result.reLogin("未登录或登录已过期，请重新登录");
 					}
 					if (e instanceof NotRoleException nre) {
-						return Result.fail("无权限：需要角色 " + nre.getRole());
+						return Result.forbidden("无权限：需要角色 " + nre.getRole());
 					}
 					if (e instanceof NotPermissionException npe) {
-						return Result.fail("无权限：需要权限 " + npe.getPermission());
+						return Result.forbidden("无权限：需要权限 " + npe.getPermission());
 					}
 					return Result.fail("鉴权失败：" + e.getMessage());
 				});
