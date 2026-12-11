@@ -1,10 +1,13 @@
 package com.jiyun.warehouse.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.warehouse.domain.dto.PerformanceRecordDTO;
 import com.jiyun.warehouse.domain.dto.QueryPerformanceDTO;
-import com.jiyun.warehouse.domain.entity.WmsPerformance;
+import com.jiyun.warehouse.domain.entity.Performance;
 import com.jiyun.warehouse.domain.vo.PerformanceAlertVO;
 import com.jiyun.warehouse.domain.vo.PerformanceRankVO;
 import com.jiyun.warehouse.domain.vo.PerformanceTrendVO;
@@ -42,6 +45,7 @@ public class WmsPerformanceController {
 	/**
 	 * 上报绩效活动增量（拣货/分拣/入库计数）
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping("/record")
 	public Result<Void> recordActivity(@RequestBody @Validated PerformanceRecordDTO performanceRecordDTO) {
 		wmsPerformanceService.recordActivity(performanceRecordDTO);
@@ -51,6 +55,7 @@ public class WmsPerformanceController {
 	/**
 	 * 将某天小时数据汇总为全天数据（可由定时任务调用）
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping("/rollup")
 	public Result<Void> rollup(@RequestParam(value = "date", required = false)
 	                           @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date) {
@@ -62,10 +67,10 @@ public class WmsPerformanceController {
 	 * 分页查询绩效明细
 	 */
 	@GetMapping("/page")
-	public Result<PageResult<WmsPerformance>> getPerformancePage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
-	                                                             @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
-	                                                             QueryPerformanceDTO condition) {
-		PageResult<WmsPerformance> result = wmsPerformanceService.getPerformancePage(number, limit, condition);
+	public Result<PageResult<Performance>> getPerformancePage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
+	                                                          @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
+	                                                          QueryPerformanceDTO condition) {
+		PageResult<Performance> result = wmsPerformanceService.getPerformancePage(number, limit, condition);
 		return Result.success("查询成功", result);
 	}
 	

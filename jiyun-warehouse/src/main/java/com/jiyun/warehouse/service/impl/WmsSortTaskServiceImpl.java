@@ -14,8 +14,8 @@ import com.jiyun.warehouse.dao.WmsSortTaskMapper;
 import com.jiyun.warehouse.domain.dto.HandleSortTaskDTO;
 import com.jiyun.warehouse.domain.dto.QuerySortTaskDTO;
 import com.jiyun.warehouse.domain.dto.SortTaskCreateDTO;
-import com.jiyun.warehouse.domain.entity.WmsSortChannel;
-import com.jiyun.warehouse.domain.entity.WmsSortTask;
+import com.jiyun.warehouse.domain.entity.SortChannel;
+import com.jiyun.warehouse.domain.entity.SortTask;
 import com.jiyun.warehouse.domain.enums.SortTaskAction;
 import com.jiyun.warehouse.domain.enums.SortTaskStatus;
 import com.jiyun.warehouse.domain.vo.SortTaskVO;
@@ -53,12 +53,14 @@ public class WmsSortTaskServiceImpl implements IWmsSortTaskService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public Long createTask(SortTaskCreateDTO sortTaskCreateDTO) {
-		WmsSortChannel channel = getAvailableChannel(sortTaskCreateDTO.deviceId(), sortTaskCreateDTO.channelNo());
+		SortChannel channel = getAvailableChannel(sortTaskCreateDTO.deviceId(), sortTaskCreateDTO.channelNo());
 		
-		WmsSortTask task = new WmsSortTask();
+		SortTask task = new SortTask();
 		task.setTaskNo(redisSeqNoGenerator.next("ST"));
 		task.setParcelId(sortTaskCreateDTO.parcelId());
 		task.setDeviceId(sortTaskCreateDTO.deviceId());
+		// 通道已经带上了仓库归属，直接继承，省掉一次跨服务查询
+		task.setWarehouseId(channel.getWarehouseId());
 		task.setChannelNo(sortTaskCreateDTO.channelNo());
 		task.setCmdTopic("sort/cmd/" + sortTaskCreateDTO.deviceId());
 		task.setResultTopic("sort/result/" + sortTaskCreateDTO.deviceId());
@@ -87,7 +89,7 @@ public class WmsSortTaskServiceImpl implements IWmsSortTaskService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void issue(HandleSortTaskDTO handleSortTaskDTO) {
-		WmsSortTask task = getExisting(handleSortTaskDTO.taskId());
+		SortTask task = getExisting(handleSortTaskDTO.taskId());
 		transition(task, SortTaskAction.ISSUE, handleSortTaskDTO.reason(), t -> t.setIssuedAt(LocalDateTime.now()));
 		
 		//经 jiyun-iot 服务把指令发布到 EMQX（sort/cmd/{deviceId}），STM32 订阅后驱动舵机
@@ -109,14 +111,14 @@ public class WmsSortTaskServiceImpl implements IWmsSortTaskService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void start(HandleSortTaskDTO handleSortTaskDTO) {
-		WmsSortTask task = getExisting(handleSortTaskDTO.taskId());
+		SortTask task = getExisting(handleSortTaskDTO.taskId());
 		transition(task, SortTaskAction.START, handleSortTaskDTO.reason(), null);
 	}
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void finish(HandleSortTaskDTO handleSortTaskDTO) {
-		WmsSortTask task = getExisting(handleSortTaskDTO.taskId());
+		SortTask task = getExisting(handleSortTaskDTO.taskId());
 		transition(task, SortTaskAction.FINISH, handleSortTaskDTO.reason(), t -> t.setFinishedAt(LocalDateTime.now()));
 		
 		//联动订单服务：包裹分拣完成（分拣中 → 已分拣）
@@ -126,7 +128,7 @@ public class WmsSortTaskServiceImpl implements IWmsSortTaskService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void jam(HandleSortTaskDTO handleSortTaskDTO) {
-		WmsSortTask task = getExisting(handleSortTaskDTO.taskId());
+		SortTask task = getExisting(handleSortTaskDTO.taskId());
 		transition(task, SortTaskAction.JAM, handleSortTaskDTO.reason(),
 				t -> t.setFailReason(StrUtil.blankToDefault(handleSortTaskDTO.reason(), "设备上报卡货")));
 	}
@@ -139,7 +141,7 @@ public class WmsSortTaskServiceImpl implements IWmsSortTaskService {
 			throw new ServiceException("人工介入必须登录后操作");
 		}
 		
-		WmsSortTask task = getExisting(handleSortTaskDTO.taskId());
+		SortTask task = getExisting(handleSortTaskDTO.taskId());
 		transition(task, SortTaskAction.INTERVENE, handleSortTaskDTO.reason(), t -> {
 			t.setInterveneUserId(operatorId);
 			t.setFinishedAt(LocalDateTime.now());
@@ -155,36 +157,36 @@ public class WmsSortTaskServiceImpl implements IWmsSortTaskService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void cancel(HandleSortTaskDTO handleSortTaskDTO) {
-		WmsSortTask task = getExisting(handleSortTaskDTO.taskId());
+		SortTask task = getExisting(handleSortTaskDTO.taskId());
 		transition(task, SortTaskAction.CANCEL, handleSortTaskDTO.reason(), null);
 	}
 	
 	@Override
 	public PageResult<SortTaskVO> getTaskPage(Integer number, Integer limit, QuerySortTaskDTO condition) {
-		LambdaQueryWrapper<WmsSortTask> queryWrapper = new LambdaQueryWrapper<>();
+		LambdaQueryWrapper<SortTask> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper
-				.like(StrUtil.isNotBlank(condition.taskNo()), WmsSortTask::getTaskNo, condition.taskNo())
-				.eq(condition.parcelId() != null, WmsSortTask::getParcelId, condition.parcelId())
-				.eq(condition.deviceId() != null, WmsSortTask::getDeviceId, condition.deviceId())
-				.eq(condition.status() != null, WmsSortTask::getStatus, condition.status())
-				.ge(condition.beginTime() != null, WmsSortTask::getCreateTime, condition.beginTime())
-				.le(condition.endTime() != null, WmsSortTask::getCreateTime, condition.endTime())
-				.orderByDesc(WmsSortTask::getId);
+				.like(StrUtil.isNotBlank(condition.taskNo()), SortTask::getTaskNo, condition.taskNo())
+				.eq(condition.parcelId() != null, SortTask::getParcelId, condition.parcelId())
+				.eq(condition.deviceId() != null, SortTask::getDeviceId, condition.deviceId())
+				.eq(condition.status() != null, SortTask::getStatus, condition.status())
+				.ge(condition.beginTime() != null, SortTask::getCreateTime, condition.beginTime())
+				.le(condition.endTime() != null, SortTask::getCreateTime, condition.endTime())
+				.orderByDesc(SortTask::getId);
 		
-		Page<WmsSortTask> page = wmsSortTaskMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<SortTask> page = wmsSortTaskMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		return new PageResult<>(toVOList(page.getRecords()), page.getTotal());
 	}
 	
 	@Override
 	public SortTaskVO getTaskDetails(Long id) {
-		WmsSortTask task = getExisting(id);
+		SortTask task = getExisting(id);
 		return toVOList(List.of(task)).get(0);
 	}
 	
 	/**
 	 * 执行一次状态流转：枚举校验合法性 → CAS 更新（防并发互相覆盖）
 	 */
-	private void transition(WmsSortTask task, SortTaskAction action, String remark, Consumer<WmsSortTask> mutator) {
+	private void transition(SortTask task, SortTaskAction action, String remark, Consumer<SortTask> mutator) {
 		Byte fromStatus = task.getStatus();
 		SortTaskStatus to = action.transition(SortTaskStatus.of(fromStatus));
 		
@@ -199,32 +201,32 @@ public class WmsSortTaskServiceImpl implements IWmsSortTaskService {
 			task.setFailReason(remark);
 		}
 		
-		LambdaUpdateWrapper<WmsSortTask> updateWrapper = new LambdaUpdateWrapper<>();
-		updateWrapper.eq(WmsSortTask::getId, task.getId())
-				.eq(WmsSortTask::getStatus, fromStatus);
+		LambdaUpdateWrapper<SortTask> updateWrapper = new LambdaUpdateWrapper<>();
+		updateWrapper.eq(SortTask::getId, task.getId())
+				.eq(SortTask::getStatus, fromStatus);
 		
 		if (wmsSortTaskMapper.update(task, updateWrapper) == 0) {
 			throw new ServiceException("分拣任务状态已被其他操作变更，请刷新后重试");
 		}
 	}
 	
-	private WmsSortTask getExisting(Long id) {
+	private SortTask getExisting(Long id) {
 		if (id == null) {
 			throw new ServiceException("任务id不能为空");
 		}
-		WmsSortTask task = wmsSortTaskMapper.selectById(id);
+		SortTask task = wmsSortTaskMapper.selectById(id);
 		if (task == null) {
 			throw new ServiceException("分拣任务不存在");
 		}
 		return task;
 	}
 	
-	private WmsSortChannel getAvailableChannel(Long deviceId, Byte channelNo) {
-		LambdaQueryWrapper<WmsSortChannel> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(WmsSortChannel::getDeviceId, deviceId)
-				.eq(WmsSortChannel::getChannelNo, channelNo);
+	private SortChannel getAvailableChannel(Long deviceId, Byte channelNo) {
+		LambdaQueryWrapper<SortChannel> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(SortChannel::getDeviceId, deviceId)
+				.eq(SortChannel::getChannelNo, channelNo);
 		
-		WmsSortChannel channel = wmsSortChannelMapper.selectOne(queryWrapper);
+		SortChannel channel = wmsSortChannelMapper.selectOne(queryWrapper);
 		if (channel == null) {
 			throw new ServiceException("设备 " + deviceId + " 的 " + channelNo + " 号通道不存在");
 		}
@@ -261,19 +263,19 @@ public class WmsSortTaskServiceImpl implements IWmsSortTaskService {
 		}
 	}
 	
-	private List<SortTaskVO> toVOList(List<WmsSortTask> list) {
+	private List<SortTaskVO> toVOList(List<SortTask> list) {
 		if (list.isEmpty()) {
 			return List.of();
 		}
 		
 		//批量解析通道名称：按设备id查通道后以 deviceId:channelNo 建映射
-		Set<Long> deviceIds = list.stream().map(WmsSortTask::getDeviceId).collect(Collectors.toSet());
-		LambdaQueryWrapper<WmsSortChannel> channelWrapper = new LambdaQueryWrapper<>();
-		channelWrapper.in(WmsSortChannel::getDeviceId, deviceIds);
+		Set<Long> deviceIds = list.stream().map(SortTask::getDeviceId).collect(Collectors.toSet());
+		LambdaQueryWrapper<SortChannel> channelWrapper = new LambdaQueryWrapper<>();
+		channelWrapper.in(SortChannel::getDeviceId, deviceIds);
 		
 		Map<String, String> channelNames = wmsSortChannelMapper.selectList(channelWrapper).stream()
 				.collect(Collectors.toMap(c -> c.getDeviceId() + ":" + c.getChannelNo(),
-						WmsSortChannel::getChannelName, (a, b) -> a));
+						SortChannel::getChannelName, (a, b) -> a));
 		
 		return list.stream().map(task -> {
 			SortTaskVO vo = BeanUtil.copyProperties(task, SortTaskVO.class);

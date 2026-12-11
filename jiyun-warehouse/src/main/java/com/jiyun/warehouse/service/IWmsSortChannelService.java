@@ -2,11 +2,11 @@ package com.jiyun.warehouse.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.warehouse.domain.dto.SortChannelDTO;
-import com.jiyun.warehouse.domain.entity.WmsSortChannel;
+import com.jiyun.warehouse.domain.entity.SortChannel;
 
 import java.util.List;
 
-public interface IWmsSortChannelService extends IService<WmsSortChannel> {
+public interface IWmsSortChannelService extends IService<SortChannel> {
 	
 	/**
 	 * 新增分拣通道（校验 设备+通道号 唯一）
@@ -21,7 +21,7 @@ public interface IWmsSortChannelService extends IService<WmsSortChannel> {
 	/**
 	 * 查询指定设备的全部分拣通道
 	 */
-	List<WmsSortChannel> listByDevice(Long deviceId);
+	List<SortChannel> listByDevice(Long deviceId);
 	
 	/**
 	 * 启用/停用通道

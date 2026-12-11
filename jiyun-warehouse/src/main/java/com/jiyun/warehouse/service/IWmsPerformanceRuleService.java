@@ -2,11 +2,11 @@ package com.jiyun.warehouse.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.warehouse.domain.dto.PerformanceRuleDTO;
-import com.jiyun.warehouse.domain.entity.WmsPerformanceRule;
+import com.jiyun.warehouse.domain.entity.PerformanceRule;
 
 import java.util.List;
 
-public interface IWmsPerformanceRuleService extends IService<WmsPerformanceRule> {
+public interface IWmsPerformanceRuleService extends IService<PerformanceRule> {
 	
 	/**
 	 * 新增绩效阈值规则（校验指标合法且唯一）
@@ -26,5 +26,5 @@ public interface IWmsPerformanceRuleService extends IService<WmsPerformanceRule>
 	/**
 	 * 查询全部规则
 	 */
-	List<WmsPerformanceRule> listRules();
+	List<PerformanceRule> listRules();
 }

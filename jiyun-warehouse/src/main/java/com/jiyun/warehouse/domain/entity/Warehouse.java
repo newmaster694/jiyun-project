@@ -5,69 +5,57 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.baomidou.mybatisplus.annotation.Version;
+import com.jiyun.common.annotation.Unique;
 import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 库存表
+ * 仓库表
  */
 @Data
-@TableName(value = "wms_inventory")
-public class WmsInventory {
+@TableName(value = "wms_warehouse")
+public class Warehouse {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
 	
-	private Long warehouseId;
+	/**
+	 * 仓库编码
+	 */
+	@Unique(msg = "仓库编码已存在")
+	private String warehouseCode;
 	
 	/**
-	 * 库位
+	 * 仓库名称
 	 */
-	private Long locationId;
+	private String warehouseName;
 	
 	/**
-	 * SKU编码
+	 * 仓库地址
 	 */
-	private String skuCode;
+	private String address;
 	
 	/**
-	 * SKU名称
+	 * 经度(路径规划用)
 	 */
-	private String skuName;
+	private BigDecimal longitude;
 	
 	/**
-	 * 品类
+	 * 纬度
 	 */
-	private String category;
+	private BigDecimal latitude;
 	
 	/**
-	 * 库存数量
+	 * 负责人(仓管员)
 	 */
-	private Integer quantity;
+	private Long managerId;
 	
 	/**
-	 * 库存总重(kg)
+	 * 1启用 0停用
 	 */
-	private BigDecimal totalWeight;
-	
-	/**
-	 * 安全库存
-	 */
-	private Integer safetyStock;
-	
-	/**
-	 * 单位
-	 */
-	private String unit;
-	
-	/**
-	 * 乐观锁版本号
-	 */
-	@Version
-	private Integer version;
+	private Byte status;
 	
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;

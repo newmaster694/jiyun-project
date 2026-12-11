@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(value = "wms_inbound_record")
-public class WmsInboundRecord {
+public class InboundRecord {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
@@ -24,6 +24,12 @@ public class WmsInboundRecord {
 	 * 称重RFID设备
 	 */
 	private Long deviceId;
+	
+	/**
+	 * 所属仓库（数据权限过滤列）。上报时按设备归属回填，设备未绑仓库时为空，
+	 * 该条记录就只有 ALL 范围的角色可见。
+	 */
+	private Long warehouseId;
 	
 	/**
 	 * 读取到的RFID标签

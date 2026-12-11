@@ -4,9 +4,9 @@ import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.domain.dto.LocationDTO;
 import com.jiyun.warehouse.domain.dto.QueryLocationDTO;
-import com.jiyun.warehouse.domain.entity.WmsLocation;
+import com.jiyun.warehouse.domain.entity.Location;
 
-public interface IWmsLocationService extends IService<WmsLocation> {
+public interface IWmsLocationService extends IService<Location> {
 	
 	/**
 	 * 新增库位（校验所属仓库存在、仓库内编码唯一）
@@ -26,7 +26,7 @@ public interface IWmsLocationService extends IService<WmsLocation> {
 	/**
 	 * 分页查询库位
 	 */
-	PageResult<WmsLocation> getLocationPage(Integer number, Integer limit, QueryLocationDTO condition);
+	PageResult<Location> getLocationPage(Integer number, Integer limit, QueryLocationDTO condition);
 	
 	/**
 	 * 变更库位状态（0空闲 1占用 2锁定 3禁用）

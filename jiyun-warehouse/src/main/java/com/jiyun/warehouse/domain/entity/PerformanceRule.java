@@ -5,63 +5,46 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.jiyun.common.annotation.Unique;
 import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 仓库表
+ * 绩效阈值规则表
  */
 @Data
-@TableName(value = "wms_warehouse")
-public class WmsWarehouse {
+@TableName(value = "wms_performance_rule")
+public class PerformanceRule {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
 	
 	/**
-	 * 仓库编码
+	 * 指标 pick_count/sort_accuracy/avg_response_sec
 	 */
-	@Unique(msg = "仓库编码已存在")
-	private String warehouseCode;
+	private String metric;
 	
 	/**
-	 * 仓库名称
+	 * 达标下限
 	 */
-	private String warehouseName;
+	private BigDecimal minValue;
 	
 	/**
-	 * 仓库地址
+	 * 预警线(低于则推送管理员)
 	 */
-	private String address;
+	private BigDecimal warnValue;
 	
 	/**
-	 * 经度(路径规划用)
+	 * 综合得分权重
 	 */
-	private BigDecimal longitude;
+	private BigDecimal weight;
 	
-	/**
-	 * 纬度
-	 */
-	private BigDecimal latitude;
-	
-	/**
-	 * 负责人(仓管员)
-	 */
-	private Long managerId;
-	
-	/**
-	 * 1启用 0停用
-	 */
-	private Byte status;
+	private Boolean enabled;
 	
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;
 	
 	@TableField(fill = FieldFill.INSERT_UPDATE)
 	private LocalDateTime updateTime;
-	
-	private Boolean deleted;
 }

@@ -5,44 +5,69 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.Version;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 分拣通道表
+ * 库存表
  */
 @Data
-@TableName(value = "wms_sort_channel")
-public class WmsSortChannel {
+@TableName(value = "wms_inventory")
+public class Inventory {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
 	
-	/**
-	 * 分拣执行设备(STM32)
-	 */
-	private Long deviceId;
+	private Long warehouseId;
 	
 	/**
-	 * 通道号 1/2/3(对应舵机)
+	 * 库位
 	 */
-	private Byte channelNo;
+	private Long locationId;
 	
 	/**
-	 * 通道名称
+	 * SKU编码
 	 */
-	private String channelName;
+	private String skuCode;
 	
 	/**
-	 * 分拣规则:目的地/品类匹配说明
+	 * SKU名称
 	 */
-	private String destRule;
+	private String skuName;
 	
 	/**
-	 * 1可用 0停用
+	 * 品类
 	 */
-	private Byte status;
+	private String category;
+	
+	/**
+	 * 库存数量
+	 */
+	private Integer quantity;
+	
+	/**
+	 * 库存总重(kg)
+	 */
+	private BigDecimal totalWeight;
+	
+	/**
+	 * 安全库存
+	 */
+	private Integer safetyStock;
+	
+	/**
+	 * 单位
+	 */
+	private String unit;
+	
+	/**
+	 * 乐观锁版本号
+	 */
+	@Version
+	private Integer version;
 	
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;

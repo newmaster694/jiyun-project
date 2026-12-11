@@ -1,9 +1,12 @@
 package com.jiyun.warehouse.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.Result;
 import com.jiyun.warehouse.common.RequestGroup;
 import com.jiyun.warehouse.domain.dto.SortChannelDTO;
-import com.jiyun.warehouse.domain.entity.WmsSortChannel;
+import com.jiyun.warehouse.domain.entity.SortChannel;
 import com.jiyun.warehouse.service.IWmsSortChannelService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -40,6 +43,7 @@ public class WmsSortChannelController {
 	/**
 	 * 添加分拣通道
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping
 	public Result<Void> createChannel(@RequestBody @Validated(RequestGroup.Insert.class) SortChannelDTO sortChannelDTO) {
 		wmsSortChannelService.createChannel(sortChannelDTO);
@@ -49,6 +53,7 @@ public class WmsSortChannelController {
 	/**
 	 * 更新分拣通道
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PutMapping
 	public Result<Void> updateChannel(@RequestBody @Validated(RequestGroup.Update.class) SortChannelDTO sortChannelDTO) {
 		wmsSortChannelService.updateChannel(sortChannelDTO);
@@ -58,6 +63,7 @@ public class WmsSortChannelController {
 	/**
 	 * 删除分拣通道
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@DeleteMapping
 	public Result<Void> deleteChannel(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		wmsSortChannelService.removeByIds(ids);
@@ -67,6 +73,7 @@ public class WmsSortChannelController {
 	/**
 	 * 启用/停用通道
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PutMapping("/{id}/status")
 	public Result<Void> changeStatus(@PathVariable Long id,
 	                                 @RequestParam("status") @NotNull(message = "状态不能为空") @Min(value = 0, message = "状态只能为0或1") @Max(value = 1, message = "状态只能为0或1") Byte status) {
@@ -78,7 +85,7 @@ public class WmsSortChannelController {
 	 * 查询指定设备的全部分拣通道
 	 */
 	@GetMapping("/list")
-	public Result<List<WmsSortChannel>> listByDevice(@RequestParam("deviceId") @NotNull(message = "设备id不能为空") Long deviceId) {
+	public Result<List<SortChannel>> listByDevice(@RequestParam("deviceId") @NotNull(message = "设备id不能为空") Long deviceId) {
 		return Result.success("查询成功", wmsSortChannelService.listByDevice(deviceId));
 	}
 	
@@ -86,7 +93,7 @@ public class WmsSortChannelController {
 	 * 获取通道详情
 	 */
 	@GetMapping("/{id}")
-	public Result<WmsSortChannel> getChannelDetails(@PathVariable Long id) {
+	public Result<SortChannel> getChannelDetails(@PathVariable Long id) {
 		return Result.success("查询成功", wmsSortChannelService.getById(id));
 	}
 }

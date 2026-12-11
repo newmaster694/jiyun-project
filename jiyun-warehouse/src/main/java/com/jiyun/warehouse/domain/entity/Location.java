@@ -8,72 +8,63 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 绩效统计表(排行榜/趋势图数据源)
+ * 库位表
  */
 @Data
-@TableName(value = "wms_performance")
-public class WmsPerformance {
+@TableName(value = "wms_location")
+public class Location {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
 	
 	/**
-	 * 仓管员
+	 * 所属仓库
 	 */
-	private Long userId;
+	private Long warehouseId;
 	
 	/**
-	 * 统计日期
+	 * 库位编码 如 A-01-03 (A区-01架-03层)
 	 */
-	private LocalDate statDate;
+	private String locationCode;
 	
 	/**
-	 * 统计小时(0-23,空=全天汇总)
+	 * 区 A/B/C
 	 */
-	private Byte statHour;
+	private String area;
 	
 	/**
-	 * 拣货量
+	 * 架号
 	 */
-	private Integer pickCount;
+	private String rack;
 	
 	/**
-	 * 分拣量
+	 * 层号
 	 */
-	private Integer sortCount;
+	private String layer;
 	
 	/**
-	 * 分拣正确数
+	 * 容量(kg)
 	 */
-	private Integer sortCorrect;
+	private BigDecimal capacity;
 	
 	/**
-	 * 分拣准确率%
+	 * 已用(kg)
 	 */
-	private BigDecimal sortAccuracy;
+	private BigDecimal used;
 	
 	/**
-	 * 入库操作量
+	 * 0空闲 1占用 2锁定 3禁用
 	 */
-	private Integer inboundCount;
-	
-	/**
-	 * 平均响应时长(秒)
-	 */
-	private Integer avgResponseSec;
-	
-	/**
-	 * 绩效得分
-	 */
-	private BigDecimal score;
+	private Byte status;
 	
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;
 	
 	@TableField(fill = FieldFill.INSERT_UPDATE)
 	private LocalDateTime updateTime;
+	
+	private Boolean deleted;
 }

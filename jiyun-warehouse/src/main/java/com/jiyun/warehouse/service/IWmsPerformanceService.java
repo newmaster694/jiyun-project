@@ -3,7 +3,7 @@ package com.jiyun.warehouse.service;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.domain.dto.PerformanceRecordDTO;
 import com.jiyun.warehouse.domain.dto.QueryPerformanceDTO;
-import com.jiyun.warehouse.domain.entity.WmsPerformance;
+import com.jiyun.warehouse.domain.entity.Performance;
 import com.jiyun.warehouse.domain.vo.PerformanceAlertVO;
 import com.jiyun.warehouse.domain.vo.PerformanceRankVO;
 import com.jiyun.warehouse.domain.vo.PerformanceTrendVO;
@@ -39,7 +39,7 @@ public interface IWmsPerformanceService {
 	/**
 	 * 分页查询绩效明细
 	 */
-	PageResult<WmsPerformance> getPerformancePage(Integer number, Integer limit, QueryPerformanceDTO condition);
+	PageResult<Performance> getPerformancePage(Integer number, Integer limit, QueryPerformanceDTO condition);
 	
 	/**
 	 * 某天绩效排行榜（按综合得分降序）

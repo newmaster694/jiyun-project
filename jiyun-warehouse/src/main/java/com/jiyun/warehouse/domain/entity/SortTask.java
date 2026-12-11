@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(value = "wms_sort_task")
-public class WmsSortTask {
+public class SortTask {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
@@ -33,6 +33,11 @@ public class WmsSortTask {
 	 * 分拣设备
 	 */
 	private Long deviceId;
+	
+	/**
+	 * 所属仓库（数据权限过滤列，建任务时按设备归属回填）
+	 */
+	private Long warehouseId;
 	
 	/**
 	 * 目标通道

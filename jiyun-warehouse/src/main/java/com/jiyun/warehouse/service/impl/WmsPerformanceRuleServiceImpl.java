@@ -6,20 +6,20 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.warehouse.dao.WmsPerformanceRuleMapper;
 import com.jiyun.warehouse.domain.dto.PerformanceRuleDTO;
-import com.jiyun.warehouse.domain.entity.WmsPerformanceRule;
+import com.jiyun.warehouse.domain.entity.PerformanceRule;
 import com.jiyun.warehouse.service.IWmsPerformanceRuleService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
-public class WmsPerformanceRuleServiceImpl extends ServiceImpl<WmsPerformanceRuleMapper, WmsPerformanceRule> implements IWmsPerformanceRuleService {
+public class WmsPerformanceRuleServiceImpl extends ServiceImpl<WmsPerformanceRuleMapper, PerformanceRule> implements IWmsPerformanceRuleService {
 	
 	@Override
 	public void createRule(PerformanceRuleDTO performanceRuleDTO) {
 		checkMetric(performanceRuleDTO.metric(), null);
 		
-		WmsPerformanceRule rule = BeanUtil.copyProperties(performanceRuleDTO, WmsPerformanceRule.class);
+		PerformanceRule rule = BeanUtil.copyProperties(performanceRuleDTO, PerformanceRule.class);
 		rule.setEnabled(performanceRuleDTO.enabled() == null || performanceRuleDTO.enabled());
 		
 		this.save(rule);
@@ -27,19 +27,19 @@ public class WmsPerformanceRuleServiceImpl extends ServiceImpl<WmsPerformanceRul
 	
 	@Override
 	public void updateRule(PerformanceRuleDTO performanceRuleDTO) {
-		WmsPerformanceRule existing = this.getById(performanceRuleDTO.id());
+		PerformanceRule existing = this.getById(performanceRuleDTO.id());
 		if (existing == null) {
 			throw new ServiceException("绩效规则不存在或者已被删除");
 		}
 		checkMetric(performanceRuleDTO.metric(), existing.getId());
 		
-		WmsPerformanceRule rule = BeanUtil.copyProperties(performanceRuleDTO, WmsPerformanceRule.class);
+		PerformanceRule rule = BeanUtil.copyProperties(performanceRuleDTO, PerformanceRule.class);
 		this.updateById(rule);
 	}
 	
 	@Override
 	public void changeEnabled(Long id, Boolean enabled) {
-		WmsPerformanceRule rule = this.getById(id);
+		PerformanceRule rule = this.getById(id);
 		if (rule == null) {
 			throw new ServiceException("绩效规则不存在或者已被删除");
 		}
@@ -49,9 +49,9 @@ public class WmsPerformanceRuleServiceImpl extends ServiceImpl<WmsPerformanceRul
 	}
 	
 	@Override
-	public List<WmsPerformanceRule> listRules() {
-		LambdaQueryWrapper<WmsPerformanceRule> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.orderByAsc(WmsPerformanceRule::getId);
+	public List<PerformanceRule> listRules() {
+		LambdaQueryWrapper<PerformanceRule> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.orderByAsc(PerformanceRule::getId);
 		return this.list(queryWrapper);
 	}
 	
@@ -63,9 +63,9 @@ public class WmsPerformanceRuleServiceImpl extends ServiceImpl<WmsPerformanceRul
 			throw new ServiceException("不支持的绩效指标：" + metric + "，可选值：" + WmsPerformanceServiceImpl.ALLOWED_METRICS);
 		}
 		
-		LambdaQueryWrapper<WmsPerformanceRule> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(WmsPerformanceRule::getMetric, metric)
-				.ne(excludeId != null, WmsPerformanceRule::getId, excludeId);
+		LambdaQueryWrapper<PerformanceRule> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(PerformanceRule::getMetric, metric)
+				.ne(excludeId != null, PerformanceRule::getId, excludeId);
 		if (this.count(queryWrapper) > 0) {
 			throw new ServiceException("指标 " + metric + " 的规则已存在");
 		}

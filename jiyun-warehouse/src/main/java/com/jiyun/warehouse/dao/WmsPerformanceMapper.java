@@ -1,10 +1,10 @@
 package com.jiyun.warehouse.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.jiyun.warehouse.domain.entity.WmsPerformance;
+import com.jiyun.warehouse.domain.entity.Performance;
 import org.apache.ibatis.annotations.Insert;
 
-public interface WmsPerformanceMapper extends BaseMapper<WmsPerformance> {
+public interface WmsPerformanceMapper extends BaseMapper<Performance> {
 	
 	/**
 	 * 按唯一键 (user_id, stat_date, stat_hour) 原子累加绩效计数，
@@ -19,5 +19,5 @@ public interface WmsPerformanceMapper extends BaseMapper<WmsPerformance> {
 			"sort_count = sort_count + values(sort_count), " +
 			"sort_correct = sort_correct + values(sort_correct), " +
 			"inbound_count = inbound_count + values(inbound_count)")
-	int upsertIncrement(WmsPerformance performance);
+	int upsertIncrement(Performance performance);
 }

@@ -2,7 +2,7 @@ package com.jiyun.warehouse.domain.dto;
 
 import com.jiyun.common.annotation.CheckUnique;
 import com.jiyun.warehouse.common.RequestGroup;
-import com.jiyun.warehouse.domain.entity.WmsWarehouse;
+import com.jiyun.warehouse.domain.entity.Warehouse;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-@CheckUnique(entity = WmsWarehouse.class, groups = {RequestGroup.Insert.class, RequestGroup.Update.class})
+@CheckUnique(entity = Warehouse.class, groups = {RequestGroup.Insert.class, RequestGroup.Update.class})
 public record WarehouseDTO(Long id,
                            @NotBlank(message = "仓库编码不能为空", groups = {RequestGroup.Insert.class, RequestGroup.Update.class})
                            @Size(max = 50, message = "仓库编码最大支持50个字符", groups = {RequestGroup.Insert.class, RequestGroup.Update.class}) String warehouseCode,

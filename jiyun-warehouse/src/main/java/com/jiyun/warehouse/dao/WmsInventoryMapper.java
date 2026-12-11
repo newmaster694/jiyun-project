@@ -1,13 +1,13 @@
 package com.jiyun.warehouse.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.jiyun.warehouse.domain.entity.WmsInventory;
+import com.jiyun.warehouse.domain.entity.Inventory;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 
 import java.math.BigDecimal;
 
-public interface WmsInventoryMapper extends BaseMapper<WmsInventory> {
+public interface WmsInventoryMapper extends BaseMapper<Inventory> {
 	
 	/**
 	 * 原子增减库存：where 条件带上 quantity + delta >= 0，

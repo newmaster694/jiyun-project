@@ -18,10 +18,10 @@ import com.jiyun.warehouse.domain.dto.QueryInventoryDTO;
 import com.jiyun.warehouse.domain.dto.StockAdjustDTO;
 import com.jiyun.warehouse.domain.dto.StockChangeDTO;
 import com.jiyun.warehouse.domain.dto.StockTransferDTO;
-import com.jiyun.warehouse.domain.entity.WmsInventory;
-import com.jiyun.warehouse.domain.entity.WmsLocation;
-import com.jiyun.warehouse.domain.entity.WmsStockRecord;
-import com.jiyun.warehouse.domain.entity.WmsWarehouse;
+import com.jiyun.warehouse.domain.entity.Inventory;
+import com.jiyun.warehouse.domain.entity.Location;
+import com.jiyun.warehouse.domain.entity.StockRecord;
+import com.jiyun.warehouse.domain.entity.Warehouse;
 import com.jiyun.warehouse.domain.enums.LocationStatus;
 import com.jiyun.warehouse.domain.enums.StockRecordType;
 import com.jiyun.warehouse.domain.vo.ImportResultVO;
@@ -59,10 +59,10 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void createInventory(InventoryDTO inventoryDTO) {
-		WmsLocation location = getUsableLocation(inventoryDTO.locationId());
+		Location location = getUsableLocation(inventoryDTO.locationId());
 		checkSkuUniqueOnLocation(inventoryDTO.locationId(), inventoryDTO.skuCode(), null);
 		
-		WmsInventory inventory = BeanUtil.copyProperties(inventoryDTO, WmsInventory.class);
+		Inventory inventory = BeanUtil.copyProperties(inventoryDTO, Inventory.class);
 		//所属仓库以库位为准，保证数据一致
 		inventory.setWarehouseId(location.getWarehouseId());
 		inventory.setQuantity(inventoryDTO.quantity() == null ? 0 : inventoryDTO.quantity());
@@ -85,7 +85,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void updateInventory(InventoryDTO inventoryDTO) {
-		WmsInventory inventory = getExisting(inventoryDTO.id());
+		Inventory inventory = getExisting(inventoryDTO.id());
 		
 		//只允许修改基础资料；数量变动必须走入库/出库/盘点以保留流水，换库位必须走移库
 		inventory.setSkuName(inventoryDTO.skuName());
@@ -103,7 +103,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void removeInventory(Long id) {
-		WmsInventory inventory = getExisting(id);
+		Inventory inventory = getExisting(id);
 		if (inventory.getQuantity() > 0) {
 			throw new ServiceException("该档案仍有库存 " + inventory.getQuantity() + inventory.getUnit() + "，请先出库清零");
 		}
@@ -112,28 +112,28 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	
 	@Override
 	public PageResult<InventoryVO> getInventoryPage(Integer number, Integer limit, QueryInventoryDTO condition) {
-		LambdaQueryWrapper<WmsInventory> queryWrapper = new LambdaQueryWrapper<>();
+		LambdaQueryWrapper<Inventory> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper
-				.eq(condition.warehouseId() != null, WmsInventory::getWarehouseId, condition.warehouseId())
-				.eq(condition.locationId() != null, WmsInventory::getLocationId, condition.locationId())
-				.like(StrUtil.isNotBlank(condition.skuCode()), WmsInventory::getSkuCode, condition.skuCode())
-				.like(StrUtil.isNotBlank(condition.skuName()), WmsInventory::getSkuName, condition.skuName())
-				.eq(StrUtil.isNotBlank(condition.category()), WmsInventory::getCategory, condition.category())
+				.eq(condition.warehouseId() != null, Inventory::getWarehouseId, condition.warehouseId())
+				.eq(condition.locationId() != null, Inventory::getLocationId, condition.locationId())
+				.like(StrUtil.isNotBlank(condition.skuCode()), Inventory::getSkuCode, condition.skuCode())
+				.like(StrUtil.isNotBlank(condition.skuName()), Inventory::getSkuName, condition.skuName())
+				.eq(StrUtil.isNotBlank(condition.category()), Inventory::getCategory, condition.category())
 				//低于安全库存过滤（任务书 2.4-(4)）
 				.apply(Boolean.TRUE.equals(condition.belowSafety()), "quantity < safety_stock")
-				.orderByDesc(WmsInventory::getId);
+				.orderByDesc(Inventory::getId);
 		
-		Page<WmsInventory> page = wmsInventoryMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<Inventory> page = wmsInventoryMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		return new PageResult<>(toVOList(page.getRecords()), page.getTotal());
 	}
 	
 	@Override
 	public List<InventoryVO> getSafetyAlerts(Long warehouseId) {
-		LambdaQueryWrapper<WmsInventory> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(warehouseId != null, WmsInventory::getWarehouseId, warehouseId)
-				.gt(WmsInventory::getSafetyStock, 0)
+		LambdaQueryWrapper<Inventory> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(warehouseId != null, Inventory::getWarehouseId, warehouseId)
+				.gt(Inventory::getSafetyStock, 0)
 				.apply("quantity < safety_stock")
-				.orderByAsc(WmsInventory::getQuantity);
+				.orderByAsc(Inventory::getQuantity);
 		
 		return toVOList(wmsInventoryMapper.selectList(queryWrapper));
 	}
@@ -141,7 +141,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void stockIn(StockChangeDTO stockChangeDTO) {
-		WmsInventory inventory = getExisting(stockChangeDTO.inventoryId());
+		Inventory inventory = getExisting(stockChangeDTO.inventoryId());
 		int quantity = stockChangeDTO.quantity();
 		BigDecimal weightDelta = unitWeight(inventory).multiply(BigDecimal.valueOf(quantity));
 		
@@ -161,7 +161,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void stockOut(StockChangeDTO stockChangeDTO) {
-		WmsInventory inventory = getExisting(stockChangeDTO.inventoryId());
+		Inventory inventory = getExisting(stockChangeDTO.inventoryId());
 		int quantity = stockChangeDTO.quantity();
 		BigDecimal weightDelta = unitWeight(inventory).multiply(BigDecimal.valueOf(quantity));
 		
@@ -177,8 +177,8 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void transfer(StockTransferDTO stockTransferDTO) {
-		WmsInventory from = getExisting(stockTransferDTO.fromInventoryId());
-		WmsLocation toLocation = getUsableLocation(stockTransferDTO.toLocationId());
+		Inventory from = getExisting(stockTransferDTO.fromInventoryId());
+		Location toLocation = getUsableLocation(stockTransferDTO.toLocationId());
 		
 		if (toLocation.getId().equals(from.getLocationId())) {
 			throw new ServiceException("目标库位与源库位相同，无需移库");
@@ -198,15 +198,15 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 		applyQuantityChange(from, -quantity, weightDelta.negate(), "库存不足，无法移库");
 		
 		//目标库位已有同SKU档案则累加，否则自动建档
-		LambdaQueryWrapper<WmsInventory> targetWrapper = new LambdaQueryWrapper<>();
-		targetWrapper.eq(WmsInventory::getLocationId, toLocation.getId())
-				.eq(WmsInventory::getSkuCode, from.getSkuCode());
-		WmsInventory to = wmsInventoryMapper.selectOne(targetWrapper);
+		LambdaQueryWrapper<Inventory> targetWrapper = new LambdaQueryWrapper<>();
+		targetWrapper.eq(Inventory::getLocationId, toLocation.getId())
+				.eq(Inventory::getSkuCode, from.getSkuCode());
+		Inventory to = wmsInventoryMapper.selectOne(targetWrapper);
 		
 		int toBefore;
 		if (to == null) {
 			toBefore = 0;
-			to = new WmsInventory();
+			to = new Inventory();
 			to.setWarehouseId(toLocation.getWarehouseId());
 			to.setLocationId(toLocation.getId());
 			to.setSkuCode(from.getSkuCode());
@@ -224,7 +224,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 			applyQuantityChange(to, quantity, weightDelta, "移库失败：目标库存更新冲突，请重试");
 		}
 		
-		WmsLocation fromLocation = wmsLocationMapper.selectById(from.getLocationId());
+		Location fromLocation = wmsLocationMapper.selectById(from.getLocationId());
 		String remark = StrUtil.blankToDefault(stockTransferDTO.remark(), "移库");
 		
 		writeRecord(from, StockRecordType.TRANSFER, quantity, fromBefore, fromBefore - quantity,
@@ -239,7 +239,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void adjust(StockAdjustDTO stockAdjustDTO) {
-		WmsInventory inventory = getExisting(stockAdjustDTO.inventoryId());
+		Inventory inventory = getExisting(stockAdjustDTO.inventoryId());
 		
 		int beforeQty = inventory.getQuantity();
 		int delta = stockAdjustDTO.actualQuantity() - beforeQty;
@@ -272,7 +272,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 		}
 		
 		//库位缓存，避免逐行查库
-		Map<Long, WmsLocation> locationCache = new HashMap<>();
+		Map<Long, Location> locationCache = new HashMap<>();
 		Set<String> fileKeys = new HashSet<>();
 		List<String> errors = new ArrayList<>();
 		int successCount = 0;
@@ -299,7 +299,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	 * 校验导入行，返回错误信息；合法返回 null
 	 */
 	private String validateImportRow(InventoryImportDTO row, int rowNo,
-	                                 Map<Long, WmsLocation> locationCache, Set<String> fileKeys) {
+	                                 Map<Long, Location> locationCache, Set<String> fileKeys) {
 		if (row.getLocationId() == null) {
 			return "第" + rowNo + "行：库位ID不能为空";
 		}
@@ -313,7 +313,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 			return "第" + rowNo + "行：数量必须为不小于0的整数";
 		}
 		
-		WmsLocation location = locationCache.computeIfAbsent(row.getLocationId(), wmsLocationMapper::selectById);
+		Location location = locationCache.computeIfAbsent(row.getLocationId(), wmsLocationMapper::selectById);
 		if (location == null) {
 			return "第" + rowNo + "行：库位不存在（ID=" + row.getLocationId() + "）";
 		}
@@ -328,9 +328,9 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 		}
 		
 		//数据库 (库位,SKU) 去重
-		LambdaQueryWrapper<WmsInventory> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(WmsInventory::getLocationId, row.getLocationId())
-				.eq(WmsInventory::getSkuCode, row.getSkuCode());
+		LambdaQueryWrapper<Inventory> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Inventory::getLocationId, row.getLocationId())
+				.eq(Inventory::getSkuCode, row.getSkuCode());
 		if (wmsInventoryMapper.exists(queryWrapper)) {
 			return "第" + rowNo + "行：库位 " + location.getLocationCode() + " 已存在SKU " + row.getSkuCode() + " 的库存档案";
 		}
@@ -338,8 +338,8 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 		return null;
 	}
 	
-	private void importRow(InventoryImportDTO row, WmsLocation location) {
-		WmsInventory inventory = new WmsInventory();
+	private void importRow(InventoryImportDTO row, Location location) {
+		Inventory inventory = new Inventory();
 		inventory.setWarehouseId(location.getWarehouseId());
 		inventory.setLocationId(row.getLocationId());
 		inventory.setSkuCode(row.getSkuCode());
@@ -364,16 +364,16 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	/**
 	 * 原子增减库存，影响行数为 0 时抛异常回滚事务
 	 */
-	private void applyQuantityChange(WmsInventory inventory, int delta, BigDecimal weightDelta, String failMessage) {
+	private void applyQuantityChange(Inventory inventory, int delta, BigDecimal weightDelta, String failMessage) {
 		int rows = wmsInventoryMapper.changeQuantity(inventory.getId(), delta, weightDelta);
 		if (rows == 0) {
 			throw new ServiceException(failMessage);
 		}
 	}
 	
-	private void writeRecord(WmsInventory inventory, StockRecordType type, int quantity,
+	private void writeRecord(Inventory inventory, StockRecordType type, int quantity,
 	                         int beforeQty, int afterQty, Long parcelId, Long deviceId, String remark) {
-		WmsStockRecord record = new WmsStockRecord();
+		StockRecord record = new StockRecord();
 		record.setWarehouseId(inventory.getWarehouseId());
 		record.setLocationId(inventory.getLocationId());
 		record.setSkuCode(inventory.getSkuCode());
@@ -393,13 +393,13 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	 * 维护库位已用容量与占用状态；锁定/禁用状态不由库存变动翻转
 	 */
 	private void updateLocationUsage(Long locationId, BigDecimal weightDelta) {
-		WmsLocation location = wmsLocationMapper.selectById(locationId);
+		Location location = wmsLocationMapper.selectById(locationId);
 		if (location != null) {
 			updateLocationUsage(location, weightDelta);
 		}
 	}
 	
-	private void updateLocationUsage(WmsLocation location, BigDecimal weightDelta) {
+	private void updateLocationUsage(Location location, BigDecimal weightDelta) {
 		BigDecimal used = location.getUsed() == null ? BigDecimal.ZERO : location.getUsed();
 		BigDecimal newUsed = used.add(weightDelta).max(BigDecimal.ZERO);
 		
@@ -416,7 +416,7 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	/**
 	 * 单件平均重量，用于出入库时同步维护库存总重与库位容量；无历史重量时为0
 	 */
-	private BigDecimal unitWeight(WmsInventory inventory) {
+	private BigDecimal unitWeight(Inventory inventory) {
 		if (inventory.getQuantity() == null || inventory.getQuantity() <= 0
 				|| inventory.getTotalWeight() == null || inventory.getTotalWeight().compareTo(BigDecimal.ZERO) <= 0) {
 			return BigDecimal.ZERO;
@@ -424,22 +424,22 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 		return inventory.getTotalWeight().divide(BigDecimal.valueOf(inventory.getQuantity()), 3, RoundingMode.HALF_UP);
 	}
 	
-	private WmsInventory getExisting(Long id) {
+	private Inventory getExisting(Long id) {
 		if (id == null) {
 			throw new ServiceException("库存id不能为空");
 		}
-		WmsInventory inventory = wmsInventoryMapper.selectById(id);
+		Inventory inventory = wmsInventoryMapper.selectById(id);
 		if (inventory == null) {
 			throw new ServiceException("库存档案不存在或者已被删除");
 		}
 		return inventory;
 	}
 	
-	private WmsLocation getUsableLocation(Long locationId) {
+	private Location getUsableLocation(Long locationId) {
 		if (locationId == null) {
 			throw new ServiceException("库位不能为空");
 		}
-		WmsLocation location = wmsLocationMapper.selectById(locationId);
+		Location location = wmsLocationMapper.selectById(locationId);
 		if (location == null) {
 			throw new ServiceException("库位不存在或者已被删除");
 		}
@@ -450,10 +450,10 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 	}
 	
 	private void checkSkuUniqueOnLocation(Long locationId, String skuCode, Long excludeId) {
-		LambdaQueryWrapper<WmsInventory> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(WmsInventory::getLocationId, locationId)
-				.eq(WmsInventory::getSkuCode, skuCode)
-				.ne(excludeId != null, WmsInventory::getId, excludeId);
+		LambdaQueryWrapper<Inventory> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Inventory::getLocationId, locationId)
+				.eq(Inventory::getSkuCode, skuCode)
+				.ne(excludeId != null, Inventory::getId, excludeId);
 		
 		if (wmsInventoryMapper.exists(queryWrapper)) {
 			throw new ServiceException("该库位下已存在相同SKU的库存档案：" + skuCode);
@@ -468,19 +468,19 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService {
 		}
 	}
 	
-	private List<InventoryVO> toVOList(List<WmsInventory> list) {
+	private List<InventoryVO> toVOList(List<Inventory> list) {
 		if (list.isEmpty()) {
 			return List.of();
 		}
 		
 		//批量解析仓库名与库位编码，避免逐行查询
-		Set<Long> warehouseIds = list.stream().map(WmsInventory::getWarehouseId).collect(Collectors.toSet());
-		Set<Long> locationIds = list.stream().map(WmsInventory::getLocationId).collect(Collectors.toSet());
+		Set<Long> warehouseIds = list.stream().map(Inventory::getWarehouseId).collect(Collectors.toSet());
+		Set<Long> locationIds = list.stream().map(Inventory::getLocationId).collect(Collectors.toSet());
 		
 		Map<Long, String> warehouseNames = wmsWarehouseMapper.selectByIds(warehouseIds).stream()
-				.collect(Collectors.toMap(WmsWarehouse::getId, WmsWarehouse::getWarehouseName));
+				.collect(Collectors.toMap(Warehouse::getId, Warehouse::getWarehouseName));
 		Map<Long, String> locationCodes = wmsLocationMapper.selectByIds(locationIds).stream()
-				.collect(Collectors.toMap(WmsLocation::getId, WmsLocation::getLocationCode));
+				.collect(Collectors.toMap(Location::getId, Location::getLocationCode));
 		
 		return list.stream().map(inventory -> {
 			InventoryVO vo = BeanUtil.copyProperties(inventory, InventoryVO.class);

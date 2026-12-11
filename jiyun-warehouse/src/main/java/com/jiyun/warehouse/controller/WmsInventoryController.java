@@ -1,5 +1,8 @@
 package com.jiyun.warehouse.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
+import com.jiyun.common.security.RoleCodes;
 import com.alibaba.excel.EasyExcel;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
@@ -53,6 +56,7 @@ public class WmsInventoryController {
 	/**
 	 * 库存建档
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping
 	public Result<Void> createInventory(@RequestBody @Validated(RequestGroup.Insert.class) InventoryDTO inventoryDTO) {
 		wmsInventoryService.createInventory(inventoryDTO);
@@ -62,6 +66,7 @@ public class WmsInventoryController {
 	/**
 	 * 更新库存基础资料
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PutMapping
 	public Result<Void> updateInventory(@RequestBody @Validated(RequestGroup.Update.class) InventoryDTO inventoryDTO) {
 		wmsInventoryService.updateInventory(inventoryDTO);
@@ -71,6 +76,7 @@ public class WmsInventoryController {
 	/**
 	 * 删除库存档案
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@DeleteMapping("/{id}")
 	public Result<Void> deleteInventory(@PathVariable Long id) {
 		wmsInventoryService.removeInventory(id);
@@ -80,6 +86,7 @@ public class WmsInventoryController {
 	/**
 	 * 入库
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping("/stock-in")
 	public Result<Void> stockIn(@RequestBody @Validated StockChangeDTO stockChangeDTO) {
 		wmsInventoryService.stockIn(stockChangeDTO);
@@ -89,6 +96,7 @@ public class WmsInventoryController {
 	/**
 	 * 出库
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping("/stock-out")
 	public Result<Void> stockOut(@RequestBody @Validated StockChangeDTO stockChangeDTO) {
 		wmsInventoryService.stockOut(stockChangeDTO);
@@ -98,6 +106,7 @@ public class WmsInventoryController {
 	/**
 	 * 移库
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping("/transfer")
 	public Result<Void> transfer(@RequestBody @Validated StockTransferDTO stockTransferDTO) {
 		wmsInventoryService.transfer(stockTransferDTO);
@@ -107,6 +116,7 @@ public class WmsInventoryController {
 	/**
 	 * 盘点调整
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping("/adjust")
 	public Result<Void> adjust(@RequestBody @Validated StockAdjustDTO stockAdjustDTO) {
 		wmsInventoryService.adjust(stockAdjustDTO);
@@ -135,6 +145,7 @@ public class WmsInventoryController {
 	/**
 	 * Excel 批量导入库存
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping("/import")
 	public Result<ImportResultVO> importExcel(@RequestParam("file") MultipartFile file) {
 		if (file.isEmpty()) {

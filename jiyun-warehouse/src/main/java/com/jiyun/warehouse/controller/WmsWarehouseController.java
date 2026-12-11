@@ -1,12 +1,14 @@
 package com.jiyun.warehouse.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import com.jiyun.common.security.RoleCodes;
 import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.warehouse.common.RequestGroup;
 import com.jiyun.warehouse.domain.dto.QueryWarehouseDTO;
 import com.jiyun.warehouse.domain.dto.WarehouseDTO;
-import com.jiyun.warehouse.domain.entity.WmsWarehouse;
+import com.jiyun.warehouse.domain.entity.Warehouse;
 import com.jiyun.warehouse.service.IWmsWarehouseService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -43,9 +45,10 @@ public class WmsWarehouseController {
 	/**
 	 * 添加仓库
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PostMapping
 	public Result<Void> createWarehouse(@RequestBody @Validated(RequestGroup.Insert.class) WarehouseDTO warehouseDTO) {
-		WmsWarehouse warehouse = BeanUtil.copyProperties(warehouseDTO, WmsWarehouse.class);
+		Warehouse warehouse = BeanUtil.copyProperties(warehouseDTO, Warehouse.class);
 		warehouse.setStatus(warehouseDTO.status() == null ? (byte) 1 : warehouseDTO.status());
 		warehouse.setDeleted(false);
 		wmsWarehouseService.save(warehouse);
@@ -55,9 +58,10 @@ public class WmsWarehouseController {
 	/**
 	 * 更新仓库
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PutMapping
 	public Result<Void> updateWarehouse(@RequestBody @Validated(RequestGroup.Update.class) WarehouseDTO warehouseDTO) {
-		WmsWarehouse warehouse = BeanUtil.copyProperties(warehouseDTO, WmsWarehouse.class);
+		Warehouse warehouse = BeanUtil.copyProperties(warehouseDTO, Warehouse.class);
 		wmsWarehouseService.updateById(warehouse);
 		return Result.success("更新成功");
 	}
@@ -65,6 +69,7 @@ public class WmsWarehouseController {
 	/**
 	 * 删除仓库
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@DeleteMapping
 	public Result<Void> deleteWarehouse(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		wmsWarehouseService.removeByIds(ids);
@@ -74,6 +79,7 @@ public class WmsWarehouseController {
 	/**
 	 * 启用/停用仓库
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PutMapping("/{id}/status")
 	public Result<Void> changeStatus(@PathVariable Long id,
 	                                 @RequestParam("status") @NotNull(message = "状态不能为空") @Min(value = 0, message = "状态只能为0或1") @Max(value = 1, message = "状态只能为0或1") Byte status) {
@@ -85,10 +91,10 @@ public class WmsWarehouseController {
 	 * 分页查询仓库
 	 */
 	@GetMapping("/page")
-	public Result<PageResult<WmsWarehouse>> getWarehousePage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
-	                                                         @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
-	                                                         QueryWarehouseDTO condition) {
-		PageResult<WmsWarehouse> result = wmsWarehouseService.getWarehousePage(number, limit, condition);
+	public Result<PageResult<Warehouse>> getWarehousePage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
+	                                                      @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
+	                                                      QueryWarehouseDTO condition) {
+		PageResult<Warehouse> result = wmsWarehouseService.getWarehousePage(number, limit, condition);
 		return Result.success("查询成功", result);
 	}
 	
@@ -96,7 +102,7 @@ public class WmsWarehouseController {
 	 * 查询所有启用中的仓库
 	 */
 	@GetMapping("/list")
-	public Result<List<WmsWarehouse>> getEnabledList() {
+	public Result<List<Warehouse>> getEnabledList() {
 		return Result.success("查询成功", wmsWarehouseService.getEnabledList());
 	}
 	
@@ -104,7 +110,7 @@ public class WmsWarehouseController {
 	 * 获取仓库详情
 	 */
 	@GetMapping("/{id}")
-	public Result<WmsWarehouse> getWarehouseDetails(@PathVariable Long id) {
+	public Result<Warehouse> getWarehouseDetails(@PathVariable Long id) {
 		return Result.success("查询成功", wmsWarehouseService.getById(id));
 	}
 }

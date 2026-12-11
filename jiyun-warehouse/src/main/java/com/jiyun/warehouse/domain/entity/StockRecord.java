@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(value = "wms_stock_record")
-public class WmsStockRecord {
+public class StockRecord {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;

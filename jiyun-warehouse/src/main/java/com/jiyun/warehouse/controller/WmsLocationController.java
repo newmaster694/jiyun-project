@@ -1,11 +1,14 @@
 package com.jiyun.warehouse.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.warehouse.common.RequestGroup;
 import com.jiyun.warehouse.domain.dto.LocationDTO;
 import com.jiyun.warehouse.domain.dto.QueryLocationDTO;
-import com.jiyun.warehouse.domain.entity.WmsLocation;
+import com.jiyun.warehouse.domain.entity.Location;
 import com.jiyun.warehouse.service.IWmsLocationService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -39,6 +42,7 @@ public class WmsLocationController {
 	/**
 	 * 添加库位
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping
 	public Result<Void> createLocation(@RequestBody @Validated(RequestGroup.Insert.class) LocationDTO locationDTO) {
 		wmsLocationService.createLocation(locationDTO);
@@ -48,6 +52,7 @@ public class WmsLocationController {
 	/**
 	 * 更新库位
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PutMapping
 	public Result<Void> updateLocation(@RequestBody @Validated(RequestGroup.Update.class) LocationDTO locationDTO) {
 		wmsLocationService.updateLocation(locationDTO);
@@ -57,6 +62,7 @@ public class WmsLocationController {
 	/**
 	 * 删除库位（库位上仍有库存时拒绝）
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@DeleteMapping("/{id}")
 	public Result<Void> deleteLocation(@PathVariable Long id) {
 		wmsLocationService.removeLocation(id);
@@ -66,6 +72,7 @@ public class WmsLocationController {
 	/**
 	 * 变更库位状态（0空闲 1占用 2锁定 3禁用）
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PutMapping("/{id}/status")
 	public Result<Void> changeStatus(@PathVariable Long id,
 	                                 @RequestParam("status") @NotNull(message = "状态不能为空") @Min(value = 0, message = "状态取值范围为0-3") @Max(value = 3, message = "状态取值范围为0-3") Byte status) {
@@ -77,10 +84,10 @@ public class WmsLocationController {
 	 * 分页查询库位
 	 */
 	@GetMapping("/page")
-	public Result<PageResult<WmsLocation>> getLocationPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
-	                                                       @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
-	                                                       QueryLocationDTO condition) {
-		PageResult<WmsLocation> result = wmsLocationService.getLocationPage(number, limit, condition);
+	public Result<PageResult<Location>> getLocationPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
+	                                                    @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
+	                                                    QueryLocationDTO condition) {
+		PageResult<Location> result = wmsLocationService.getLocationPage(number, limit, condition);
 		return Result.success("查询成功", result);
 	}
 	
@@ -88,7 +95,7 @@ public class WmsLocationController {
 	 * 获取库位详情
 	 */
 	@GetMapping("/{id}")
-	public Result<WmsLocation> getLocationDetails(@PathVariable Long id) {
+	public Result<Location> getLocationDetails(@PathVariable Long id) {
 		return Result.success("查询成功", wmsLocationService.getById(id));
 	}
 }

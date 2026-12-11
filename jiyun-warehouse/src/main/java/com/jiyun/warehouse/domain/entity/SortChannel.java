@@ -7,56 +7,45 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 库位表
+ * 分拣通道表
  */
 @Data
-@TableName(value = "wms_location")
-public class WmsLocation {
+@TableName(value = "wms_sort_channel")
+public class SortChannel {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
 	
 	/**
-	 * 所属仓库
+	 * 分拣执行设备(STM32)
+	 */
+	private Long deviceId;
+	
+	/**
+	 * 所属仓库（数据权限过滤列，建档时按设备归属回填）
 	 */
 	private Long warehouseId;
 	
 	/**
-	 * 库位编码 如 A-01-03 (A区-01架-03层)
+	 * 通道号 1/2/3(对应舵机)
 	 */
-	private String locationCode;
+	private Byte channelNo;
 	
 	/**
-	 * 区 A/B/C
+	 * 通道名称
 	 */
-	private String area;
+	private String channelName;
 	
 	/**
-	 * 架号
+	 * 分拣规则:目的地/品类匹配说明
 	 */
-	private String rack;
+	private String destRule;
 	
 	/**
-	 * 层号
-	 */
-	private String layer;
-	
-	/**
-	 * 容量(kg)
-	 */
-	private BigDecimal capacity;
-	
-	/**
-	 * 已用(kg)
-	 */
-	private BigDecimal used;
-	
-	/**
-	 * 0空闲 1占用 2锁定 3禁用
+	 * 1可用 0停用
 	 */
 	private Byte status;
 	

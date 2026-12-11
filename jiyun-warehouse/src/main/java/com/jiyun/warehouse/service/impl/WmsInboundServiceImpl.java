@@ -10,11 +10,12 @@ import com.jiyun.warehouse.dao.WmsInboundRecordMapper;
 import com.jiyun.warehouse.domain.dto.InboundMatchDTO;
 import com.jiyun.warehouse.domain.dto.InboundReportDTO;
 import com.jiyun.warehouse.domain.dto.QueryInboundDTO;
-import com.jiyun.warehouse.domain.entity.WmsInboundRecord;
+import com.jiyun.warehouse.domain.entity.InboundRecord;
 import com.jiyun.warehouse.domain.enums.InboundMatchStatus;
 import com.jiyun.warehouse.domain.vo.InboundRecordVO;
 import com.jiyun.warehouse.feign.FeignResult;
 import com.jiyun.warehouse.feign.OrderParcelClient;
+import com.jiyun.warehouse.service.DeviceWarehouseResolver;
 import com.jiyun.warehouse.service.IWmsInboundService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,11 +41,15 @@ public class WmsInboundServiceImpl implements IWmsInboundService {
 	
 	private final OrderParcelClient orderParcelClient;
 	
+	private final DeviceWarehouseResolver deviceWarehouseResolver;
+	
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public Long report(InboundReportDTO inboundReportDTO) {
-		WmsInboundRecord record = BeanUtil.copyProperties(inboundReportDTO, WmsInboundRecord.class);
+		InboundRecord record = BeanUtil.copyProperties(inboundReportDTO, InboundRecord.class);
 		record.setDeviceTime(inboundReportDTO.deviceTime() == null ? LocalDateTime.now() : inboundReportDTO.deviceTime());
+		// 设备上报是无登录态的系统写入，仓库归属只能按设备反查 iot 得到
+		record.setWarehouseId(deviceWarehouseResolver.resolve(record.getDeviceId()));
 		
 		Long parcelId = inboundReportDTO.parcelId();
 		Long orderId = inboundReportDTO.orderId();
@@ -79,7 +84,7 @@ public class WmsInboundServiceImpl implements IWmsInboundService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void manualMatch(Long id, InboundMatchDTO inboundMatchDTO) {
-		WmsInboundRecord record = getExisting(id);
+		InboundRecord record = getExisting(id);
 		
 		if (record.getMatchStatus() == InboundMatchStatus.MATCHED.getCode()) {
 			throw new ServiceException("该记录已匹配成功，不允许重复匹配");
@@ -133,17 +138,17 @@ public class WmsInboundServiceImpl implements IWmsInboundService {
 	
 	@Override
 	public PageResult<InboundRecordVO> getInboundPage(Integer number, Integer limit, QueryInboundDTO condition) {
-		LambdaQueryWrapper<WmsInboundRecord> queryWrapper = new LambdaQueryWrapper<>();
+		LambdaQueryWrapper<InboundRecord> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper
-				.like(StrUtil.isNotBlank(condition.rfidTag()), WmsInboundRecord::getRfidTag, condition.rfidTag())
-				.eq(condition.matchStatus() != null, WmsInboundRecord::getMatchStatus, condition.matchStatus())
-				.eq(condition.deviceId() != null, WmsInboundRecord::getDeviceId, condition.deviceId())
-				.eq(condition.parcelId() != null, WmsInboundRecord::getParcelId, condition.parcelId())
-				.ge(condition.beginTime() != null, WmsInboundRecord::getCreateTime, condition.beginTime())
-				.le(condition.endTime() != null, WmsInboundRecord::getCreateTime, condition.endTime())
-				.orderByDesc(WmsInboundRecord::getId);
+				.like(StrUtil.isNotBlank(condition.rfidTag()), InboundRecord::getRfidTag, condition.rfidTag())
+				.eq(condition.matchStatus() != null, InboundRecord::getMatchStatus, condition.matchStatus())
+				.eq(condition.deviceId() != null, InboundRecord::getDeviceId, condition.deviceId())
+				.eq(condition.parcelId() != null, InboundRecord::getParcelId, condition.parcelId())
+				.ge(condition.beginTime() != null, InboundRecord::getCreateTime, condition.beginTime())
+				.le(condition.endTime() != null, InboundRecord::getCreateTime, condition.endTime())
+				.orderByDesc(InboundRecord::getId);
 		
-		Page<WmsInboundRecord> page = wmsInboundRecordMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<InboundRecord> page = wmsInboundRecordMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		
 		List<InboundRecordVO> records = page.getRecords().stream().map(this::toVO).toList();
 		return new PageResult<>(records, page.getTotal());
@@ -157,7 +162,7 @@ public class WmsInboundServiceImpl implements IWmsInboundService {
 	/**
 	 * 计算重量偏差并判定匹配状态：|偏差| > 5% 为重量异常，否则匹配成功
 	 */
-	private void applyMatchResult(WmsInboundRecord record, Long parcelId, Long orderId, BigDecimal declaredWeight) {
+	private void applyMatchResult(InboundRecord record, Long parcelId, Long orderId, BigDecimal declaredWeight) {
 		record.setParcelId(parcelId);
 		record.setOrderId(orderId);
 		
@@ -180,15 +185,15 @@ public class WmsInboundServiceImpl implements IWmsInboundService {
 				: InboundMatchStatus.MATCHED.getCode());
 	}
 	
-	private WmsInboundRecord getExisting(Long id) {
-		WmsInboundRecord record = wmsInboundRecordMapper.selectById(id);
+	private InboundRecord getExisting(Long id) {
+		InboundRecord record = wmsInboundRecordMapper.selectById(id);
 		if (record == null) {
 			throw new ServiceException("入库质检记录不存在");
 		}
 		return record;
 	}
 	
-	private InboundRecordVO toVO(WmsInboundRecord record) {
+	private InboundRecordVO toVO(InboundRecord record) {
 		InboundRecordVO vo = BeanUtil.copyProperties(record, InboundRecordVO.class);
 		vo.setMatchStatusDesc(InboundMatchStatus.of(record.getMatchStatus()).getDesc());
 		return vo;
