@@ -47,17 +47,23 @@ public class GlobalExceptionHandler {
 	
 	@ExceptionHandler(NotLoginException.class)
 	public Result<Void> handleNotLoginException(NotLoginException exception) {
-		return Result.fail("未登录或登录已过期，请重新登录");
+		return Result.reLogin("未登录或登录已过期，请重新登录");
 	}
 	
-	@ExceptionHandler(NotRoleException.class)
-	public Result<Void> handleNotRoleException(NotRoleException exception) {
-		return Result.fail("无权限：需要角色 " + exception.getRole());
+	@ExceptionHandler(ReLoginException.class)
+	public Result<Void> handleReLoginException(ReLoginException exception) {
+		return Result.reLogin(exception.getMessage());
 	}
 	
-	@ExceptionHandler(NotPermissionException.class)
-	public Result<Void> handleNotPermissionException(NotPermissionException exception) {
-		return Result.fail("无权限：需要权限 " + exception.getPermission());
+	@ExceptionHandler({NotRoleException.class, NotPermissionException.class})
+	public Result<Void> handleNoPermissionException(Exception exception) {
+		if (exception instanceof NotRoleException notRole) {
+			return Result.forbidden("无权限：需要角色 " + notRole.getRole());
+		}
+		if (exception instanceof NotPermissionException notPermission) {
+			return Result.forbidden("无权限：需要权限 " + notPermission.getPermission());
+		}
+		return Result.forbidden("无权限");
 	}
 	
 	@ExceptionHandler(MaxUploadSizeExceededException.class)
