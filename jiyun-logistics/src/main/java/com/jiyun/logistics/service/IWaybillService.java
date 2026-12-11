@@ -5,8 +5,8 @@ import com.jiyun.logistics.domain.dto.QueryWaybillDTO;
 import com.jiyun.logistics.domain.dto.WaybillCreateDTO;
 import com.jiyun.logistics.domain.dto.WaybillOledPushDTO;
 import com.jiyun.logistics.domain.dto.WaybillVerifyDTO;
-import com.jiyun.logistics.domain.entity.LgtWaybill;
-import com.jiyun.logistics.domain.entity.LgtWaybillVerify;
+import com.jiyun.logistics.domain.entity.Waybill;
+import com.jiyun.logistics.domain.entity.WaybillVerify;
 import com.jiyun.logistics.domain.vo.VerifyResultVO;
 import com.jiyun.logistics.domain.vo.WaybillPrintVO;
 
@@ -44,7 +44,7 @@ public interface IWaybillService {
 	 */
 	WaybillPrintVO getPrintData(Long id);
 	
-	PageResult<LgtWaybill> getWaybillPage(Integer number, Integer limit, QueryWaybillDTO condition);
+	PageResult<Waybill> getWaybillPage(Integer number, Integer limit, QueryWaybillDTO condition);
 	
 	/**
 	 * 扫码防伪验证（公开接口）：判定 真/假/已过期 并落库验证记录
@@ -56,5 +56,5 @@ public interface IWaybillService {
 	/**
 	 * 查询某面单的验证记录
 	 */
-	List<LgtWaybillVerify> listVerifyRecords(Long waybillId);
+	List<WaybillVerify> listVerifyRecords(Long waybillId);
 }

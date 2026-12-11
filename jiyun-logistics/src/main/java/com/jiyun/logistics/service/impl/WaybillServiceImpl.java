@@ -16,8 +16,8 @@ import com.jiyun.logistics.domain.dto.QueryWaybillDTO;
 import com.jiyun.logistics.domain.dto.WaybillCreateDTO;
 import com.jiyun.logistics.domain.dto.WaybillOledPushDTO;
 import com.jiyun.logistics.domain.dto.WaybillVerifyDTO;
-import com.jiyun.logistics.domain.entity.LgtWaybill;
-import com.jiyun.logistics.domain.entity.LgtWaybillVerify;
+import com.jiyun.logistics.domain.entity.Waybill;
+import com.jiyun.logistics.domain.entity.WaybillVerify;
 import com.jiyun.logistics.domain.enums.VerifyResult;
 import com.jiyun.logistics.domain.vo.VerifyResultVO;
 import com.jiyun.logistics.domain.vo.WaybillPrintVO;
@@ -64,13 +64,13 @@ public class WaybillServiceImpl implements IWaybillService {
 	@Override
 	public Long createWaybill(WaybillCreateDTO waybillCreateDTO) {
 		//一个包裹只允许一张有效面单
-		LambdaQueryWrapper<LgtWaybill> existsWrapper = new LambdaQueryWrapper<>();
-		existsWrapper.eq(LgtWaybill::getParcelId, waybillCreateDTO.parcelId());
+		LambdaQueryWrapper<Waybill> existsWrapper = new LambdaQueryWrapper<>();
+		existsWrapper.eq(Waybill::getParcelId, waybillCreateDTO.parcelId());
 		if (lgtWaybillMapper.exists(existsWrapper)) {
 			throw new ServiceException("该包裹已生成面单，请勿重复生成");
 		}
 		
-		LgtWaybill waybill = new LgtWaybill();
+		Waybill waybill = new Waybill();
 		waybill.setWaybillNo(redisSeqNoGenerator.next("WB"));
 		waybill.setParcelId(waybillCreateDTO.parcelId());
 		waybill.setOrderId(waybillCreateDTO.orderId());
@@ -89,7 +89,7 @@ public class WaybillServiceImpl implements IWaybillService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void pushToOled(WaybillOledPushDTO waybillOledPushDTO) {
-		LgtWaybill waybill = getExisting(waybillOledPushDTO.waybillId());
+		Waybill waybill = getExisting(waybillOledPushDTO.waybillId());
 		
 		Map<String, Object> payload = new HashMap<>();
 		payload.put("waybillId", waybill.getId());
@@ -120,7 +120,7 @@ public class WaybillServiceImpl implements IWaybillService {
 	
 	@Override
 	public void confirmOled(Long waybillId) {
-		LgtWaybill waybill = getExisting(waybillId);
+		Waybill waybill = getExisting(waybillId);
 		if (waybill.getOledPushStatus() != 1) {
 			throw new ServiceException("面单尚未下发到OLED设备，无法确认显示");
 		}
@@ -131,7 +131,7 @@ public class WaybillServiceImpl implements IWaybillService {
 	
 	@Override
 	public void incrementPrint(Long id) {
-		LgtWaybill waybill = getExisting(id);
+		Waybill waybill = getExisting(id);
 		waybill.setPrintCount(waybill.getPrintCount() + 1);
 		lgtWaybillMapper.updateById(waybill);
 	}
@@ -142,16 +142,16 @@ public class WaybillServiceImpl implements IWaybillService {
 	}
 	
 	@Override
-	public PageResult<LgtWaybill> getWaybillPage(Integer number, Integer limit, QueryWaybillDTO condition) {
-		LambdaQueryWrapper<LgtWaybill> queryWrapper = new LambdaQueryWrapper<>();
+	public PageResult<Waybill> getWaybillPage(Integer number, Integer limit, QueryWaybillDTO condition) {
+		LambdaQueryWrapper<Waybill> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper
-				.like(StrUtil.isNotBlank(condition.waybillNo()), LgtWaybill::getWaybillNo, condition.waybillNo())
-				.eq(condition.parcelId() != null, LgtWaybill::getParcelId, condition.parcelId())
-				.eq(condition.orderId() != null, LgtWaybill::getOrderId, condition.orderId())
-				.eq(condition.oledPushStatus() != null, LgtWaybill::getOledPushStatus, condition.oledPushStatus())
-				.orderByDesc(LgtWaybill::getId);
+				.like(StrUtil.isNotBlank(condition.waybillNo()), Waybill::getWaybillNo, condition.waybillNo())
+				.eq(condition.parcelId() != null, Waybill::getParcelId, condition.parcelId())
+				.eq(condition.orderId() != null, Waybill::getOrderId, condition.orderId())
+				.eq(condition.oledPushStatus() != null, Waybill::getOledPushStatus, condition.oledPushStatus())
+				.orderByDesc(Waybill::getId);
 		
-		Page<LgtWaybill> page = lgtWaybillMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<Waybill> page = lgtWaybillMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		return new PageResult<>(page.getRecords(), page.getTotal());
 	}
 	
@@ -161,9 +161,9 @@ public class WaybillServiceImpl implements IWaybillService {
 		String code = waybillVerifyDTO.code();
 		
 		//按二维码密文精确匹配；伪造码无法命中（无 AES 密钥无法生成合法密文）
-		LambdaQueryWrapper<LgtWaybill> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(LgtWaybill::getQrContent, code);
-		LgtWaybill waybill = lgtWaybillMapper.selectOne(queryWrapper);
+		LambdaQueryWrapper<Waybill> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Waybill::getQrContent, code);
+		Waybill waybill = lgtWaybillMapper.selectOne(queryWrapper);
 		
 		VerifyResult result;
 		if (waybill == null) {
@@ -175,7 +175,7 @@ public class WaybillServiceImpl implements IWaybillService {
 		}
 		
 		//验证记录落库（waybill_id 非空约束，伪码未知面单时以 0 占位）
-		LgtWaybillVerify verify = new LgtWaybillVerify();
+		WaybillVerify verify = new WaybillVerify();
 		verify.setWaybillId(waybill == null ? 0L : waybill.getId());
 		verify.setVerifyCode(StrUtil.maxLength(code, 190));
 		verify.setVerifyResult(result.getCode());
@@ -189,18 +189,18 @@ public class WaybillServiceImpl implements IWaybillService {
 	}
 	
 	@Override
-	public List<LgtWaybillVerify> listVerifyRecords(Long waybillId) {
-		LambdaQueryWrapper<LgtWaybillVerify> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(LgtWaybillVerify::getWaybillId, waybillId)
-				.orderByDesc(LgtWaybillVerify::getId);
+	public List<WaybillVerify> listVerifyRecords(Long waybillId) {
+		LambdaQueryWrapper<WaybillVerify> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(WaybillVerify::getWaybillId, waybillId)
+				.orderByDesc(WaybillVerify::getId);
 		return lgtWaybillVerifyMapper.selectList(queryWrapper);
 	}
 	
-	private LgtWaybill getExisting(Long id) {
+	private Waybill getExisting(Long id) {
 		if (id == null) {
 			throw new ServiceException("面单id不能为空");
 		}
-		LgtWaybill waybill = lgtWaybillMapper.selectById(id);
+		Waybill waybill = lgtWaybillMapper.selectById(id);
 		if (waybill == null) {
 			throw new ServiceException("面单不存在或者已被删除");
 		}

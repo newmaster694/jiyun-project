@@ -4,11 +4,11 @@ import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.logistics.domain.dto.QueryRiderDTO;
 import com.jiyun.logistics.domain.dto.RiderLocationDTO;
-import com.jiyun.logistics.domain.entity.LgtRider;
+import com.jiyun.logistics.domain.entity.Rider;
 
-public interface IRiderService extends IService<LgtRider> {
+public interface IRiderService extends IService<Rider> {
 	
-	PageResult<LgtRider> getRiderPage(Integer number, Integer limit, QueryRiderDTO condition);
+	PageResult<Rider> getRiderPage(Integer number, Integer limit, QueryRiderDTO condition);
 	
 	/**
 	 * 更新骑手当前位置（模拟定位上报，地图实时展示数据源）

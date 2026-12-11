@@ -1,7 +1,7 @@
 package com.jiyun.logistics.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.jiyun.logistics.domain.entity.LgtWaybill;
+import com.jiyun.logistics.domain.entity.Waybill;
 
-public interface LgtWaybillMapper extends BaseMapper<LgtWaybill> {
+public interface LgtWaybillMapper extends BaseMapper<Waybill> {
 }

@@ -5,69 +5,52 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.jiyun.common.annotation.Unique;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 电子面单表
+ * 配送车辆表
  */
 @Data
-@TableName(value = "lgt_waybill")
-public class LgtWaybill {
+@TableName(value = "lgt_vehicle")
+public class Vehicle {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
 	
 	/**
-	 * 面单号
+	 * 车牌号
 	 */
-	private String waybillNo;
+	@Unique(msg = "车牌号已存在")
+	private String plateNo;
 	
 	/**
-	 * 包裹
+	 * 1电动车 2面包车 3货车
 	 */
-	private Long parcelId;
+	private Byte vehicleType;
 	
 	/**
-	 * 订单
+	 * 最大载重(kg)
 	 */
-	private Long orderId;
+	private BigDecimal maxLoad;
 	
 	/**
-	 * 生成的面单PDF地址(预留，当前由前端按预览数据渲染)
+	 * 最大容积(m³)
 	 */
-	private String pdfUrl;
+	private BigDecimal maxVolume;
 	
 	/**
-	 * 二维码内容(AES加密的包裹ID+时间戳)
+	 * 所属仓库
 	 */
-	private String qrContent;
+	private Long warehouseId;
 	
 	/**
-	 * 防伪码
+	 * 1可用 0停用
 	 */
-	private String antiFakeCode;
-	
-	/**
-	 * OLED显示设备(下发目标)
-	 */
-	private Long oledDeviceId;
-	
-	/**
-	 * 0未下发 1已下发 2显示确认
-	 */
-	private Byte oledPushStatus;
-	
-	/**
-	 * 打印次数
-	 */
-	private Integer printCount;
-	
-	/**
-	 * 防伪码过期时间
-	 */
-	private LocalDateTime expireTime;
+	private Byte status;
 	
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;

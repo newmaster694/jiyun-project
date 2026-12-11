@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(value = "lgt_track")
-public class LgtTrack {
+public class Track {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;

@@ -1,5 +1,8 @@
 package com.jiyun.logistics.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
+import com.jiyun.common.security.RoleCodes;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
@@ -7,8 +10,8 @@ import com.jiyun.logistics.domain.dto.QueryWaybillDTO;
 import com.jiyun.logistics.domain.dto.WaybillCreateDTO;
 import com.jiyun.logistics.domain.dto.WaybillOledPushDTO;
 import com.jiyun.logistics.domain.dto.WaybillVerifyDTO;
-import com.jiyun.logistics.domain.entity.LgtWaybill;
-import com.jiyun.logistics.domain.entity.LgtWaybillVerify;
+import com.jiyun.logistics.domain.entity.Waybill;
+import com.jiyun.logistics.domain.entity.WaybillVerify;
 import com.jiyun.logistics.domain.vo.VerifyResultVO;
 import com.jiyun.logistics.domain.vo.WaybillPrintVO;
 import com.jiyun.logistics.service.IWaybillService;
@@ -47,6 +50,7 @@ public class LgtWaybillController {
 	 *
 	 * @return 新面单id
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping
 	public Result<Long> createWaybill(@RequestBody @Validated WaybillCreateDTO waybillCreateDTO) {
 		Long id = waybillService.createWaybill(waybillCreateDTO);
@@ -56,6 +60,7 @@ public class LgtWaybillController {
 	/**
 	 * 面单内容推送到 OLED 显示设备（经 IoT 服务 MQTT 下发）
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping("/oled-push")
 	public Result<Void> pushToOled(@RequestBody @Validated WaybillOledPushDTO waybillOledPushDTO) {
 		waybillService.pushToOled(waybillOledPushDTO);
@@ -65,6 +70,7 @@ public class LgtWaybillController {
 	/**
 	 * OLED 显示确认
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PutMapping("/{id}/oled-confirm")
 	public Result<Void> confirmOled(@PathVariable Long id) {
 		waybillService.confirmOled(id);
@@ -74,6 +80,7 @@ public class LgtWaybillController {
 	/**
 	 * 打印计数 +1
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PutMapping("/{id}/print")
 	public Result<Void> incrementPrint(@PathVariable Long id) {
 		waybillService.incrementPrint(id);
@@ -92,10 +99,10 @@ public class LgtWaybillController {
 	 * 分页查询面单
 	 */
 	@GetMapping("/page")
-	public Result<PageResult<LgtWaybill>> getWaybillPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
-	                                                     @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
-	                                                     QueryWaybillDTO condition) {
-		PageResult<LgtWaybill> result = waybillService.getWaybillPage(number, limit, condition);
+	public Result<PageResult<Waybill>> getWaybillPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
+	                                                  @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
+	                                                  QueryWaybillDTO condition) {
+		PageResult<Waybill> result = waybillService.getWaybillPage(number, limit, condition);
 		return Result.success("查询成功", result);
 	}
 	
@@ -113,7 +120,7 @@ public class LgtWaybillController {
 	 * 查询某面单的防伪验证记录
 	 */
 	@GetMapping("/{id}/verify-records")
-	public Result<List<LgtWaybillVerify>> listVerifyRecords(@PathVariable Long id) {
+	public Result<List<WaybillVerify>> listVerifyRecords(@PathVariable Long id) {
 		return Result.success("查询成功", waybillService.listVerifyRecords(id));
 	}
 }

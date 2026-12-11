@@ -1,12 +1,14 @@
 package com.jiyun.logistics.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import com.jiyun.common.security.RoleCodes;
 import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.logistics.common.RequestGroup;
 import com.jiyun.logistics.domain.dto.QueryVehicleDTO;
 import com.jiyun.logistics.domain.dto.VehicleDTO;
-import com.jiyun.logistics.domain.entity.LgtVehicle;
+import com.jiyun.logistics.domain.entity.Vehicle;
 import com.jiyun.logistics.service.IVehicleService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -43,9 +45,10 @@ public class LgtVehicleController {
 	/**
 	 * 添加车辆
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PostMapping
 	public Result<Void> createVehicle(@RequestBody @Validated(RequestGroup.Insert.class) VehicleDTO vehicleDTO) {
-		LgtVehicle vehicle = BeanUtil.copyProperties(vehicleDTO, LgtVehicle.class);
+		Vehicle vehicle = BeanUtil.copyProperties(vehicleDTO, Vehicle.class);
 		vehicle.setVehicleType(vehicleDTO.vehicleType() == null ? (byte) 1 : vehicleDTO.vehicleType());
 		vehicle.setStatus(vehicleDTO.status() == null ? (byte) 1 : vehicleDTO.status());
 		vehicle.setDeleted(false);
@@ -56,9 +59,10 @@ public class LgtVehicleController {
 	/**
 	 * 更新车辆
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PutMapping
 	public Result<Void> updateVehicle(@RequestBody @Validated(RequestGroup.Update.class) VehicleDTO vehicleDTO) {
-		LgtVehicle vehicle = BeanUtil.copyProperties(vehicleDTO, LgtVehicle.class);
+		Vehicle vehicle = BeanUtil.copyProperties(vehicleDTO, Vehicle.class);
 		vehicleService.updateById(vehicle);
 		return Result.success("更新成功");
 	}
@@ -66,6 +70,7 @@ public class LgtVehicleController {
 	/**
 	 * 删除车辆
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@DeleteMapping
 	public Result<Void> deleteVehicle(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		vehicleService.removeByIds(ids);
@@ -75,6 +80,7 @@ public class LgtVehicleController {
 	/**
 	 * 启用/停用车辆
 	 */
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PutMapping("/{id}/status")
 	public Result<Void> changeStatus(@PathVariable Long id,
 	                                 @RequestParam("status") @NotNull(message = "状态不能为空") @Min(value = 0, message = "状态只能为0或1") @Max(value = 1, message = "状态只能为0或1") Byte status) {
@@ -86,10 +92,10 @@ public class LgtVehicleController {
 	 * 分页查询车辆
 	 */
 	@GetMapping("/page")
-	public Result<PageResult<LgtVehicle>> getVehiclePage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
-	                                                     @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
-	                                                     QueryVehicleDTO condition) {
-		PageResult<LgtVehicle> result = vehicleService.getVehiclePage(number, limit, condition);
+	public Result<PageResult<Vehicle>> getVehiclePage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
+	                                                  @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
+	                                                  QueryVehicleDTO condition) {
+		PageResult<Vehicle> result = vehicleService.getVehiclePage(number, limit, condition);
 		return Result.success("查询成功", result);
 	}
 	
@@ -97,7 +103,7 @@ public class LgtVehicleController {
 	 * 车辆详情
 	 */
 	@GetMapping("/{id}")
-	public Result<LgtVehicle> getVehicleDetails(@PathVariable Long id) {
+	public Result<Vehicle> getVehicleDetails(@PathVariable Long id) {
 		return Result.success("查询成功", vehicleService.getById(id));
 	}
 }

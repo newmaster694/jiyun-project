@@ -5,42 +5,37 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.jiyun.common.annotation.Unique;
 import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 配送车辆表
+ * 骑手/配送员表
  */
 @Data
-@TableName(value = "lgt_vehicle")
-public class LgtVehicle {
+@TableName(value = "lgt_rider")
+public class Rider {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
 	
 	/**
-	 * 车牌号
+	 * 关联系统用户(可空)
 	 */
-	@Unique(msg = "车牌号已存在")
-	private String plateNo;
+	private Long userId;
 	
 	/**
-	 * 1电动车 2面包车 3货车
+	 * 骑手/司机姓名
 	 */
-	private Byte vehicleType;
+	private String riderName;
+	
+	private String phone;
 	
 	/**
-	 * 最大载重(kg)
+	 * 绑定车辆
 	 */
-	private BigDecimal maxLoad;
-	
-	/**
-	 * 最大容积(m³)
-	 */
-	private BigDecimal maxVolume;
+	private Long vehicleId;
 	
 	/**
 	 * 所属仓库
@@ -48,9 +43,19 @@ public class LgtVehicle {
 	private Long warehouseId;
 	
 	/**
-	 * 1可用 0停用
+	 * 当前经度(模拟)
 	 */
-	private Byte status;
+	private BigDecimal curLng;
+	
+	/**
+	 * 当前纬度(模拟)
+	 */
+	private BigDecimal curLat;
+	
+	/**
+	 * 0空闲 1配送中 2休息
+	 */
+	private Byte workStatus;
 	
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;

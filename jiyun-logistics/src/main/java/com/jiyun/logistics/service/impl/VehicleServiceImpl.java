@@ -8,30 +8,30 @@ import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.logistics.dao.LgtVehicleMapper;
 import com.jiyun.logistics.domain.dto.QueryVehicleDTO;
-import com.jiyun.logistics.domain.entity.LgtVehicle;
+import com.jiyun.logistics.domain.entity.Vehicle;
 import com.jiyun.logistics.service.IVehicleService;
 import org.springframework.stereotype.Service;
 
 @Service
-public class VehicleServiceImpl extends ServiceImpl<LgtVehicleMapper, LgtVehicle> implements IVehicleService {
+public class VehicleServiceImpl extends ServiceImpl<LgtVehicleMapper, Vehicle> implements IVehicleService {
 	
 	@Override
-	public PageResult<LgtVehicle> getVehiclePage(Integer number, Integer limit, QueryVehicleDTO condition) {
-		LambdaQueryWrapper<LgtVehicle> queryWrapper = new LambdaQueryWrapper<>();
+	public PageResult<Vehicle> getVehiclePage(Integer number, Integer limit, QueryVehicleDTO condition) {
+		LambdaQueryWrapper<Vehicle> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper
-				.like(StrUtil.isNotBlank(condition.plateNo()), LgtVehicle::getPlateNo, condition.plateNo())
-				.eq(condition.vehicleType() != null, LgtVehicle::getVehicleType, condition.vehicleType())
-				.eq(condition.warehouseId() != null, LgtVehicle::getWarehouseId, condition.warehouseId())
-				.eq(condition.status() != null, LgtVehicle::getStatus, condition.status())
-				.orderByDesc(LgtVehicle::getId);
+				.like(StrUtil.isNotBlank(condition.plateNo()), Vehicle::getPlateNo, condition.plateNo())
+				.eq(condition.vehicleType() != null, Vehicle::getVehicleType, condition.vehicleType())
+				.eq(condition.warehouseId() != null, Vehicle::getWarehouseId, condition.warehouseId())
+				.eq(condition.status() != null, Vehicle::getStatus, condition.status())
+				.orderByDesc(Vehicle::getId);
 		
-		Page<LgtVehicle> page = this.page(new Page<>(number, limit), queryWrapper);
+		Page<Vehicle> page = this.page(new Page<>(number, limit), queryWrapper);
 		return new PageResult<>(page.getRecords(), page.getTotal());
 	}
 	
 	@Override
 	public void changeStatus(Long id, Byte status) {
-		LgtVehicle vehicle = this.getById(id);
+		Vehicle vehicle = this.getById(id);
 		if (vehicle == null) {
 			throw new ServiceException("车辆不存在或者已被删除");
 		}

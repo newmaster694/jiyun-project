@@ -8,9 +8,9 @@ import com.jiyun.logistics.dao.LgtRiderMapper;
 import com.jiyun.logistics.dao.LgtRoutePlanMapper;
 import com.jiyun.logistics.dao.LgtRouteStopMapper;
 import com.jiyun.logistics.domain.dto.StopActionDTO;
-import com.jiyun.logistics.domain.entity.LgtRider;
-import com.jiyun.logistics.domain.entity.LgtRoutePlan;
-import com.jiyun.logistics.domain.entity.LgtRouteStop;
+import com.jiyun.logistics.domain.entity.Rider;
+import com.jiyun.logistics.domain.entity.RoutePlan;
+import com.jiyun.logistics.domain.entity.RouteStop;
 import com.jiyun.logistics.domain.enums.RiderWorkStatus;
 import com.jiyun.logistics.domain.enums.RoutePlanStatus;
 import com.jiyun.logistics.domain.enums.RouteStopStatus;
@@ -45,7 +45,7 @@ public class RouteStopServiceImpl implements IRouteStopService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void arrive(StopActionDTO stopActionDTO) {
-		LgtRouteStop stop = getOperableStop(stopActionDTO.stopId());
+		RouteStop stop = getOperableStop(stopActionDTO.stopId());
 		
 		stop.setStatus(RouteStopStatus.ARRIVED.getCode());
 		stop.setActualArriveAt(LocalDateTime.now());
@@ -55,7 +55,7 @@ public class RouteStopServiceImpl implements IRouteStopService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void sign(StopActionDTO stopActionDTO) {
-		LgtRouteStop stop = getOperableStop(stopActionDTO.stopId());
+		RouteStop stop = getOperableStop(stopActionDTO.stopId());
 		
 		stop.setStatus(RouteStopStatus.SIGNED.getCode());
 		if (stop.getActualArriveAt() == null) {
@@ -72,7 +72,7 @@ public class RouteStopServiceImpl implements IRouteStopService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void markAbnormal(StopActionDTO stopActionDTO) {
-		LgtRouteStop stop = getOperableStop(stopActionDTO.stopId());
+		RouteStop stop = getOperableStop(stopActionDTO.stopId());
 		
 		stop.setStatus(RouteStopStatus.ABNORMAL.getCode());
 		lgtRouteStopMapper.updateById(stop);
@@ -82,8 +82,8 @@ public class RouteStopServiceImpl implements IRouteStopService {
 	
 	@Override
 	public List<RouteStopVO> listByPlan(Long planId) {
-		LambdaQueryWrapper<LgtRouteStop> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(LgtRouteStop::getPlanId, planId).orderByAsc(LgtRouteStop::getSeq);
+		LambdaQueryWrapper<RouteStop> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(RouteStop::getPlanId, planId).orderByAsc(RouteStop::getSeq);
 		
 		return lgtRouteStopMapper.selectList(queryWrapper).stream().map(stop -> {
 			RouteStopVO vo = BeanUtil.copyProperties(stop, RouteStopVO.class);
@@ -96,9 +96,9 @@ public class RouteStopServiceImpl implements IRouteStopService {
 	 * 全部途经点到达终态（已签收/异常）后：方案完成、骑手恢复空闲
 	 */
 	private void tryFinishPlan(Long planId) {
-		LambdaQueryWrapper<LgtRouteStop> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(LgtRouteStop::getPlanId, planId);
-		List<LgtRouteStop> stops = lgtRouteStopMapper.selectList(queryWrapper);
+		LambdaQueryWrapper<RouteStop> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(RouteStop::getPlanId, planId);
+		List<RouteStop> stops = lgtRouteStopMapper.selectList(queryWrapper);
 		
 		boolean allFinal = stops.stream()
 				.allMatch(stop -> RouteStopStatus.of(stop.getStatus()).isFinal());
@@ -107,16 +107,16 @@ public class RouteStopServiceImpl implements IRouteStopService {
 		}
 		
 		//CAS：配送中 → 已完成（未发车的方案不会走到这里，CAS 兜底防并发）
-		LambdaUpdateWrapper<LgtRoutePlan> updateWrapper = new LambdaUpdateWrapper<>();
-		updateWrapper.eq(LgtRoutePlan::getId, planId)
-				.eq(LgtRoutePlan::getStatus, RoutePlanStatus.DELIVERING.getCode())
-				.set(LgtRoutePlan::getStatus, RoutePlanStatus.FINISHED.getCode())
-				.set(LgtRoutePlan::getFinishedAt, LocalDateTime.now());
+		LambdaUpdateWrapper<RoutePlan> updateWrapper = new LambdaUpdateWrapper<>();
+		updateWrapper.eq(RoutePlan::getId, planId)
+				.eq(RoutePlan::getStatus, RoutePlanStatus.DELIVERING.getCode())
+				.set(RoutePlan::getStatus, RoutePlanStatus.FINISHED.getCode())
+				.set(RoutePlan::getFinishedAt, LocalDateTime.now());
 		
 		if (lgtRoutePlanMapper.update(null, updateWrapper) > 0) {
-			LgtRoutePlan plan = lgtRoutePlanMapper.selectById(planId);
+			RoutePlan plan = lgtRoutePlanMapper.selectById(planId);
 			if (plan != null && plan.getRiderId() != null) {
-				LgtRider rider = lgtRiderMapper.selectById(plan.getRiderId());
+				Rider rider = lgtRiderMapper.selectById(plan.getRiderId());
 				if (rider != null && rider.getWorkStatus() == RiderWorkStatus.DELIVERING.getCode()) {
 					rider.setWorkStatus(RiderWorkStatus.FREE.getCode());
 					lgtRiderMapper.updateById(rider);
@@ -126,11 +126,11 @@ public class RouteStopServiceImpl implements IRouteStopService {
 		}
 	}
 	
-	private LgtRouteStop getOperableStop(Long stopId) {
+	private RouteStop getOperableStop(Long stopId) {
 		if (stopId == null) {
 			throw new ServiceException("途经点id不能为空");
 		}
-		LgtRouteStop stop = lgtRouteStopMapper.selectById(stopId);
+		RouteStop stop = lgtRouteStopMapper.selectById(stopId);
 		if (stop == null) {
 			throw new ServiceException("途经点不存在");
 		}

@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(value = "lgt_route_plan")
-public class LgtRoutePlan {
+public class RoutePlan {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;

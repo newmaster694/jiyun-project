@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(value = "lgt_route_stop")
-public class LgtRouteStop {
+public class RouteStop {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;

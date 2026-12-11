@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(value = "lgt_waybill_verify")
-public class LgtWaybillVerify {
+public class WaybillVerify {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;

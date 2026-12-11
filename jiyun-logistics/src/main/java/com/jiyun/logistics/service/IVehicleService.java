@@ -3,11 +3,11 @@ package com.jiyun.logistics.service;
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.logistics.domain.dto.QueryVehicleDTO;
-import com.jiyun.logistics.domain.entity.LgtVehicle;
+import com.jiyun.logistics.domain.entity.Vehicle;
 
-public interface IVehicleService extends IService<LgtVehicle> {
+public interface IVehicleService extends IService<Vehicle> {
 	
-	PageResult<LgtVehicle> getVehiclePage(Integer number, Integer limit, QueryVehicleDTO condition);
+	PageResult<Vehicle> getVehiclePage(Integer number, Integer limit, QueryVehicleDTO condition);
 	
 	/**
 	 * 启用/停用车辆

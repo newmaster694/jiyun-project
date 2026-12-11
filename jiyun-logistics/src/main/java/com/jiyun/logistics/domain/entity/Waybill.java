@@ -7,55 +7,67 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 骑手/配送员表
+ * 电子面单表
  */
 @Data
-@TableName(value = "lgt_rider")
-public class LgtRider {
+@TableName(value = "lgt_waybill")
+public class Waybill {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
 	
 	/**
-	 * 关联系统用户(可空)
+	 * 面单号
 	 */
-	private Long userId;
+	private String waybillNo;
 	
 	/**
-	 * 骑手/司机姓名
+	 * 包裹
 	 */
-	private String riderName;
-	
-	private String phone;
+	private Long parcelId;
 	
 	/**
-	 * 绑定车辆
+	 * 订单
 	 */
-	private Long vehicleId;
+	private Long orderId;
 	
 	/**
-	 * 所属仓库
+	 * 生成的面单PDF地址(预留，当前由前端按预览数据渲染)
 	 */
-	private Long warehouseId;
+	private String pdfUrl;
 	
 	/**
-	 * 当前经度(模拟)
+	 * 二维码内容(AES加密的包裹ID+时间戳)
 	 */
-	private BigDecimal curLng;
+	private String qrContent;
 	
 	/**
-	 * 当前纬度(模拟)
+	 * 防伪码
 	 */
-	private BigDecimal curLat;
+	private String antiFakeCode;
 	
 	/**
-	 * 0空闲 1配送中 2休息
+	 * OLED显示设备(下发目标)
 	 */
-	private Byte workStatus;
+	private Long oledDeviceId;
+	
+	/**
+	 * 0未下发 1已下发 2显示确认
+	 */
+	private Byte oledPushStatus;
+	
+	/**
+	 * 打印次数
+	 */
+	private Integer printCount;
+	
+	/**
+	 * 防伪码过期时间
+	 */
+	private LocalDateTime expireTime;
 	
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;

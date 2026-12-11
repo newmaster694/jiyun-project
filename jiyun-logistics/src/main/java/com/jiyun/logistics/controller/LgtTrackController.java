@@ -4,7 +4,7 @@ import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.logistics.domain.dto.QueryTrackDTO;
 import com.jiyun.logistics.domain.dto.TrackReportDTO;
-import com.jiyun.logistics.domain.entity.LgtTrack;
+import com.jiyun.logistics.domain.entity.Track;
 import com.jiyun.logistics.service.ITrackService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -49,7 +49,7 @@ public class LgtTrackController {
 	 * 按包裹查询完整轨迹（按时间升序）
 	 */
 	@GetMapping("/parcel/{parcelId}")
-	public Result<List<LgtTrack>> listByParcel(@PathVariable Long parcelId) {
+	public Result<List<Track>> listByParcel(@PathVariable Long parcelId) {
 		return Result.success("查询成功", trackService.listByParcel(parcelId));
 	}
 	
@@ -57,7 +57,7 @@ public class LgtTrackController {
 	 * 按订单查询全部包裹轨迹
 	 */
 	@GetMapping("/order/{orderId}")
-	public Result<List<LgtTrack>> listByOrder(@PathVariable Long orderId) {
+	public Result<List<Track>> listByOrder(@PathVariable Long orderId) {
 		return Result.success("查询成功", trackService.listByOrder(orderId));
 	}
 	
@@ -65,10 +65,10 @@ public class LgtTrackController {
 	 * 分页查询轨迹
 	 */
 	@GetMapping("/page")
-	public Result<PageResult<LgtTrack>> getTrackPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
-	                                                 @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
-	                                                 QueryTrackDTO condition) {
-		PageResult<LgtTrack> result = trackService.getTrackPage(number, limit, condition);
+	public Result<PageResult<Track>> getTrackPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
+	                                              @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
+	                                              QueryTrackDTO condition) {
+		PageResult<Track> result = trackService.getTrackPage(number, limit, condition);
 		return Result.success("查询成功", result);
 	}
 }
