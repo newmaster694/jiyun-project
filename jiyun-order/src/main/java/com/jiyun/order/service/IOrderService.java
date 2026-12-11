@@ -2,10 +2,12 @@ package com.jiyun.order.service;
 
 import com.jiyun.common.model.PageResult;
 import com.jiyun.order.domain.dto.AuditOrderDTO;
+import com.jiyun.order.domain.dto.ComplaintDTO;
 import com.jiyun.order.domain.dto.CustomerOrderDTO;
 import com.jiyun.order.domain.dto.OrderDTO;
 import com.jiyun.order.domain.dto.QueryOrderDTO;
 import com.jiyun.order.domain.vo.ImportResultVO;
+import com.jiyun.order.domain.vo.OrderBriefVO;
 import com.jiyun.order.domain.vo.OrderDetailsVO;
 import com.jiyun.order.domain.vo.OrderVO;
 import org.springframework.web.multipart.MultipartFile;
@@ -49,6 +51,11 @@ public interface IOrderService {
 	OrderDetailsVO getOrderDetails(Long id);
 	
 	/**
+	 * 订单归属简报（服务间内部接口用），订单不存在返回 null
+	 */
+	OrderBriefVO getOrderBrief(Long id);
+	
+	/**
 	 * Excel 批量导入订单（一行 = 一个订单 + 单包裹明细，逐行校验并反馈）
 	 */
 	ImportResultVO importExcel(MultipartFile file);
@@ -74,4 +81,11 @@ public interface IOrderService {
 	 * 客户取消自己的订单（仅待审核可取消）
 	 */
 	void cancelMyOrder(Long id);
+	
+	/**
+	 * 客户就自己的订单提交客诉工单：先校验订单归属，再转发 jiyun-admin 落库
+	 *
+	 * @return 新工单id
+	 */
+	Long submitComplaint(Long orderId, ComplaintDTO complaintDTO);
 }

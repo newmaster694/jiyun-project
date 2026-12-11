@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.jiyun.order.dao.OmsParcelMapper;
 import com.jiyun.order.dao.OrderMapper;
-import com.jiyun.order.domain.entity.OmsParcel;
+import com.jiyun.order.domain.entity.Parcel;
 import com.jiyun.order.domain.entity.Order;
 import com.jiyun.order.domain.enums.OrderAction;
 import com.jiyun.order.domain.enums.OrderStatus;
@@ -43,9 +43,9 @@ public class OrderStatusSyncer {
 			return;
 		}
 		
-		LambdaQueryWrapper<OmsParcel> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(OmsParcel::getOrderId, orderId);
-		List<OmsParcel> parcels = omsParcelMapper.selectList(queryWrapper);
+		LambdaQueryWrapper<Parcel> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Parcel::getOrderId, orderId);
+		List<Parcel> parcels = omsParcelMapper.selectList(queryWrapper);
 		if (parcels.isEmpty()) {
 			return;
 		}

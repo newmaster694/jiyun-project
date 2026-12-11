@@ -2,6 +2,7 @@ package com.jiyun.order.controller;
 
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.order.domain.dto.ComplaintDTO;
 import com.jiyun.order.domain.dto.CustomerOrderDTO;
 import com.jiyun.order.domain.vo.OrderDetailsVO;
 import com.jiyun.order.domain.vo.OrderVO;
@@ -71,5 +72,17 @@ public class CustomerOrderController {
 	public Result<Void> cancelMyOrder(@PathVariable Long id) {
 		orderService.cancelMyOrder(id);
 		return Result.success("取消成功");
+	}
+	
+	/**
+	 * 就我的某个订单提交客诉工单
+	 *
+	 * @return 新工单id
+	 */
+	@PostMapping("/{id}/complaint")
+	public Result<Long> submitComplaint(@PathVariable Long id,
+	                                    @RequestBody @Validated ComplaintDTO complaintDTO) {
+		Long workOrderId = orderService.submitComplaint(id, complaintDTO);
+		return Result.success("提交成功", workOrderId);
 	}
 }

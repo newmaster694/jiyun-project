@@ -15,7 +15,7 @@ import com.jiyun.order.domain.dto.ParcelBindRfidDTO;
 import com.jiyun.order.domain.dto.ParcelDTO;
 import com.jiyun.order.domain.dto.ParcelWeighDTO;
 import com.jiyun.order.domain.dto.QueryParcelDTO;
-import com.jiyun.order.domain.entity.OmsParcel;
+import com.jiyun.order.domain.entity.Parcel;
 import com.jiyun.order.domain.entity.Order;
 import com.jiyun.order.domain.enums.OrderStatus;
 import com.jiyun.order.domain.enums.ParcelAction;
@@ -61,11 +61,13 @@ public class ParcelServiceImpl implements IParcelService {
 		}
 		checkRfidUnique(parcelDTO.rfidTag(), null);
 		
-		OmsParcel parcel = BeanUtil.copyProperties(parcelDTO, OmsParcel.class);
+		Parcel parcel = BeanUtil.copyProperties(parcelDTO, Parcel.class);
 		parcel.setId(null);
 		parcel.setParcelNo(redisSeqNoGenerator.next("PK"));
 		parcel.setStatus(ParcelStatus.PENDING_INBOUND.getCode());
 		parcel.setWeightAbnormal(false);
+		// 包裹的仓库归属跟随订单，不能由前端传，否则能伪造出跨仓库可见的行
+		parcel.setWarehouseId(order.getWarehouseId());
 		parcel.setDeleted(false);
 		
 		omsParcelMapper.insert(parcel);
@@ -75,20 +77,20 @@ public class ParcelServiceImpl implements IParcelService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void updateParcel(ParcelDTO parcelDTO) {
-		OmsParcel parcel = getExisting(parcelDTO.id());
+		Parcel parcel = getExisting(parcelDTO.id());
 		if (parcel.getStatus() != ParcelStatus.PENDING_INBOUND.getCode()) {
 			throw new ServiceException("包裹已进入仓内流程，基础资料不可修改");
 		}
 		checkRfidUnique(parcelDTO.rfidTag(), parcel.getId());
 		
-		OmsParcel update = BeanUtil.copyProperties(parcelDTO, OmsParcel.class);
+		Parcel update = BeanUtil.copyProperties(parcelDTO, Parcel.class);
 		omsParcelMapper.updateById(update);
 	}
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void bindRfid(ParcelBindRfidDTO parcelBindRfidDTO) {
-		OmsParcel parcel = getExisting(parcelBindRfidDTO.parcelId());
+		Parcel parcel = getExisting(parcelBindRfidDTO.parcelId());
 		checkRfidUnique(parcelBindRfidDTO.rfidTag(), parcel.getId());
 		
 		parcel.setRfidTag(parcelBindRfidDTO.rfidTag());
@@ -97,17 +99,17 @@ public class ParcelServiceImpl implements IParcelService {
 	
 	@Override
 	public PageResult<ParcelVO> getParcelPage(Integer number, Integer limit, QueryParcelDTO condition) {
-		LambdaQueryWrapper<OmsParcel> queryWrapper = new LambdaQueryWrapper<>();
+		LambdaQueryWrapper<Parcel> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper
-				.like(StrUtil.isNotBlank(condition.parcelNo()), OmsParcel::getParcelNo, condition.parcelNo())
-				.eq(condition.orderId() != null, OmsParcel::getOrderId, condition.orderId())
-				.eq(StrUtil.isNotBlank(condition.rfidTag()), OmsParcel::getRfidTag, condition.rfidTag())
-				.eq(condition.status() != null, OmsParcel::getStatus, condition.status())
-				.eq(StrUtil.isNotBlank(condition.category()), OmsParcel::getCategory, condition.category())
-				.eq(condition.weightAbnormal() != null, OmsParcel::getWeightAbnormal, condition.weightAbnormal())
-				.orderByDesc(OmsParcel::getId);
+				.like(StrUtil.isNotBlank(condition.parcelNo()), Parcel::getParcelNo, condition.parcelNo())
+				.eq(condition.orderId() != null, Parcel::getOrderId, condition.orderId())
+				.eq(StrUtil.isNotBlank(condition.rfidTag()), Parcel::getRfidTag, condition.rfidTag())
+				.eq(condition.status() != null, Parcel::getStatus, condition.status())
+				.eq(StrUtil.isNotBlank(condition.category()), Parcel::getCategory, condition.category())
+				.eq(condition.weightAbnormal() != null, Parcel::getWeightAbnormal, condition.weightAbnormal())
+				.orderByDesc(Parcel::getId);
 		
-		Page<OmsParcel> page = omsParcelMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<Parcel> page = omsParcelMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		
 		List<ParcelVO> records = page.getRecords().stream().map(this::toVO).toList();
 		return new PageResult<>(records, page.getTotal());
@@ -120,8 +122,8 @@ public class ParcelServiceImpl implements IParcelService {
 	
 	@Override
 	public List<ParcelVO> listByOrder(Long orderId) {
-		LambdaQueryWrapper<OmsParcel> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(OmsParcel::getOrderId, orderId).orderByAsc(OmsParcel::getId);
+		LambdaQueryWrapper<Parcel> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Parcel::getOrderId, orderId).orderByAsc(Parcel::getId);
 		return omsParcelMapper.selectList(queryWrapper).stream().map(this::toVO).toList();
 	}
 	
@@ -131,9 +133,9 @@ public class ParcelServiceImpl implements IParcelService {
 			return null;
 		}
 		
-		LambdaQueryWrapper<OmsParcel> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(OmsParcel::getRfidTag, rfidTag);
-		OmsParcel parcel = omsParcelMapper.selectOne(queryWrapper);
+		LambdaQueryWrapper<Parcel> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Parcel::getRfidTag, rfidTag);
+		Parcel parcel = omsParcelMapper.selectOne(queryWrapper);
 		
 		if (parcel == null) {
 			return null;
@@ -145,7 +147,7 @@ public class ParcelServiceImpl implements IParcelService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void weighResult(ParcelWeighDTO parcelWeighDTO) {
-		OmsParcel parcel = getExisting(parcelWeighDTO.parcelId());
+		Parcel parcel = getExisting(parcelWeighDTO.parcelId());
 		
 		//计算与申报重量的偏差（任务书 2.2-(3)）
 		BigDecimal deviation = null;
@@ -158,20 +160,20 @@ public class ParcelServiceImpl implements IParcelService {
 			abnormal = deviation.abs().compareTo(DEVIATION_THRESHOLD) > 0;
 		}
 		
-		LambdaUpdateWrapper<OmsParcel> updateWrapper = new LambdaUpdateWrapper<>();
-		updateWrapper.eq(OmsParcel::getId, parcel.getId())
-				.set(OmsParcel::getActualWeight, parcelWeighDTO.actualWeight())
-				.set(OmsParcel::getWeightDeviation, deviation)
-				.set(OmsParcel::getWeightAbnormal, abnormal);
+		LambdaUpdateWrapper<Parcel> updateWrapper = new LambdaUpdateWrapper<>();
+		updateWrapper.eq(Parcel::getId, parcel.getId())
+				.set(Parcel::getActualWeight, parcelWeighDTO.actualWeight())
+				.set(Parcel::getWeightDeviation, deviation)
+				.set(Parcel::getWeightAbnormal, abnormal);
 		if (parcelWeighDTO.locationId() != null) {
-			updateWrapper.set(OmsParcel::getLocationId, parcelWeighDTO.locationId());
+			updateWrapper.set(Parcel::getLocationId, parcelWeighDTO.locationId());
 		}
 		
 		ParcelStatus current = ParcelStatus.of(parcel.getStatus());
 		if (ParcelAction.WEIGH.canTransition(current)) {
 			//首次称重：CAS 推进到"称重完成"
-			updateWrapper.eq(OmsParcel::getStatus, current.getCode())
-					.set(OmsParcel::getStatus, ParcelAction.WEIGH.getTo().getCode());
+			updateWrapper.eq(Parcel::getStatus, current.getCode())
+					.set(Parcel::getStatus, ParcelAction.WEIGH.getTo().getCode());
 			if (omsParcelMapper.update(null, updateWrapper) == 0) {
 				throw new ServiceException("包裹状态已被其他操作变更，请刷新后重试");
 			}
@@ -188,21 +190,21 @@ public class ParcelServiceImpl implements IParcelService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void advance(ParcelAdvanceDTO parcelAdvanceDTO) {
-		OmsParcel parcel = getExisting(parcelAdvanceDTO.parcelId());
+		Parcel parcel = getExisting(parcelAdvanceDTO.parcelId());
 		
 		ParcelAction action = ParcelAction.of(parcelAdvanceDTO.action());
 		ParcelStatus current = ParcelStatus.of(parcel.getStatus());
 		ParcelStatus target = action.transition(current);
 		
-		LambdaUpdateWrapper<OmsParcel> updateWrapper = new LambdaUpdateWrapper<>();
-		updateWrapper.eq(OmsParcel::getId, parcel.getId())
-				.eq(OmsParcel::getStatus, current.getCode())
-				.set(OmsParcel::getStatus, target.getCode());
+		LambdaUpdateWrapper<Parcel> updateWrapper = new LambdaUpdateWrapper<>();
+		updateWrapper.eq(Parcel::getId, parcel.getId())
+				.eq(Parcel::getStatus, current.getCode())
+				.set(Parcel::getStatus, target.getCode());
 		if (parcelAdvanceDTO.locationId() != null) {
-			updateWrapper.set(OmsParcel::getLocationId, parcelAdvanceDTO.locationId());
+			updateWrapper.set(Parcel::getLocationId, parcelAdvanceDTO.locationId());
 		}
 		if (parcelAdvanceDTO.sortChannel() != null) {
-			updateWrapper.set(OmsParcel::getSortChannel, parcelAdvanceDTO.sortChannel());
+			updateWrapper.set(Parcel::getSortChannel, parcelAdvanceDTO.sortChannel());
 		}
 		
 		if (omsParcelMapper.update(null, updateWrapper) == 0) {
@@ -231,7 +233,7 @@ public class ParcelServiceImpl implements IParcelService {
 	/**
 	 * 向 logistics 服务上报轨迹节点；logistics 不可用时降级为日志，不阻断状态流转
 	 */
-	private void reportTrack(OmsParcel parcel, String node, String nodeDesc) {
+	private void reportTrack(Parcel parcel, String node, String nodeDesc) {
 		try {
 			logisticsTrackClient.report(new LogisticsTrackClient.TrackReportRequest(
 					parcel.getId(), parcel.getOrderId(), node, nodeDesc,
@@ -249,11 +251,11 @@ public class ParcelServiceImpl implements IParcelService {
 		}
 	}
 	
-	private OmsParcel getExisting(Long id) {
+	private Parcel getExisting(Long id) {
 		if (id == null) {
 			throw new ServiceException("包裹id不能为空");
 		}
-		OmsParcel parcel = omsParcelMapper.selectById(id);
+		Parcel parcel = omsParcelMapper.selectById(id);
 		if (parcel == null) {
 			throw new ServiceException("包裹不存在或者已被删除");
 		}
@@ -278,15 +280,15 @@ public class ParcelServiceImpl implements IParcelService {
 		if (StrUtil.isBlank(rfidTag)) {
 			return;
 		}
-		LambdaQueryWrapper<OmsParcel> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(OmsParcel::getRfidTag, rfidTag)
-				.ne(excludeId != null, OmsParcel::getId, excludeId);
+		LambdaQueryWrapper<Parcel> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Parcel::getRfidTag, rfidTag)
+				.ne(excludeId != null, Parcel::getId, excludeId);
 		if (omsParcelMapper.exists(queryWrapper)) {
 			throw new ServiceException("RFID标签已被其他包裹绑定：" + rfidTag);
 		}
 	}
 	
-	private ParcelVO toVO(OmsParcel parcel) {
+	private ParcelVO toVO(Parcel parcel) {
 		ParcelVO vo = BeanUtil.copyProperties(parcel, ParcelVO.class);
 		vo.setStatusDesc(ParcelStatus.of(parcel.getStatus()).getDesc());
 		return vo;

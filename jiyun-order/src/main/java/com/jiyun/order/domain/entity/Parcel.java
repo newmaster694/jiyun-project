@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(value = "oms_parcel")
-public class OmsParcel {
+public class Parcel {
 	
 	@TableId(value = "id", type = IdType.AUTO)
 	private Long id;
@@ -74,6 +74,11 @@ public class OmsParcel {
 	 * 当前库位
 	 */
 	private Long locationId;
+	
+	/**
+	 * 所属仓库（数据权限过滤列，跟随订单的发货仓库，不接受前端传值）
+	 */
+	private Long warehouseId;
 	
 	/**
 	 * 分拣通道 1/2/3

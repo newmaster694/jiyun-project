@@ -1,5 +1,8 @@
 package com.jiyun.order.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
+import com.jiyun.common.security.RoleCodes;
 import com.alibaba.excel.EasyExcel;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
@@ -10,6 +13,7 @@ import com.jiyun.order.domain.dto.OrderDTO;
 import com.jiyun.order.domain.dto.OrderImportDTO;
 import com.jiyun.order.domain.dto.QueryOrderDTO;
 import com.jiyun.order.domain.vo.ImportResultVO;
+import com.jiyun.order.domain.vo.OrderBriefVO;
 import com.jiyun.order.domain.vo.OrderDetailsVO;
 import com.jiyun.order.domain.vo.OrderVO;
 import com.jiyun.order.service.IOrderService;
@@ -55,6 +59,7 @@ public class OrderController {
 	 *
 	 * @return 新订单id
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping
 	public Result<Long> createOrder(@RequestBody @Validated(RequestGroup.Insert.class) OrderDTO orderDTO) {
 		Long id = orderService.createOrder(orderDTO);
@@ -64,6 +69,7 @@ public class OrderController {
 	/**
 	 * 更新订单（仅待审核可改）
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PutMapping
 	public Result<Void> updateOrder(@RequestBody @Validated(RequestGroup.Update.class) OrderDTO orderDTO) {
 		orderService.updateOrder(orderDTO);
@@ -73,6 +79,7 @@ public class OrderController {
 	/**
 	 * 删除订单（仅已取消可删，级联删除包裹）
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@DeleteMapping
 	public Result<Void> deleteOrder(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		orderService.removeOrders(ids);
@@ -82,6 +89,7 @@ public class OrderController {
 	/**
 	 * 审核订单（通过/驳回）
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR)
 	@PutMapping("/audit")
 	public Result<Void> audit(@RequestBody @Validated AuditOrderDTO auditOrderDTO) {
 		orderService.audit(auditOrderDTO);
@@ -91,6 +99,7 @@ public class OrderController {
 	/**
 	 * 取消订单
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PutMapping("/{id}/cancel")
 	public Result<Void> cancel(@PathVariable Long id,
 	                           @RequestParam(value = "remark", required = false) String remark) {
@@ -112,6 +121,7 @@ public class OrderController {
 	/**
 	 * Excel 批量导入订单
 	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
 	@PostMapping("/import")
 	public Result<ImportResultVO> importExcel(@RequestParam("file") MultipartFile file) {
 		if (file.isEmpty()) {
@@ -143,5 +153,14 @@ public class OrderController {
 	@GetMapping("/{id}")
 	public Result<OrderDetailsVO> getOrderDetails(@PathVariable Long id) {
 		return Result.success("查询成功", orderService.getOrderDetails(id));
+	}
+	
+	/**
+	 * 订单归属简报：供 jiyun-admin 校验客诉工单引用的订单确实属于提交人，
+	 * 并回填工单的仓库归属。服务间内部接口，走 Same-Token 鉴权。
+	 */
+	@GetMapping("/internal/{id}/brief")
+	public Result<OrderBriefVO> getOrderBrief(@PathVariable Long id) {
+		return Result.success("查询成功", orderService.getOrderBrief(id));
 	}
 }

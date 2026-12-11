@@ -13,19 +13,23 @@ import com.jiyun.order.common.StpCustomerUtil;
 import com.jiyun.order.dao.OmsParcelMapper;
 import com.jiyun.order.dao.OrderMapper;
 import com.jiyun.order.domain.dto.AuditOrderDTO;
+import com.jiyun.order.domain.dto.ComplaintDTO;
 import com.jiyun.order.domain.dto.CustomerOrderDTO;
 import com.jiyun.order.domain.dto.OrderDTO;
 import com.jiyun.order.domain.dto.OrderImportDTO;
 import com.jiyun.order.domain.dto.OrderItemDTO;
 import com.jiyun.order.domain.dto.QueryOrderDTO;
-import com.jiyun.order.domain.entity.OmsParcel;
+import com.jiyun.order.domain.entity.Parcel;
 import com.jiyun.order.domain.entity.Order;
 import com.jiyun.order.domain.enums.OrderAction;
 import com.jiyun.order.domain.enums.OrderStatus;
 import com.jiyun.order.domain.enums.ParcelStatus;
 import com.jiyun.order.domain.vo.ImportResultVO;
+import com.jiyun.order.domain.vo.OrderBriefVO;
 import com.jiyun.order.domain.vo.OrderDetailsVO;
 import com.jiyun.order.domain.vo.OrderVO;
+import com.jiyun.order.feign.AdminWorkOrderClient;
+import com.jiyun.order.feign.FeignResult;
 import com.jiyun.order.service.IOrderService;
 import com.jiyun.order.service.IParcelService;
 import com.jiyun.order.utils.RedisSeqNoGenerator;
@@ -56,6 +60,7 @@ public class OrderServiceImpl implements IOrderService {
 	private final OmsParcelMapper omsParcelMapper;
 	private final IParcelService parcelService;
 	private final RedisSeqNoGenerator redisSeqNoGenerator;
+	private final AdminWorkOrderClient adminWorkOrderClient;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override
@@ -112,8 +117,8 @@ public class OrderServiceImpl implements IOrderService {
 		
 		orderMapper.deleteByIds(ids);
 		
-		LambdaQueryWrapper<OmsParcel> parcelWrapper = new LambdaQueryWrapper<>();
-		parcelWrapper.in(OmsParcel::getOrderId, ids);
+		LambdaQueryWrapper<Parcel> parcelWrapper = new LambdaQueryWrapper<>();
+		parcelWrapper.in(Parcel::getOrderId, ids);
 		omsParcelMapper.delete(parcelWrapper);
 	}
 	
@@ -161,6 +166,28 @@ public class OrderServiceImpl implements IOrderService {
 	}
 	
 	@Override
+	public Long submitComplaint(Long orderId, ComplaintDTO complaintDTO) {
+		Order order = getExisting(orderId);
+		checkOwnership(order);
+		
+		// 客户id 与仓库id 都取自订单本身，不接受请求体传值，否则能伪造归属把工单塞进别人的仓库
+		FeignResult<Long> result = adminWorkOrderClient.createFromCustomer(
+				new AdminWorkOrderClient.CustomerComplaintRequest(
+						order.getCustomerId(),
+						order.getId(),
+						order.getWarehouseId(),
+						complaintDTO.title(),
+						complaintDTO.content()));
+		
+		// 这里不能像其他跨服务调用那样只记日志降级：工单没落库却告诉客户提交成功，
+		// 客户的投诉就彻底丢了
+		if (result == null || !result.isSuccess() || result.data() == null) {
+			throw new ServiceException("工单提交失败，请稍后重试");
+		}
+		return result.data();
+	}
+	
+	@Override
 	public PageResult<OrderVO> getOrderPage(Integer number, Integer limit, QueryOrderDTO condition) {
 		LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper
@@ -192,6 +219,16 @@ public class OrderServiceImpl implements IOrderService {
 		details.setParcels(parcelService.listByOrder(id));
 		details.setParcelCount((long) details.getParcels().size());
 		return details;
+	}
+	
+	@Override
+	public OrderBriefVO getOrderBrief(Long id) {
+		Order order = orderMapper.selectById(id);
+		if (order == null) {
+			return null;
+		}
+		return new OrderBriefVO(order.getId(), order.getOrderNo(), order.getCustomerId(),
+				order.getWarehouseId(), order.getStatus());
 	}
 	
 	@Override
@@ -254,7 +291,7 @@ public class OrderServiceImpl implements IOrderService {
 		
 		if (items != null) {
 			for (OrderItemDTO item : items) {
-				OmsParcel parcel = new OmsParcel();
+				Parcel parcel = new Parcel();
 				parcel.setParcelNo(redisSeqNoGenerator.next("PK"));
 				parcel.setOrderId(order.getId());
 				parcel.setRfidTag(StrUtil.blankToDefault(item.rfidTag(), null));
@@ -263,6 +300,8 @@ public class OrderServiceImpl implements IOrderService {
 				parcel.setCategory(item.category());
 				parcel.setStatus(ParcelStatus.PENDING_INBOUND.getCode());
 				parcel.setWeightAbnormal(false);
+				// 包裹的仓库归属跟随订单，数据权限插件按这一列过滤包裹行
+				parcel.setWarehouseId(order.getWarehouseId());
 				parcel.setDeleted(false);
 				omsParcelMapper.insert(parcel);
 			}
@@ -369,11 +408,11 @@ public class OrderServiceImpl implements IOrderService {
 		
 		//批量统计每个订单的包裹数量，避免逐单查询
 		Set<Long> orderIds = list.stream().map(Order::getId).collect(Collectors.toSet());
-		LambdaQueryWrapper<OmsParcel> parcelWrapper = new LambdaQueryWrapper<>();
-		parcelWrapper.in(OmsParcel::getOrderId, orderIds);
+		LambdaQueryWrapper<Parcel> parcelWrapper = new LambdaQueryWrapper<>();
+		parcelWrapper.in(Parcel::getOrderId, orderIds);
 		
 		Map<Long, Long> parcelCounts = omsParcelMapper.selectList(parcelWrapper).stream()
-				.collect(Collectors.groupingBy(OmsParcel::getOrderId, Collectors.counting()));
+				.collect(Collectors.groupingBy(Parcel::getOrderId, Collectors.counting()));
 		
 		return list.stream().map(order -> {
 			OrderVO vo = BeanUtil.copyProperties(order, OrderVO.class);
