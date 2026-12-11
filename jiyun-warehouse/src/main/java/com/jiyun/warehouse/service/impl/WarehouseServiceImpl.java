@@ -1,0 +1,53 @@
+package com.jiyun.warehouse.service.impl;
+
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.jiyun.common.exception.ServiceException;
+import com.jiyun.common.model.PageResult;
+import com.jiyun.warehouse.dao.WmsWarehouseMapper;
+import com.jiyun.warehouse.domain.dto.QueryWarehouseDTO;
+import com.jiyun.warehouse.domain.entity.Warehouse;
+import com.jiyun.warehouse.service.IWarehouseService;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class WarehouseServiceImpl extends ServiceImpl<WmsWarehouseMapper, Warehouse> implements IWarehouseService {
+	
+	@Override
+	public PageResult<Warehouse> getWarehousePage(Integer number, Integer limit, QueryWarehouseDTO condition) {
+		LambdaQueryWrapper<Warehouse> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper
+				.like(StrUtil.isNotBlank(condition.warehouseCode()), Warehouse::getWarehouseCode, condition.warehouseCode())
+				.like(StrUtil.isNotBlank(condition.warehouseName()), Warehouse::getWarehouseName, condition.warehouseName())
+				.eq(condition.status() != null, Warehouse::getStatus, condition.status())
+				.orderByDesc(Warehouse::getId);
+		
+		Page<Warehouse> page = this.page(new Page<>(number, limit), queryWrapper);
+		return new PageResult<>(page.getRecords(), page.getTotal());
+	}
+	
+	@Override
+	public void changeStatus(Long id, Byte status) {
+		Warehouse warehouse = this.getById(id);
+		if (warehouse == null) {
+			throw new ServiceException("仓库不存在或者已被删除");
+		}
+		if (status == null || (status != 0 && status != 1)) {
+			throw new ServiceException("仓库状态只能为 0停用 或 1启用");
+		}
+		
+		warehouse.setStatus(status);
+		this.updateById(warehouse);
+	}
+	
+	@Override
+	public List<Warehouse> getEnabledList() {
+		LambdaQueryWrapper<Warehouse> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Warehouse::getStatus, (byte) 1);
+		return this.list(queryWrapper);
+	}
+}
