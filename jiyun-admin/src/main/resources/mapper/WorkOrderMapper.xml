@@ -33,4 +33,15 @@
     `status`, assignee_id, assigned_at, deadline, finished_at, reviewer_id, review_time, 
     review_remark, creator_id, create_at, update_at, is_delete
   </sql>
+  <select id="countGroupByStatus" resultType="java.util.Map">
+    select `status`, count(*) as cnt from work_order where is_delete = 0 group by `status`
+  </select>
+  <select id="countGroupByType" resultType="java.util.Map">
+    select wo_type, count(*) as cnt from work_order where is_delete = 0 group by wo_type
+  </select>
+  <select id="selectAvgHandleHours" resultType="java.lang.Double">
+    select avg(timestampdiff(minute, assigned_at, finished_at)) / 60
+    from work_order
+    where is_delete = 0 and assigned_at is not null and finished_at is not null
+  </select>
 </mapper>

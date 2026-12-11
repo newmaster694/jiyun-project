@@ -14,4 +14,8 @@
     <!--@mbg.generated-->
     id, role_code, role_name, remark, create_at
   </sql>
+  <!-- 按用户查角色：resultType 走全字段自动映射，BaseResultMap 未覆盖 data_scope，不能复用 -->
+  <select id="selectListByUserId" resultType="com.jiyun.admin.domain.entity.SysRole">
+    select * from sys_role where id in (select role_id from sys_user_role where user_id = #{id})
+  </select>
 </mapper>

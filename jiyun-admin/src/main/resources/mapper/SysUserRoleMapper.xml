@@ -11,4 +11,7 @@
     <!--@mbg.generated-->
     user_id, role_id
   </sql>
+  <select id="selectUserList" resultType="java.lang.Long">
+    select * from sys_user_role where role_id=#{id}
+  </select>
 </mapper>
