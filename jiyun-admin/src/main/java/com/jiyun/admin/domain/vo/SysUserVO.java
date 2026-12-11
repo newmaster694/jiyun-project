@@ -12,6 +12,7 @@ public class SysUserVO {
 	private String idCard;
 	private String phone;
 	private String email;
+	private Long warehouseId;
 	private LocalDateTime createAt;
 	private LocalDateTime updateAt;
 }

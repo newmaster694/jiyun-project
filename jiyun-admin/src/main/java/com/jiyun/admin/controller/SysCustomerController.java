@@ -1,5 +1,8 @@
 package com.jiyun.admin.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.common.RequestGroup;
@@ -35,6 +38,7 @@ import java.util.List;
  */
 @Validated
 @RequiredArgsConstructor
+@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR)
 @RestController
 @RequestMapping("/sys/customer")
 public class SysCustomerController {

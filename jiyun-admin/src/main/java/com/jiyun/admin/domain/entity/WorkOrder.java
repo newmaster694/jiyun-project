@@ -49,7 +49,7 @@ public class WorkOrder {
     private Long alarmId;
 
     /**
-     * 关联业务类型 PARCEL/DEVICE/INVENTORY
+     * 关联业务类型 ORDER/PARCEL/DEVICE/INVENTORY
      */
     private String bizType;
 
@@ -57,6 +57,17 @@ public class WorkOrder {
      * 关联业务ID
      */
     private Long bizId;
+
+    /**
+     * 发起客户ID（客户自助提交的客诉工单专用，员工建单为空）
+     */
+    private Long customerId;
+
+    /**
+     * 相关仓库ID，数据权限的过滤列。
+     * 为空表示总部级工单，只有 ALL 范围的角色（管理员、客服）能看到。
+     */
+    private Long warehouseId;
 
     /**
      * 1高 2中 3低

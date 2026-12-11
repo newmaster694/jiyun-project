@@ -19,6 +19,7 @@ public record SysUserDTO(Long id,
                          @NotBlank(message = "身份证号不能为空", groups = RequestGroup.Insert.class) String idCard,
                          String phone,
                          @Email(message = "不受支持的邮箱格式", groups = {RequestGroup.Insert.class, RequestGroup.Update.class}) String email,
+                         Long warehouseId,
                          String remark,
                          List<SysRole> roles
 ) {

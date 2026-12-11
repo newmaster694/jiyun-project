@@ -38,6 +38,13 @@ public class SysRole {
     private String roleName;
 
     /**
+     * 数据范围，取值见 {@link com.jiyun.common.security.DataScope}：
+     * ALL 全部可见 / WAREHOUSE 仅所属仓库 / SELF 仅与本人相关。
+     * 存字符串而不是枚举，是为了让新增范围时不用改表类型。
+     */
+    private String dataScope;
+
+    /**
      * 备注
      */
     private String remark;

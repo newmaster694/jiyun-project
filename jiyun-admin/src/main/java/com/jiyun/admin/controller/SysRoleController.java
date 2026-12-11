@@ -1,5 +1,7 @@
 package com.jiyun.admin.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.domain.entity.SysRole;
@@ -20,6 +22,7 @@ import java.util.List;
  */
 @Validated
 @RequiredArgsConstructor
+@SaCheckRole(RoleCodes.ADMIN)
 @RestController
 @RequestMapping("/sys/role")
 public class SysRoleController {

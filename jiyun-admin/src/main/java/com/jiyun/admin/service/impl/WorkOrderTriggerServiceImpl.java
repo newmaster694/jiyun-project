@@ -56,6 +56,7 @@ public class WorkOrderTriggerServiceImpl implements IWorkOrderTriggerService {
 					triggerWorkOrderDTO.alarmId(),
 					triggerWorkOrderDTO.bizType(),
 					triggerWorkOrderDTO.bizId(),
+					triggerWorkOrderDTO.warehouseId(),
 					rule.getPriority(),
 					pickAssignee(rule.getAutoAssignRole()),
 					null);

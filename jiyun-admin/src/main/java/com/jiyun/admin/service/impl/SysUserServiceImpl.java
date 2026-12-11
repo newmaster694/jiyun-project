@@ -15,6 +15,7 @@ import com.jiyun.admin.domain.entity.SysUser;
 import com.jiyun.admin.domain.entity.SysUserRole;
 import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
+import com.jiyun.admin.service.IEmployeeScopeService;
 import com.jiyun.admin.service.ISysRoleService;
 import com.jiyun.admin.service.ISysUserService;
 import com.jiyun.common.exception.ServiceException;
@@ -33,6 +34,7 @@ public class SysUserServiceImpl implements ISysUserService {
 	private final SysUserRoleMapper sysUserRoleMapper;
 	
 	private final ISysRoleService sysRoleService;
+	private final IEmployeeScopeService employeeScopeService;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override
@@ -103,6 +105,9 @@ public class SysUserServiceImpl implements ISysUserService {
 					.map(item -> new SysUserRole(user.getId(), item.getId())).toList();
 			sysUserRoleMapper.insert(sysUserRoleList);
 		}
+		
+		// 改完角色或换绑仓库必须同步会话快照，否则数据权限插件还按旧范围过滤
+		employeeScopeService.refreshSession(sysUserDTO.id());
 	}
 	
 	@Override

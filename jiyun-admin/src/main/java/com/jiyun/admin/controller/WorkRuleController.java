@@ -1,5 +1,7 @@
 package com.jiyun.admin.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import com.jiyun.common.security.RoleCodes;
 import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.enums.OperationType;
@@ -46,6 +48,7 @@ public class WorkRuleController {
 	 * 添加规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.CREATE, content = "添加工单规则")
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PostMapping
 	public Result<Void> createRule(@RequestBody @Validated(RequestGroup.Insert.class) WorkRuleDTO workRuleDTO) {
 		WorkRule rule = BeanUtil.copyProperties(workRuleDTO, WorkRule.class);
@@ -58,6 +61,7 @@ public class WorkRuleController {
 	 * 更新规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.UPDATE, content = "更新工单规则")
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PutMapping
 	public Result<Void> updateRule(@RequestBody @Validated(RequestGroup.Update.class) WorkRuleDTO workRuleDTO) {
 		WorkRule rule = BeanUtil.copyProperties(workRuleDTO, WorkRule.class);
@@ -69,6 +73,7 @@ public class WorkRuleController {
 	 * 删除规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.DELETE, content = "删除工单规则")
+	@SaCheckRole(RoleCodes.ADMIN)
 	@DeleteMapping
 	public Result<Void> deleteRule(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		workRuleService.removeByIds(ids);
@@ -79,6 +84,7 @@ public class WorkRuleController {
 	 * 启用/停用规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.UPDATE, content = "启用/停用工单规则")
+	@SaCheckRole(RoleCodes.ADMIN)
 	@PutMapping("/{id}/enabled")
 	public Result<Void> changeEnabled(@PathVariable Long id,
 	                                  @RequestParam("enabled") @NotNull(message = "启用状态不能为空") Boolean enabled) {

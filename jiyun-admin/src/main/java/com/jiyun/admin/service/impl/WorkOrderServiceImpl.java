@@ -13,6 +13,7 @@ import com.jiyun.admin.dao.WorkOrderMapper;
 import com.jiyun.admin.dao.WorkRuleMapper;
 import com.jiyun.admin.domain.dto.AssignWorkOrderDTO;
 import com.jiyun.admin.domain.dto.CreateWorkOrderDTO;
+import com.jiyun.admin.domain.dto.CustomerWorkOrderDTO;
 import com.jiyun.admin.domain.dto.HandleWorkOrderDTO;
 import com.jiyun.admin.domain.dto.QueryWorkOrderDTO;
 import com.jiyun.admin.domain.dto.ReviewWorkOrderDTO;
@@ -28,6 +29,8 @@ import com.jiyun.admin.domain.vo.WorkOrderVO;
 import com.jiyun.admin.service.IWorkOrderService;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
+import com.jiyun.common.security.EmployeeScope;
+import com.jiyun.common.security.JiyunSessions;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +48,16 @@ import java.util.stream.Collectors;
 @Service
 public class WorkOrderServiceImpl implements IWorkOrderService {
 	
+	/**
+	 * 工单类型：客诉（对应 work_order.wo_type=4）
+	 */
+	private static final byte CUSTOMER_COMPLAINT_TYPE = 4;
+	
+	/**
+	 * 客诉工单关联的业务类型
+	 */
+	private static final String BIZ_TYPE_ORDER = "ORDER";
+	
 	private final WorkOrderMapper workOrderMapper;
 	private final WorkOrderFlowMapper workOrderFlowMapper;
 	private final WorkRuleMapper workRuleMapper;
@@ -54,17 +67,48 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public Long createWorkOrder(CreateWorkOrderDTO createWorkOrderDTO) {
+		return insertWorkOrder(createWorkOrderDTO, null, "创建工单");
+	}
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public Long createCustomerComplaint(CustomerWorkOrderDTO customerWorkOrderDTO) {
+		// 客诉工单的类型、关联业务都固定，不接受调用方指定，避免内部接口被用来造任意类型工单
+		CreateWorkOrderDTO createWorkOrderDTO = new CreateWorkOrderDTO(
+				CUSTOMER_COMPLAINT_TYPE,
+				customerWorkOrderDTO.title(),
+				customerWorkOrderDTO.content(),
+				null,
+				null,
+				BIZ_TYPE_ORDER,
+				customerWorkOrderDTO.orderId(),
+				customerWorkOrderDTO.warehouseId(),
+				null,
+				null,
+				null);
+		
+		return insertWorkOrder(createWorkOrderDTO, customerWorkOrderDTO.customerId(), "客户提交客诉工单");
+	}
+	
+	private Long insertWorkOrder(CreateWorkOrderDTO createWorkOrderDTO, Long customerId, String createRemark) {
 		WorkOrder workOrder = BeanUtil.copyProperties(createWorkOrderDTO, WorkOrder.class);
 		
 		workOrder.setOrderNo(workOrderNoGenerator.next());
 		workOrder.setStatus(WorkOrderStatus.PENDING_ASSIGN.getCode());
 		workOrder.setPriority(createWorkOrderDTO.priority() == null ? (byte) 2 : createWorkOrderDTO.priority());
 		workOrder.setAssigneeId(null);
+		workOrder.setCustomerId(customerId);
 		workOrder.setIsDelete(false);
 		workOrder.setCreatorId(currentUserId());
 		
+		// 仓库归属决定这张工单能被哪些仓管员看到：显式传入优先，否则取建单员工会话快照里的
+		// 所属仓库；两者都没有（规则引擎自动建单）就留空，退化为仅 ALL 范围可见的总部级工单
+		if (workOrder.getWarehouseId() == null) {
+			workOrder.setWarehouseId(currentWarehouseId());
+		}
+		
 		workOrderMapper.insert(workOrder);
-		recordFlow(workOrder, WorkOrderAction.CREATE, null, "创建工单");
+		recordFlow(workOrder, WorkOrderAction.CREATE, null, createRemark);
 		
 		//创建时直接指定处理人则立即完成分配
 		if (createWorkOrderDTO.assigneeId() != null) {
@@ -157,6 +201,28 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 		details.setFlows(workOrderFlowMapper.selectList(flowWrapper));
 		
 		return details;
+	}
+	
+	@Override
+	public PageResult<WorkOrderVO> getMyWorkOrderPage(Integer number, Integer limit, Byte status, Long customerId) {
+		LambdaQueryWrapper<WorkOrder> queryWrapper = new LambdaQueryWrapper<>();
+		// 显式按发起人过滤，不依赖数据权限插件的 customer_id 规则：
+		// 客户能看到的只应该是自己提的工单，这一层写死比配置可靠
+		queryWrapper.eq(WorkOrder::getCustomerId, customerId)
+				.eq(status != null, WorkOrder::getStatus, status)
+				.orderByDesc(WorkOrder::getId);
+		
+		Page<WorkOrder> page = workOrderMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		return new PageResult<>(toVOList(page.getRecords()), page.getTotal());
+	}
+	
+	@Override
+	public WorkOrderDetailsVO getMyWorkOrderDetails(Long id, Long customerId) {
+		WorkOrder workOrder = getExisting(id);
+		if (!customerId.equals(workOrder.getCustomerId())) {
+			throw new ServiceException("无权查看他人的工单");
+		}
+		return getWorkOrderDetails(id);
 	}
 	
 	@Override
@@ -267,6 +333,14 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 		} catch (Exception e) {
 			return null;
 		}
+	}
+	
+	/**
+	 * 当前建单员工所属仓库，无会话快照时返回 null
+	 */
+	private Long currentWarehouseId() {
+		EmployeeScope scope = JiyunSessions.currentEmployeeScope();
+		return scope == null ? null : scope.warehouseId();
 	}
 	
 	private String operatorName(Long operatorId) {

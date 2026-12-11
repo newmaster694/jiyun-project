@@ -2,6 +2,7 @@ package com.jiyun.admin.service;
 
 import com.jiyun.admin.domain.dto.AssignWorkOrderDTO;
 import com.jiyun.admin.domain.dto.CreateWorkOrderDTO;
+import com.jiyun.admin.domain.dto.CustomerWorkOrderDTO;
 import com.jiyun.admin.domain.dto.HandleWorkOrderDTO;
 import com.jiyun.admin.domain.dto.QueryWorkOrderDTO;
 import com.jiyun.admin.domain.dto.ReviewWorkOrderDTO;
@@ -18,6 +19,14 @@ public interface IWorkOrderService {
 	 * @return 新工单id
 	 */
 	Long createWorkOrder(CreateWorkOrderDTO createWorkOrderDTO);
+	
+	/**
+	 * 客户自助提交客诉工单（类型固定为客诉、关联业务固定为 ORDER）。
+	 * 由 jiyun-order 在校验完订单归属后通过内部接口转发过来。
+	 *
+	 * @return 新工单id
+	 */
+	Long createCustomerComplaint(CustomerWorkOrderDTO customerWorkOrderDTO);
 	
 	/**
 	 * 分配工单给处理人（待分配/已驳回 → 待处理）
@@ -48,6 +57,16 @@ public interface IWorkOrderService {
 	 * 分页查询工单
 	 */
 	PageResult<WorkOrderVO> getWorkOrderPage(Integer number, Integer limit, QueryWorkOrderDTO condition);
+	
+	/**
+	 * 客户「我的工单」分页（仅返回该客户发起的工单）
+	 */
+	PageResult<WorkOrderVO> getMyWorkOrderPage(Integer number, Integer limit, Byte status, Long customerId);
+	
+	/**
+	 * 客户「我的工单」详情，校验发起人归属
+	 */
+	WorkOrderDetailsVO getMyWorkOrderDetails(Long id, Long customerId);
 	
 	/**
 	 * 查询工单详情（含流转轨迹）

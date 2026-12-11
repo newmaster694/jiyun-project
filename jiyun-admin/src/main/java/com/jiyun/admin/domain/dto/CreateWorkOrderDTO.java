@@ -17,6 +17,7 @@ public record CreateWorkOrderDTO(@NotNull(message = "工单类型不能为空") 
                                  Long alarmId,
                                  String bizType,
                                  Long bizId,
+                                 Long warehouseId,
                                  Byte priority,
                                  Long assigneeId,
                                  LocalDateTime deadline) {

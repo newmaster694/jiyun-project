@@ -1,10 +1,12 @@
 package com.jiyun.admin.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
 import com.jiyun.admin.domain.dto.QueryOperLogDTO;
 import com.jiyun.admin.domain.entity.SysOperLog;
 import com.jiyun.admin.service.ISysOperLogService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Validated
 @RequiredArgsConstructor
+@SaCheckRole(RoleCodes.ADMIN)
 @RestController
 @RequestMapping("/sys/operlog")
 public class SysOperLogController {

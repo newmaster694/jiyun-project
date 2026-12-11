@@ -10,6 +10,7 @@ import java.util.Map;
 public record TriggerWorkOrderDTO(String bizType,
                                   Long bizId,
                                   Long alarmId,
+                                  Long warehouseId,
                                   String title,
                                   String content,
                                   @NotNull(message = "事实数据不能为空") Map<String, Object> facts) {
