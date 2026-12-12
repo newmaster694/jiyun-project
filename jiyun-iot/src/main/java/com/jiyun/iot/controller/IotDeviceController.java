@@ -6,7 +6,7 @@ import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.iot.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.iot.domain.dto.DeviceDTO;
 import com.jiyun.iot.domain.dto.DeviceHeartbeatDTO;
 import com.jiyun.iot.domain.dto.QueryDeviceDTO;

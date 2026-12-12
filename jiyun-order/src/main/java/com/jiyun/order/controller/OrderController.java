@@ -8,7 +8,7 @@ import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.order.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.order.domain.dto.AuditOrderDTO;
 import com.jiyun.order.domain.dto.OrderDTO;
 import com.jiyun.order.domain.dto.OrderImportDTO;

@@ -1,7 +1,7 @@
 package com.jiyun.warehouse.domain.dto;
 
 import com.jiyun.common.annotation.CheckUnique;
-import com.jiyun.warehouse.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.warehouse.domain.entity.Warehouse;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;

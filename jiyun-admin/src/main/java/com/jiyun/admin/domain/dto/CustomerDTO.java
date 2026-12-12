@@ -1,8 +1,8 @@
 package com.jiyun.admin.domain.dto;
 
-import com.jiyun.admin.common.RequestGroup;
 import com.jiyun.admin.domain.entity.Customer;
 import com.jiyun.common.annotation.CheckUnique;
+import com.jiyun.common.validation.RequestGroup;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

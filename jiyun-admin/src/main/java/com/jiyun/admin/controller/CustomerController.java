@@ -2,7 +2,6 @@ package com.jiyun.admin.controller;
 
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.enums.OperationType;
-import com.jiyun.admin.common.RequestGroup;
 import com.jiyun.admin.domain.dto.AuthDTO;
 import com.jiyun.admin.domain.dto.CustomerDTO;
 import com.jiyun.admin.domain.vo.CustomerVO;
@@ -10,6 +9,7 @@ import com.jiyun.admin.service.ICustomerService;
 import com.jiyun.admin.service.impl.AuthService;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
+import com.jiyun.common.validation.RequestGroup;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;

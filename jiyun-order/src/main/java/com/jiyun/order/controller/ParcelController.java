@@ -6,7 +6,7 @@ import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.order.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.order.domain.dto.ParcelAdvanceDTO;
 import com.jiyun.order.domain.dto.ParcelBindRfidDTO;
 import com.jiyun.order.domain.dto.ParcelDTO;

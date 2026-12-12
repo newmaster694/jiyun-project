@@ -6,7 +6,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.iot.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.iot.domain.dto.AlarmRuleDTO;
 import com.jiyun.iot.domain.dto.QueryAlarmRuleDTO;
 import com.jiyun.iot.domain.entity.AlarmRule;

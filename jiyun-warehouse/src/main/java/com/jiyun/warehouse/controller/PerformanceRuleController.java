@@ -4,7 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckRole;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.warehouse.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.warehouse.domain.dto.PerformanceRuleDTO;
 import com.jiyun.warehouse.domain.entity.PerformanceRule;
 import com.jiyun.warehouse.service.IPerformanceRuleService;

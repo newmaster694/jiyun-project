@@ -6,7 +6,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.logistics.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.logistics.domain.dto.QueryVehicleDTO;
 import com.jiyun.logistics.domain.dto.VehicleDTO;
 import com.jiyun.logistics.domain.entity.Vehicle;

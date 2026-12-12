@@ -5,7 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.warehouse.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.warehouse.domain.dto.SortChannelDTO;
 import com.jiyun.warehouse.domain.entity.SortChannel;
 import com.jiyun.warehouse.service.ISortChannelService;

@@ -1,7 +1,7 @@
 package com.jiyun.iot.domain.dto;
 
 import com.jiyun.common.annotation.CheckUnique;
-import com.jiyun.iot.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.iot.domain.entity.IotDevice;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

@@ -6,7 +6,7 @@ import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.warehouse.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.warehouse.domain.dto.LocationDTO;
 import com.jiyun.warehouse.domain.dto.QueryLocationDTO;
 import com.jiyun.warehouse.domain.entity.Location;

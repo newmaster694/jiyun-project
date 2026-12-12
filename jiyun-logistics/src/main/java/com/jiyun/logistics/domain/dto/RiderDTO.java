@@ -1,6 +1,6 @@
 package com.jiyun.logistics.domain.dto;
 
-import com.jiyun.logistics.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;

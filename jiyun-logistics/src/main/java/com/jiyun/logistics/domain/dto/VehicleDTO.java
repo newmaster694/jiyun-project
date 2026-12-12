@@ -1,7 +1,7 @@
 package com.jiyun.logistics.domain.dto;
 
 import com.jiyun.common.annotation.CheckUnique;
-import com.jiyun.logistics.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.logistics.domain.entity.Vehicle;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;

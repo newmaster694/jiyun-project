@@ -8,7 +8,7 @@ import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.warehouse.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.warehouse.domain.dto.InventoryDTO;
 import com.jiyun.warehouse.domain.dto.InventoryImportDTO;
 import com.jiyun.warehouse.domain.dto.QueryInventoryDTO;

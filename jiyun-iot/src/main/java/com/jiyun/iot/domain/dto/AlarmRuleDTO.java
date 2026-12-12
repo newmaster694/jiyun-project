@@ -1,6 +1,6 @@
 package com.jiyun.iot.domain.dto;
 
-import com.jiyun.iot.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

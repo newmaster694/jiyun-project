@@ -1,6 +1,6 @@
 package com.jiyun.order.domain.dto;
 
-import com.jiyun.order.common.RequestGroup;
+import com.jiyun.common.validation.RequestGroup;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
