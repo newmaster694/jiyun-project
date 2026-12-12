@@ -1,7 +1,6 @@
 package com.jiyun.admin.service.impl;
 
 import cn.dev33.satoken.session.SaSession;
-import cn.dev33.satoken.stp.StpUtil;
 import com.jiyun.admin.dao.SysRoleMapper;
 import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.domain.entity.SysRole;
@@ -9,6 +8,7 @@ import com.jiyun.admin.domain.entity.SysUser;
 import com.jiyun.admin.service.IEmployeeScopeService;
 import com.jiyun.common.security.DataScope;
 import com.jiyun.common.security.EmployeeScope;
+import com.jiyun.common.security.StpKit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -48,7 +48,7 @@ public class EmployeeScopeServiceImpl implements IEmployeeScopeService {
 			return;
 		}
 		// false 表示不创建会话：该员工当前没登录，重算也没有落点，等他下次登录自然拿到新快照
-		SaSession session = StpUtil.getSessionByLoginId(userId, false);
+		SaSession session = StpKit.SYS_USER.getSessionByLoginId(userId, false);
 		if (session == null) {
 			return;
 		}

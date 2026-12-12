@@ -1,6 +1,5 @@
 package com.jiyun.admin.service.impl;
 
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -31,6 +30,7 @@ import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.EmployeeScope;
 import com.jiyun.common.security.JiyunSessions;
+import com.jiyun.common.security.StpKit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -329,7 +329,7 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 	 */
 	private Long currentUserId() {
 		try {
-			return StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
+			return StpKit.SYS_USER.isLogin() ? StpKit.SYS_USER.getLoginIdAsLong() : null;
 		} catch (Exception e) {
 			return null;
 		}

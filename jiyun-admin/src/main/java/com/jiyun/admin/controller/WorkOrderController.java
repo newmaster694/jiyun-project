@@ -19,6 +19,7 @@ import com.jiyun.admin.service.IWorkOrderService;
 import com.jiyun.admin.service.IWorkOrderTriggerService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -56,7 +57,7 @@ public class WorkOrderController {
 	 * @return 新工单id
 	 */
 	@OperLog(module = "异常工单", type = OperationType.CREATE, content = "手动创建工单")
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Long> createWorkOrder(@RequestBody @Validated CreateWorkOrderDTO createWorkOrderDTO) {
 		Long id = workOrderService.createWorkOrder(createWorkOrderDTO);
@@ -92,7 +93,7 @@ public class WorkOrderController {
 	 * 分配工单
 	 */
 	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "分配工单")
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/assign")
 	public Result<Void> assign(@RequestBody @Validated AssignWorkOrderDTO assignWorkOrderDTO) {
 		workOrderService.assign(assignWorkOrderDTO);
@@ -103,7 +104,7 @@ public class WorkOrderController {
 	 * 开始处理工单
 	 */
 	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "开始处理工单")
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/process")
 	public Result<Void> process(@RequestBody @Validated HandleWorkOrderDTO handleWorkOrderDTO) {
 		workOrderService.process(handleWorkOrderDTO);
@@ -114,7 +115,7 @@ public class WorkOrderController {
 	 * 提交复核
 	 */
 	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "提交工单复核")
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/submit")
 	public Result<Void> submit(@RequestBody @Validated HandleWorkOrderDTO handleWorkOrderDTO) {
 		workOrderService.submit(handleWorkOrderDTO);
@@ -125,7 +126,7 @@ public class WorkOrderController {
 	 * 复核工单（通过/驳回）
 	 */
 	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "复核工单")
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/review")
 	public Result<Void> review(@RequestBody @Validated ReviewWorkOrderDTO reviewWorkOrderDTO) {
 		workOrderService.review(reviewWorkOrderDTO);
@@ -136,7 +137,7 @@ public class WorkOrderController {
 	 * 关闭工单
 	 */
 	@OperLog(module = "异常工单", type = OperationType.UPDATE, content = "关闭工单")
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/close")
 	public Result<Void> close(@RequestBody @Validated HandleWorkOrderDTO handleWorkOrderDTO) {
 		workOrderService.close(handleWorkOrderDTO);

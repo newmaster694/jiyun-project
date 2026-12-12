@@ -1,11 +1,9 @@
 package com.jiyun.admin.aop;
 
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jiyun.admin.anno.OperLog;
-import com.jiyun.admin.utils.StpCustomerUtil;
 import com.jiyun.admin.dao.CustomerMapper;
 import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.domain.dto.AuthDTO;
@@ -13,6 +11,7 @@ import com.jiyun.admin.domain.entity.Customer;
 import com.jiyun.admin.domain.entity.SysOperLog;
 import com.jiyun.admin.domain.entity.SysUser;
 import com.jiyun.admin.service.ISysOperLogService;
+import com.jiyun.common.security.StpKit;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -118,15 +117,15 @@ public class OperLogAspect {
 	 */
 	private void fillOperator(SysOperLog entity) {
 		try {
-			if (StpUtil.isLogin()) {
-				long userId = StpUtil.getLoginIdAsLong();
+			if (StpKit.SYS_USER.isLogin()) {
+				long userId = StpKit.SYS_USER.getLoginIdAsLong();
 				entity.setUserId(userId);
 				SysUser user = sysUserMapper.selectById(userId);
 				if (user != null) {
 					entity.setUsername(user.getUsername());
 				}
-			} else if (StpCustomerUtil.isLogin()) {
-				long customerId = StpCustomerUtil.getLoginIdAsLong();
+			} else if (StpKit.CUSTOMER.isLogin()) {
+				long customerId = StpKit.CUSTOMER.getLoginIdAsLong();
 				entity.setUserId(customerId);
 				Customer customer = customerMapper.selectById(customerId);
 				if (customer != null) {

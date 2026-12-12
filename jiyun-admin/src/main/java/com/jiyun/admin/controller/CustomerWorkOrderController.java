@@ -3,9 +3,9 @@ package com.jiyun.admin.controller;
 import com.jiyun.admin.domain.vo.WorkOrderDetailsVO;
 import com.jiyun.admin.domain.vo.WorkOrderVO;
 import com.jiyun.admin.service.IWorkOrderService;
-import com.jiyun.admin.utils.StpCustomerUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -42,7 +42,7 @@ public class CustomerWorkOrderController {
 	public Result<PageResult<WorkOrderVO>> getMyWorkOrderPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
 	                                                          @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
 	                                                          @RequestParam(value = "status", required = false) Byte status) {
-		Long customerId = StpCustomerUtil.getLoginIdAsLong();
+		Long customerId = StpKit.CUSTOMER.getLoginIdAsLong();
 		return Result.success("查询成功", workOrderService.getMyWorkOrderPage(number, limit, status, customerId));
 	}
 	
@@ -51,7 +51,7 @@ public class CustomerWorkOrderController {
 	 */
 	@GetMapping("/{id}")
 	public Result<WorkOrderDetailsVO> getMyWorkOrderDetails(@PathVariable Long id) {
-		Long customerId = StpCustomerUtil.getLoginIdAsLong();
+		Long customerId = StpKit.CUSTOMER.getLoginIdAsLong();
 		return Result.success("查询成功", workOrderService.getMyWorkOrderDetails(id, customerId));
 	}
 }

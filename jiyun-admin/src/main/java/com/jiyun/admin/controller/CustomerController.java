@@ -3,13 +3,13 @@ package com.jiyun.admin.controller;
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.common.RequestGroup;
-import com.jiyun.admin.utils.StpCustomerUtil;
 import com.jiyun.admin.domain.dto.AuthDTO;
 import com.jiyun.admin.domain.dto.CustomerDTO;
 import com.jiyun.admin.domain.vo.CustomerVO;
 import com.jiyun.admin.service.ICustomerService;
 import com.jiyun.admin.service.impl.AuthService;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -60,7 +60,7 @@ public class CustomerController {
 	@OperLog(module = "认证", type = OperationType.LOGOUT, content = "客户退出登录")
 	@PostMapping("/logout")
 	public Result<Void> logout() {
-		StpCustomerUtil.logout();
+		StpKit.CUSTOMER.logout();
 		return Result.success("退出成功");
 	}
 	
@@ -69,7 +69,7 @@ public class CustomerController {
 	 */
 	@GetMapping("/me")
 	public Result<CustomerVO> getCurrentCustomer() {
-		CustomerVO customer = customerService.getCustomerDetails(StpCustomerUtil.getLoginIdAsLong());
+		CustomerVO customer = customerService.getCustomerDetails(StpKit.CUSTOMER.getLoginIdAsLong());
 		return Result.success("查询成功", customer);
 	}
 }

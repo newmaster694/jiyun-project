@@ -2,7 +2,6 @@ package com.jiyun.admin.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.jiyun.common.security.RoleCodes;
-import cn.dev33.satoken.stp.StpUtil;
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.common.RequestGroup;
@@ -15,6 +14,7 @@ import com.jiyun.admin.service.ISysUserService;
 import com.jiyun.admin.service.impl.AuthService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
@@ -54,7 +54,7 @@ public class SysUserController {
 	@OperLog(module = "认证", type = OperationType.LOGOUT, content = "系统用户退出登录")
 	@PostMapping("/logout")
 	public Result<Void> logout() {
-		StpUtil.logout();
+		StpKit.SYS_USER.logout();
 		return Result.success("退出成功");
 	}
 	
@@ -63,7 +63,7 @@ public class SysUserController {
 	 */
 	@GetMapping("/me")
 	public Result<SysUserDetailsVO> getCurrentUser() {
-		SysUserDetailsVO userDetails = sysUserService.getUserDetails(StpUtil.getLoginIdAsLong());
+		SysUserDetailsVO userDetails = sysUserService.getUserDetails(StpKit.SYS_USER.getLoginIdAsLong());
 		return Result.success("查询成功", userDetails);
 	}
 	
@@ -74,7 +74,7 @@ public class SysUserController {
 	 * @return 操作成功消息
 	 */
 	@OperLog(module = "系统用户", type = OperationType.CREATE, content = "创建系统用户")
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createUser(@RequestBody @Validated(RequestGroup.Insert.class) SysUserDTO sysUserDTO) {
 		sysUserService.addSysUser(sysUserDTO);
@@ -88,7 +88,7 @@ public class SysUserController {
 	 * @return 操作成功消息
 	 */
 	@OperLog(module = "系统用户", type = OperationType.DELETE, content = "删除系统用户")
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> removeUser(@RequestParam("ids") @NotEmpty(message = "传入的id值不能为空") List<Long> ids) {
 		sysUserService.removeUser(ids);
@@ -101,7 +101,7 @@ public class SysUserController {
 	 * @return 操作成功消息
 	 */
 	@OperLog(module = "系统用户", type = OperationType.UPDATE, content = "更新系统用户资料")
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateUser(@RequestBody @Validated(RequestGroup.Update.class) SysUserDTO sysUserDTO) {
 		sysUserService.updateUser(sysUserDTO);
@@ -111,7 +111,7 @@ public class SysUserController {
 	/**
 	 * 分页查询系统用户信息
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@GetMapping("/page")
 	public Result<PageResult<SysUserVO>> getUserPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number, @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit, QuerySysUserDTO condition) {
 		PageResult<SysUserVO> result = sysUserService.getUserPage(number, limit, condition);
@@ -124,7 +124,7 @@ public class SysUserController {
 	 * @param id 用户id
 	 * @return 用户详情信息
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@GetMapping("/{id}")
 	public Result<SysUserDetailsVO> getUserDetails(@PathVariable Long id) {
 		SysUserDetailsVO userDetails = sysUserService.getUserDetails(id);

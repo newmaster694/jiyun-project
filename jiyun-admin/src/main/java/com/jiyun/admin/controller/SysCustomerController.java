@@ -12,6 +12,7 @@ import com.jiyun.admin.domain.vo.CustomerVO;
 import com.jiyun.admin.service.ICustomerService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
@@ -38,7 +39,7 @@ import java.util.List;
  */
 @Validated
 @RequiredArgsConstructor
-@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR)
+@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 @RestController
 @RequestMapping("/sys/customer")
 public class SysCustomerController {

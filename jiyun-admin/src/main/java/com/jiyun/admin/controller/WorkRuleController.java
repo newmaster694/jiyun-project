@@ -12,6 +12,7 @@ import com.jiyun.admin.domain.entity.WorkRule;
 import com.jiyun.admin.service.IWorkRuleService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
@@ -48,7 +49,7 @@ public class WorkRuleController {
 	 * 添加规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.CREATE, content = "添加工单规则")
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createRule(@RequestBody @Validated(RequestGroup.Insert.class) WorkRuleDTO workRuleDTO) {
 		WorkRule rule = BeanUtil.copyProperties(workRuleDTO, WorkRule.class);
@@ -61,7 +62,7 @@ public class WorkRuleController {
 	 * 更新规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.UPDATE, content = "更新工单规则")
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateRule(@RequestBody @Validated(RequestGroup.Update.class) WorkRuleDTO workRuleDTO) {
 		WorkRule rule = BeanUtil.copyProperties(workRuleDTO, WorkRule.class);
@@ -73,7 +74,7 @@ public class WorkRuleController {
 	 * 删除规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.DELETE, content = "删除工单规则")
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> deleteRule(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		workRuleService.removeByIds(ids);
@@ -84,7 +85,7 @@ public class WorkRuleController {
 	 * 启用/停用规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.UPDATE, content = "启用/停用工单规则")
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/enabled")
 	public Result<Void> changeEnabled(@PathVariable Long id,
 	                                  @RequestParam("enabled") @NotNull(message = "启用状态不能为空") Boolean enabled) {

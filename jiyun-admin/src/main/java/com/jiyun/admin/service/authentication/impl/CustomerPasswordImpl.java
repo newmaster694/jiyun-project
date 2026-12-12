@@ -4,12 +4,12 @@ import cn.dev33.satoken.stp.StpLogic;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.jiyun.admin.utils.StpCustomerUtil;
 import com.jiyun.admin.dao.CustomerMapper;
 import com.jiyun.admin.domain.dto.AuthDTO;
 import com.jiyun.admin.domain.entity.Customer;
 import com.jiyun.admin.service.authentication.IAuthTemplate;
 import com.jiyun.common.exception.ServiceException;
+import com.jiyun.common.security.StpKit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -48,6 +48,6 @@ public class CustomerPasswordImpl implements IAuthTemplate {
 	
 	@Override
 	public StpLogic stpLogic() {
-		return StpCustomerUtil.STP_LOGIC;
+		return StpKit.CUSTOMER;
 	}
 }

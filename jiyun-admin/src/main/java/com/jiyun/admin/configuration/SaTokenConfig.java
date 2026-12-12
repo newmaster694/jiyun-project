@@ -3,7 +3,7 @@ package com.jiyun.admin.configuration;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.same.SaSameUtil;
-import cn.dev33.satoken.stp.StpUtil;
+import com.jiyun.common.security.StpKit;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -23,7 +23,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
 						// （/work/order/trigger 供 iot 告警升级工单，/work/order/internal/** 供 order 转发客诉工单）
 						SaRouter.match("/work/order/trigger", "/work/order/internal/**")
 								.free(r -> {
-									if (!StpUtil.isLogin()) {
+									if (!StpKit.SYS_USER.isLogin()) {
 										SaSameUtil.checkCurrentRequestToken();
 									}
 								})))

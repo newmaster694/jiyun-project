@@ -7,6 +7,7 @@ import com.jiyun.admin.service.ISysOperLogService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.RoleCodes;
+import com.jiyun.common.security.StpKit;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -24,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Validated
 @RequiredArgsConstructor
-@SaCheckRole(RoleCodes.ADMIN)
+@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 @RestController
 @RequestMapping("/sys/operlog")
 public class SysOperLogController {

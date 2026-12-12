@@ -7,6 +7,7 @@ import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.service.ISysRoleService;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -22,7 +23,7 @@ import java.util.List;
  */
 @Validated
 @RequiredArgsConstructor
-@SaCheckRole(RoleCodes.ADMIN)
+@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 @RestController
 @RequestMapping("/sys/role")
 public class SysRoleController {
