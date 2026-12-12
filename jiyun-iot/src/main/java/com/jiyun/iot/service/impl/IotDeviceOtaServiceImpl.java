@@ -1,11 +1,11 @@
 package com.jiyun.iot.service.impl;
 
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.iot.dao.IotDeviceMapper;
 import com.jiyun.iot.dao.IotDeviceOtaMapper;
 import com.jiyun.iot.domain.dto.OtaCreateDTO;
@@ -140,7 +140,7 @@ public class IotDeviceOtaServiceImpl implements IIotDeviceOtaService {
 	
 	private Long currentUserId() {
 		try {
-			return StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
+			return StpKit.SYS_USER.isLogin() ? StpKit.SYS_USER.getLoginIdAsLong() : null;
 		} catch (Exception e) {
 			return null;
 		}

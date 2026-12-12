@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.RoleCodes;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.iot.domain.dto.OtaCreateDTO;
 import com.jiyun.iot.domain.dto.OtaReportDTO;
 import com.jiyun.iot.domain.dto.QueryOtaDTO;
@@ -42,7 +43,7 @@ public class IotOtaController {
 	 *
 	 * @return 新记录id
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Long> createOta(@RequestBody @Validated OtaCreateDTO otaCreateDTO) {
 		Long id = iotDeviceOtaService.createOta(otaCreateDTO);
@@ -52,7 +53,7 @@ public class IotOtaController {
 	/**
 	 * 下发升级指令（MQTT ota/cmd/{deviceId}）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/issue")
 	public Result<Void> issueOta(@PathVariable Long id) {
 		iotDeviceOtaService.issueOta(id);

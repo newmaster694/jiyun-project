@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.RoleCodes;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.iot.domain.dto.AlarmHandleDTO;
 import com.jiyun.iot.domain.dto.QueryAlarmRecordDTO;
 import com.jiyun.iot.domain.vo.AlarmRecordVO;
@@ -38,7 +39,7 @@ public class AlarmRecordController {
 	/**
 	 * 告警处理流转（处理中/已处理/已忽略）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/handle")
 	public Result<Void> handle(@RequestBody @Validated AlarmHandleDTO alarmHandleDTO) {
 		alarmService.handle(alarmHandleDTO);

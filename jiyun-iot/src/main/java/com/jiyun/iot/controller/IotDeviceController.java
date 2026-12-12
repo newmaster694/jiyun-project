@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.iot.common.RequestGroup;
 import com.jiyun.iot.domain.dto.DeviceDTO;
 import com.jiyun.iot.domain.dto.DeviceHeartbeatDTO;
@@ -46,7 +47,7 @@ public class IotDeviceController {
 	/**
 	 * 登记设备
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createDevice(@RequestBody @Validated(RequestGroup.Insert.class) DeviceDTO deviceDTO) {
 		iotDeviceService.createDevice(deviceDTO);
@@ -56,7 +57,7 @@ public class IotDeviceController {
 	/**
 	 * 更新设备信息
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateDevice(@RequestBody @Validated(RequestGroup.Update.class) DeviceDTO deviceDTO) {
 		iotDeviceService.updateDevice(deviceDTO);
@@ -66,7 +67,7 @@ public class IotDeviceController {
 	/**
 	 * 删除设备
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> deleteDevice(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		iotDeviceService.removeDevices(ids);
@@ -76,7 +77,7 @@ public class IotDeviceController {
 	/**
 	 * 变更设备运行状态（1正常 2故障 3维护）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.DEVICE_OPS}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/run-status")
 	public Result<Void> changeRunStatus(@PathVariable Long id,
 	                                    @RequestParam("runStatus") @NotNull(message = "运行状态不能为空") @Min(value = 1, message = "运行状态取值范围为1-3") @Max(value = 3, message = "运行状态取值范围为1-3") Byte runStatus) {

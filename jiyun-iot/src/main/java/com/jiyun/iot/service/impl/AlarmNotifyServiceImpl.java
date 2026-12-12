@@ -1,12 +1,12 @@
 package com.jiyun.iot.service.impl;
 
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.iot.configuration.NotifyProperties;
 import com.jiyun.iot.dao.AlarmNotifyMapper;
 import com.jiyun.iot.domain.entity.AlarmNotify;
@@ -81,7 +81,7 @@ public class AlarmNotifyServiceImpl implements IAlarmNotifyService {
 	
 	@Override
 	public PageResult<AlarmNotify> getMyNotifyPage(Integer number, Integer limit, Byte readFlag) {
-		long userId = StpUtil.getLoginIdAsLong();
+		long userId = StpKit.SYS_USER.getLoginIdAsLong();
 		
 		LambdaQueryWrapper<AlarmNotify> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper.eq(AlarmNotify::getChannel, NotifyChannel.SITE.name())
@@ -105,7 +105,7 @@ public class AlarmNotifyServiceImpl implements IAlarmNotifyService {
 			throw new ServiceException("仅站内信支持标记已读");
 		}
 		
-		long userId = StpUtil.getLoginIdAsLong();
+		long userId = StpKit.SYS_USER.getLoginIdAsLong();
 		if (notify.getReceiverId() != null && notify.getReceiverId() != userId) {
 			throw new ServiceException("无权操作他人的站内信");
 		}
@@ -117,7 +117,7 @@ public class AlarmNotifyServiceImpl implements IAlarmNotifyService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void markAllRead() {
-		long userId = StpUtil.getLoginIdAsLong();
+		long userId = StpKit.SYS_USER.getLoginIdAsLong();
 		
 		LambdaUpdateWrapper<AlarmNotify> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(AlarmNotify::getChannel, NotifyChannel.SITE.name())
