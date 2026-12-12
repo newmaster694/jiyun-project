@@ -5,9 +5,8 @@ import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import cn.dev33.satoken.reactor.filter.SaReactorFilter;
 import cn.dev33.satoken.router.SaRouter;
-import cn.dev33.satoken.stp.StpUtil;
 import com.jiyun.common.model.Result;
-import com.jiyun.gateway.common.StpCustomerUtil;
+import com.jiyun.common.security.StpKit;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
@@ -56,11 +55,11 @@ public class GatewayAuthConfig {
 					//客户路由：必须持有客户 token
 					//（/work/order/customer/** 是客户查看自己客诉工单的只读接口，落在 admin 服务）
 					SaRouter.match("/customer/**", "/order/customer/**", "/work/order/customer/**")
-							.check(r -> StpCustomerUtil.checkLogin())
+							.check(r -> StpKit.CUSTOMER.checkLogin())
 							.stop();
 					
 					//其余路由：必须持有员工 token
-					SaRouter.match("/**").check(r -> StpUtil.checkLogin());
+					SaRouter.match("/**").check(r -> StpKit.SYS_USER.checkLogin());
 				})
 				.setError(e -> {
 					// 错误码与 jiyun-common 的 GlobalExceptionHandler 保持一致：
