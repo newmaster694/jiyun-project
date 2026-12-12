@@ -2,12 +2,12 @@ package com.jiyun.common.security;
 
 import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpInterface;
-import cn.dev33.satoken.stp.StpUtil;
 
 import java.util.List;
 
 /**
- * 基于会话快照的角色提供者，让 @SaCheckRole 在未接入 jiyun-system 库的服务里也能生效。
+ * 基于会话快照的角色提供者，让 {@code @SaCheckRole(type = StpKit.SYS_USER_TYPE)} 在未接入
+ * jiyun-system 库的服务里也能生效。
  * <p>
  * Sa-Token 全局只允许一个 StpInterface 实现。jiyun-admin 自己注册了查库版本，
  * 这里用 ConditionalOnMissingBean 退让，保证 admin 仍以数据库为权威来源；
@@ -23,10 +23,11 @@ public class SessionStpInterface implements StpInterface {
 	
 	@Override
 	public List<String> getRoleList(Object loginId, String loginType) {
-		if (JiyunSessions.CUSTOMER_LOGIN_TYPE.equals(loginType)) {
+		// 客户端体系不参与角色鉴权
+		if (!StpKit.SYS_USER_TYPE.equals(loginType)) {
 			return List.of();
 		}
-		SaSession session = StpUtil.getSessionByLoginId(loginId, false);
+		SaSession session = StpKit.SYS_USER.getSessionByLoginId(loginId, false);
 		EmployeeScope scope = session == null ? null : EmployeeScope.read(session);
 		return scope == null || scope.roleCodes() == null ? List.of() : scope.roleCodes();
 	}

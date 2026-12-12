@@ -2,22 +2,15 @@ package com.jiyun.common.security;
 
 import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.session.SaSession;
-import cn.dev33.satoken.stp.StpLogic;
-import cn.dev33.satoken.stp.StpUtil;
 
 /**
- * 双会话体系的统一读取入口。
+ * 双会话体系的统一读取入口，会话体系本身见 {@link StpKit}。
  * <p>
  * 关键点是一切读取都必须先确认「当前线程有 Sa-Token 上下文」。定时任务、MQTT 消费线程、
- * 设备回调等非请求线程没有上下文，直接调 StpUtil 会抛异常；这些线程属于系统身份，
+ * 设备回调等非请求线程没有上下文，直接调 StpKit 会抛异常；这些线程属于系统身份，
  * 不应受数据权限约束。
  */
 public final class JiyunSessions {
-	
-	/** 客户会话的 loginType，与各服务的 StpCustomerUtil 保持一致 */
-	public static final String CUSTOMER_LOGIN_TYPE = "customer";
-	
-	private static final StpLogic CUSTOMER_STP = new StpLogic(CUSTOMER_LOGIN_TYPE);
 	
 	private JiyunSessions() {
 	}
@@ -38,7 +31,7 @@ public final class JiyunSessions {
 			return null;
 		}
 		try {
-			Object loginId = StpUtil.getLoginIdDefaultNull();
+			Object loginId = StpKit.SYS_USER.getLoginIdDefaultNull();
 			return loginId == null ? null : Long.parseLong(loginId.toString());
 		} catch (Exception e) {
 			return null;
@@ -50,7 +43,7 @@ public final class JiyunSessions {
 			return null;
 		}
 		try {
-			Object loginId = CUSTOMER_STP.getLoginIdDefaultNull();
+			Object loginId = StpKit.CUSTOMER.getLoginIdDefaultNull();
 			return loginId == null ? null : Long.parseLong(loginId.toString());
 		} catch (Exception e) {
 			return null;
@@ -65,7 +58,7 @@ public final class JiyunSessions {
 		if (employeeId == null) {
 			return null;
 		}
-		SaSession session = StpUtil.getSessionByLoginId(employeeId, false);
+		SaSession session = StpKit.SYS_USER.getSessionByLoginId(employeeId, false);
 		return session == null ? null : EmployeeScope.read(session);
 	}
 	
@@ -73,7 +66,7 @@ public final class JiyunSessions {
 	 * 登录成功后写入权限快照。此时会话可能尚未创建（首次登录），用 true 允许创建。
 	 */
 	public static void saveEmployeeScope(Long employeeId, EmployeeScope scope) {
-		SaSession session = StpUtil.getSessionByLoginId(employeeId, true);
+		SaSession session = StpKit.SYS_USER.getSessionByLoginId(employeeId, true);
 		scope.write(session);
 	}
 	
@@ -82,7 +75,7 @@ public final class JiyunSessions {
 	 * 避免带着旧范围继续查数据。
 	 */
 	public static void clearEmployeeScope(Long employeeId) {
-		SaSession session = StpUtil.getSessionByLoginId(employeeId, false);
+		SaSession session = StpKit.SYS_USER.getSessionByLoginId(employeeId, false);
 		if (session != null) {
 			session.delete(EmployeeScope.KEY_DATA_SCOPE);
 			session.delete(EmployeeScope.KEY_ROLE_CODES);
