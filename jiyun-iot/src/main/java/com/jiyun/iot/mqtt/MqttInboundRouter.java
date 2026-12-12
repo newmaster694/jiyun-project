@@ -39,10 +39,13 @@ public class MqttInboundRouter {
 		
 		try {
 			if (topic.startsWith(MqttTopics.ENV_REPORT_PREFIX)) {
+				//环境感知处理分支
 				handleEnvReport(topic, payload);
 			} else if (topic.startsWith(MqttTopics.INBOUND_REPORT_PREFIX)) {
+				//商品入站处理分支
 				handleInboundReport(topic, payload);
 			} else if (topic.startsWith(MqttTopics.SORT_RESULT_PREFIX)) {
+				//商品分拣处理分支
 				handleSortResult(payload);
 			} else {
 				log.warn("未识别的MQTT主题：{}", topic);
