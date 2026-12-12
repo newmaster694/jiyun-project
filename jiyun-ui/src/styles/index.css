@@ -1,0 +1,58 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 通用页面骨架 */
+.page-container {
+  padding: 16px;
+}
+
+.search-card {
+  margin-bottom: 12px;
+}
+
+.search-card .el-form-item {
+  margin-bottom: 8px;
+}
+
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.table-toolbar .title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.pagination-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+/* 表格内操作按钮紧凑一些 */
+.el-table .el-button + .el-button {
+  margin-left: 4px;
+}
+
+/* 表单项下方的浅色说明文字（数据范围、所属仓库这类有副作用的字段用得上） */
+.form-hint {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #909399;
+}
