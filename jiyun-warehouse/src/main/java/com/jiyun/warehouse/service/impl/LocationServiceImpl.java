@@ -7,9 +7,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
-import com.jiyun.warehouse.dao.WmsInventoryMapper;
-import com.jiyun.warehouse.dao.WmsLocationMapper;
-import com.jiyun.warehouse.dao.WmsWarehouseMapper;
+import com.jiyun.warehouse.dao.InventoryMapper;
+import com.jiyun.warehouse.dao.LocationMapper;
+import com.jiyun.warehouse.dao.WarehouseMapper;
 import com.jiyun.warehouse.domain.dto.LocationDTO;
 import com.jiyun.warehouse.domain.dto.QueryLocationDTO;
 import com.jiyun.warehouse.domain.entity.Inventory;
@@ -24,10 +24,10 @@ import java.math.BigDecimal;
 
 @RequiredArgsConstructor
 @Service
-public class LocationServiceImpl extends ServiceImpl<WmsLocationMapper, Location> implements ILocationService {
+public class LocationServiceImpl extends ServiceImpl<LocationMapper, Location> implements ILocationService {
 	
-	private final WmsWarehouseMapper wmsWarehouseMapper;
-	private final WmsInventoryMapper wmsInventoryMapper;
+	private final WarehouseMapper wmsWarehouseMapper;
+	private final InventoryMapper wmsInventoryMapper;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override

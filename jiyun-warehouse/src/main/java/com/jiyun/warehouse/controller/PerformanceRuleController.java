@@ -3,6 +3,7 @@ package com.jiyun.warehouse.controller;
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.warehouse.common.RequestGroup;
 import com.jiyun.warehouse.domain.dto.PerformanceRuleDTO;
 import com.jiyun.warehouse.domain.entity.PerformanceRule;
@@ -40,7 +41,7 @@ public class PerformanceRuleController {
 	/**
 	 * 添加绩效规则
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createRule(@RequestBody @Validated(RequestGroup.Insert.class) PerformanceRuleDTO performanceRuleDTO) {
 		wmsPerformanceRuleService.createRule(performanceRuleDTO);
@@ -50,7 +51,7 @@ public class PerformanceRuleController {
 	/**
 	 * 更新绩效规则
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateRule(@RequestBody @Validated(RequestGroup.Update.class) PerformanceRuleDTO performanceRuleDTO) {
 		wmsPerformanceRuleService.updateRule(performanceRuleDTO);
@@ -60,7 +61,7 @@ public class PerformanceRuleController {
 	/**
 	 * 删除绩效规则
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> deleteRule(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		wmsPerformanceRuleService.removeByIds(ids);
@@ -70,7 +71,7 @@ public class PerformanceRuleController {
 	/**
 	 * 启用/停用规则
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/enabled")
 	public Result<Void> changeEnabled(@PathVariable Long id,
 	                                  @RequestParam("enabled") @NotNull(message = "启用状态不能为空") Boolean enabled) {

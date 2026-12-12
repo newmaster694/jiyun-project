@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.RoleCodes;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.warehouse.domain.dto.InboundMatchDTO;
 import com.jiyun.warehouse.domain.dto.InboundReportDTO;
 import com.jiyun.warehouse.domain.dto.QueryInboundDTO;
@@ -51,7 +52,7 @@ public class InboundController {
 	/**
 	 * 人工匹配入库记录到包裹/订单
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/match")
 	public Result<Void> manualMatch(@PathVariable Long id, @RequestBody @Validated InboundMatchDTO inboundMatchDTO) {
 		wmsInboundService.manualMatch(id, inboundMatchDTO);

@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.RoleCodes;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.warehouse.common.RequestGroup;
 import com.jiyun.warehouse.domain.dto.LocationDTO;
 import com.jiyun.warehouse.domain.dto.QueryLocationDTO;
@@ -42,7 +43,7 @@ public class LocationController {
 	/**
 	 * 添加库位
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createLocation(@RequestBody @Validated(RequestGroup.Insert.class) LocationDTO locationDTO) {
 		wmsLocationService.createLocation(locationDTO);
@@ -52,7 +53,7 @@ public class LocationController {
 	/**
 	 * 更新库位
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateLocation(@RequestBody @Validated(RequestGroup.Update.class) LocationDTO locationDTO) {
 		wmsLocationService.updateLocation(locationDTO);
@@ -62,7 +63,7 @@ public class LocationController {
 	/**
 	 * 删除库位（库位上仍有库存时拒绝）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping("/{id}")
 	public Result<Void> deleteLocation(@PathVariable Long id) {
 		wmsLocationService.removeLocation(id);
@@ -72,7 +73,7 @@ public class LocationController {
 	/**
 	 * 变更库位状态（0空闲 1占用 2锁定 3禁用）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/status")
 	public Result<Void> changeStatus(@PathVariable Long id,
 	                                 @RequestParam("status") @NotNull(message = "状态不能为空") @Min(value = 0, message = "状态取值范围为0-3") @Max(value = 3, message = "状态取值范围为0-3") Byte status) {

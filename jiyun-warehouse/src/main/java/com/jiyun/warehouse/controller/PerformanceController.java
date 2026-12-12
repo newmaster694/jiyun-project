@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.warehouse.domain.dto.PerformanceRecordDTO;
 import com.jiyun.warehouse.domain.dto.QueryPerformanceDTO;
 import com.jiyun.warehouse.domain.entity.Performance;
@@ -45,7 +46,7 @@ public class PerformanceController {
 	/**
 	 * 上报绩效活动增量（拣货/分拣/入库计数）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/record")
 	public Result<Void> recordActivity(@RequestBody @Validated PerformanceRecordDTO performanceRecordDTO) {
 		wmsPerformanceService.recordActivity(performanceRecordDTO);
@@ -55,7 +56,7 @@ public class PerformanceController {
 	/**
 	 * 将某天小时数据汇总为全天数据（可由定时任务调用）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/rollup")
 	public Result<Void> rollup(@RequestParam(value = "date", required = false)
 	                           @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date) {

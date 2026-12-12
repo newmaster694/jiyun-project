@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Param;
 
 import java.math.BigDecimal;
 
-public interface WmsInventoryMapper extends BaseMapper<Inventory> {
+public interface InventoryMapper extends BaseMapper<Inventory> {
 	
 	/**
 	 * 原子增减库存：where 条件带上 quantity + delta >= 0，

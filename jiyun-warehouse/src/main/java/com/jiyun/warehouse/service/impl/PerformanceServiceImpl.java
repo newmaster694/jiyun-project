@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
-import com.jiyun.warehouse.dao.WmsPerformanceMapper;
-import com.jiyun.warehouse.dao.WmsPerformanceRuleMapper;
+import com.jiyun.warehouse.dao.PerformanceMapper;
+import com.jiyun.warehouse.dao.PerformanceRuleMapper;
 import com.jiyun.warehouse.domain.dto.PerformanceRecordDTO;
 import com.jiyun.warehouse.domain.dto.QueryPerformanceDTO;
 import com.jiyun.warehouse.domain.entity.Performance;
@@ -46,8 +46,8 @@ public class PerformanceServiceImpl implements IPerformanceService {
 	 */
 	private static final BigDecimal RATIO_CAP = new BigDecimal("1.5");
 	
-	private final WmsPerformanceMapper wmsPerformanceMapper;
-	private final WmsPerformanceRuleMapper wmsPerformanceRuleMapper;
+	private final PerformanceMapper wmsPerformanceMapper;
+	private final PerformanceRuleMapper wmsPerformanceRuleMapper;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override

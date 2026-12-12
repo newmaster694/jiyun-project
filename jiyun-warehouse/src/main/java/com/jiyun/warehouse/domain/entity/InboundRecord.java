@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -14,7 +13,6 @@ import java.time.LocalDateTime;
  * 入库称重记录表(MQTT warehouse/inbound 上报落库)
  */
 @Data
-@TableName(value = "wms_inbound_record")
 public class InboundRecord {
 	
 	@TableId(value = "id", type = IdType.AUTO)

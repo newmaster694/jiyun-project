@@ -4,7 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.jiyun.common.exception.ServiceException;
-import com.jiyun.warehouse.dao.WmsSortChannelMapper;
+import com.jiyun.warehouse.dao.SortChannelMapper;
 import com.jiyun.warehouse.domain.dto.SortChannelDTO;
 import com.jiyun.warehouse.domain.entity.SortChannel;
 import com.jiyun.warehouse.service.DeviceWarehouseResolver;
@@ -16,7 +16,7 @@ import java.util.List;
 
 @RequiredArgsConstructor
 @Service
-public class SortChannelServiceImpl extends ServiceImpl<WmsSortChannelMapper, SortChannel> implements ISortChannelService {
+public class SortChannelServiceImpl extends ServiceImpl<SortChannelMapper, SortChannel> implements ISortChannelService {
 	
 	private final DeviceWarehouseResolver deviceWarehouseResolver;
 	

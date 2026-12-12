@@ -7,6 +7,7 @@ import com.alibaba.excel.EasyExcel;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.warehouse.common.RequestGroup;
 import com.jiyun.warehouse.domain.dto.InventoryDTO;
 import com.jiyun.warehouse.domain.dto.InventoryImportDTO;
@@ -56,7 +57,7 @@ public class InventoryController {
 	/**
 	 * 库存建档
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createInventory(@RequestBody @Validated(RequestGroup.Insert.class) InventoryDTO inventoryDTO) {
 		wmsInventoryService.createInventory(inventoryDTO);
@@ -66,7 +67,7 @@ public class InventoryController {
 	/**
 	 * 更新库存基础资料
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateInventory(@RequestBody @Validated(RequestGroup.Update.class) InventoryDTO inventoryDTO) {
 		wmsInventoryService.updateInventory(inventoryDTO);
@@ -76,7 +77,7 @@ public class InventoryController {
 	/**
 	 * 删除库存档案
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping("/{id}")
 	public Result<Void> deleteInventory(@PathVariable Long id) {
 		wmsInventoryService.removeInventory(id);
@@ -86,7 +87,7 @@ public class InventoryController {
 	/**
 	 * 入库
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/stock-in")
 	public Result<Void> stockIn(@RequestBody @Validated StockChangeDTO stockChangeDTO) {
 		wmsInventoryService.stockIn(stockChangeDTO);
@@ -96,7 +97,7 @@ public class InventoryController {
 	/**
 	 * 出库
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/stock-out")
 	public Result<Void> stockOut(@RequestBody @Validated StockChangeDTO stockChangeDTO) {
 		wmsInventoryService.stockOut(stockChangeDTO);
@@ -106,7 +107,7 @@ public class InventoryController {
 	/**
 	 * 移库
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/transfer")
 	public Result<Void> transfer(@RequestBody @Validated StockTransferDTO stockTransferDTO) {
 		wmsInventoryService.transfer(stockTransferDTO);
@@ -116,7 +117,7 @@ public class InventoryController {
 	/**
 	 * 盘点调整
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/adjust")
 	public Result<Void> adjust(@RequestBody @Validated StockAdjustDTO stockAdjustDTO) {
 		wmsInventoryService.adjust(stockAdjustDTO);
@@ -145,7 +146,7 @@ public class InventoryController {
 	/**
 	 * Excel 批量导入库存
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/import")
 	public Result<ImportResultVO> importExcel(@RequestParam("file") MultipartFile file) {
 		if (file.isEmpty()) {

@@ -1,6 +1,5 @@
 package com.jiyun.warehouse.service.impl;
 
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
@@ -9,8 +8,9 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
-import com.jiyun.warehouse.dao.WmsSortChannelMapper;
-import com.jiyun.warehouse.dao.WmsSortTaskMapper;
+import com.jiyun.common.security.StpKit;
+import com.jiyun.warehouse.dao.SortChannelMapper;
+import com.jiyun.warehouse.dao.SortTaskMapper;
 import com.jiyun.warehouse.domain.dto.HandleSortTaskDTO;
 import com.jiyun.warehouse.domain.dto.QuerySortTaskDTO;
 import com.jiyun.warehouse.domain.dto.SortTaskCreateDTO;
@@ -43,8 +43,8 @@ import java.util.stream.Collectors;
 @Service
 public class SortTaskServiceImpl implements ISortTaskService {
 	
-	private final WmsSortTaskMapper wmsSortTaskMapper;
-	private final WmsSortChannelMapper wmsSortChannelMapper;
+	private final SortTaskMapper wmsSortTaskMapper;
+	private final SortChannelMapper wmsSortChannelMapper;
 	private final RedisSeqNoGenerator redisSeqNoGenerator;
 	private final IPerformanceService wmsPerformanceService;
 	private final IotCommandClient iotCommandClient;
@@ -257,7 +257,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 	
 	private Long currentUserId() {
 		try {
-			return StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
+			return StpKit.SYS_USER.isLogin() ? StpKit.SYS_USER.getLoginIdAsLong() : null;
 		} catch (Exception e) {
 			return null;
 		}

@@ -1,6 +1,5 @@
 package com.jiyun.warehouse.service.impl;
 
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.excel.EasyExcel;
@@ -8,10 +7,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
-import com.jiyun.warehouse.dao.WmsInventoryMapper;
-import com.jiyun.warehouse.dao.WmsLocationMapper;
-import com.jiyun.warehouse.dao.WmsStockRecordMapper;
-import com.jiyun.warehouse.dao.WmsWarehouseMapper;
+import com.jiyun.common.security.StpKit;
+import com.jiyun.warehouse.dao.InventoryMapper;
+import com.jiyun.warehouse.dao.LocationMapper;
+import com.jiyun.warehouse.dao.StockRecordMapper;
+import com.jiyun.warehouse.dao.WarehouseMapper;
 import com.jiyun.warehouse.domain.dto.InventoryDTO;
 import com.jiyun.warehouse.domain.dto.InventoryImportDTO;
 import com.jiyun.warehouse.domain.dto.QueryInventoryDTO;
@@ -50,10 +50,10 @@ import java.util.stream.Collectors;
 @Service
 public class InventoryServiceImpl implements IInventoryService {
 	
-	private final WmsInventoryMapper wmsInventoryMapper;
-	private final WmsStockRecordMapper wmsStockRecordMapper;
-	private final WmsLocationMapper wmsLocationMapper;
-	private final WmsWarehouseMapper wmsWarehouseMapper;
+	private final InventoryMapper wmsInventoryMapper;
+	private final StockRecordMapper wmsStockRecordMapper;
+	private final LocationMapper wmsLocationMapper;
+	private final WarehouseMapper wmsWarehouseMapper;
 	private final IPerformanceService wmsPerformanceService;
 	
 	@Transactional(rollbackFor = Exception.class)
@@ -462,7 +462,7 @@ public class InventoryServiceImpl implements IInventoryService {
 	
 	private Long currentUserId() {
 		try {
-			return StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
+			return StpKit.SYS_USER.isLogin() ? StpKit.SYS_USER.getLoginIdAsLong() : null;
 		} catch (Exception e) {
 			return null;
 		}

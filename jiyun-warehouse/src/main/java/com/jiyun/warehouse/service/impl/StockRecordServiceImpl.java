@@ -4,7 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.common.model.PageResult;
-import com.jiyun.warehouse.dao.WmsStockRecordMapper;
+import com.jiyun.warehouse.dao.StockRecordMapper;
 import com.jiyun.warehouse.domain.dto.QueryStockRecordDTO;
 import com.jiyun.warehouse.domain.entity.StockRecord;
 import com.jiyun.warehouse.service.IStockRecordService;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class StockRecordServiceImpl implements IStockRecordService {
 	
-	private final WmsStockRecordMapper wmsStockRecordMapper;
+	private final StockRecordMapper wmsStockRecordMapper;
 	
 	@Override
 	public PageResult<StockRecord> getRecordPage(Integer number, Integer limit, QueryStockRecordDTO condition) {

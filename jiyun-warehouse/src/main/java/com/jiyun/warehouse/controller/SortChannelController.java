@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.warehouse.common.RequestGroup;
 import com.jiyun.warehouse.domain.dto.SortChannelDTO;
 import com.jiyun.warehouse.domain.entity.SortChannel;
@@ -43,7 +44,7 @@ public class SortChannelController {
 	/**
 	 * 添加分拣通道
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createChannel(@RequestBody @Validated(RequestGroup.Insert.class) SortChannelDTO sortChannelDTO) {
 		wmsSortChannelService.createChannel(sortChannelDTO);
@@ -53,7 +54,7 @@ public class SortChannelController {
 	/**
 	 * 更新分拣通道
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateChannel(@RequestBody @Validated(RequestGroup.Update.class) SortChannelDTO sortChannelDTO) {
 		wmsSortChannelService.updateChannel(sortChannelDTO);
@@ -63,7 +64,7 @@ public class SortChannelController {
 	/**
 	 * 删除分拣通道
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> deleteChannel(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		wmsSortChannelService.removeByIds(ids);
@@ -73,7 +74,7 @@ public class SortChannelController {
 	/**
 	 * 启用/停用通道
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/status")
 	public Result<Void> changeStatus(@PathVariable Long id,
 	                                 @RequestParam("status") @NotNull(message = "状态不能为空") @Min(value = 0, message = "状态只能为0或1") @Max(value = 1, message = "状态只能为0或1") Byte status) {

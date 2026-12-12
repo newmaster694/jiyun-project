@@ -5,6 +5,7 @@ import com.jiyun.common.security.RoleCodes;
 import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.warehouse.common.RequestGroup;
 import com.jiyun.warehouse.domain.dto.QueryWarehouseDTO;
 import com.jiyun.warehouse.domain.dto.WarehouseDTO;
@@ -45,7 +46,7 @@ public class WarehouseController {
 	/**
 	 * 添加仓库
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createWarehouse(@RequestBody @Validated(RequestGroup.Insert.class) WarehouseDTO warehouseDTO) {
 		Warehouse warehouse = BeanUtil.copyProperties(warehouseDTO, Warehouse.class);
@@ -58,7 +59,7 @@ public class WarehouseController {
 	/**
 	 * 更新仓库
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateWarehouse(@RequestBody @Validated(RequestGroup.Update.class) WarehouseDTO warehouseDTO) {
 		Warehouse warehouse = BeanUtil.copyProperties(warehouseDTO, Warehouse.class);
@@ -69,7 +70,7 @@ public class WarehouseController {
 	/**
 	 * 删除仓库
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> deleteWarehouse(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		wmsWarehouseService.removeByIds(ids);
@@ -79,7 +80,7 @@ public class WarehouseController {
 	/**
 	 * 启用/停用仓库
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/status")
 	public Result<Void> changeStatus(@PathVariable Long id,
 	                                 @RequestParam("status") @NotNull(message = "状态不能为空") @Min(value = 0, message = "状态只能为0或1") @Max(value = 1, message = "状态只能为0或1") Byte status) {

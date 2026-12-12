@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
-import com.jiyun.warehouse.dao.WmsInboundRecordMapper;
+import com.jiyun.warehouse.dao.InboundRecordMapper;
 import com.jiyun.warehouse.domain.dto.InboundMatchDTO;
 import com.jiyun.warehouse.domain.dto.InboundReportDTO;
 import com.jiyun.warehouse.domain.dto.QueryInboundDTO;
@@ -37,7 +37,7 @@ public class InboundServiceImpl implements IInboundService {
 	 */
 	private static final BigDecimal DEVIATION_THRESHOLD = new BigDecimal("5");
 	
-	private final WmsInboundRecordMapper wmsInboundRecordMapper;
+	private final InboundRecordMapper wmsInboundRecordMapper;
 	
 	private final OrderParcelClient orderParcelClient;
 	

@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
-import com.jiyun.warehouse.dao.WmsWarehouseMapper;
+import com.jiyun.warehouse.dao.WarehouseMapper;
 import com.jiyun.warehouse.domain.dto.QueryWarehouseDTO;
 import com.jiyun.warehouse.domain.entity.Warehouse;
 import com.jiyun.warehouse.service.IWarehouseService;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class WarehouseServiceImpl extends ServiceImpl<WmsWarehouseMapper, Warehouse> implements IWarehouseService {
+public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse> implements IWarehouseService {
 	
 	@Override
 	public PageResult<Warehouse> getWarehousePage(Integer number, Integer limit, QueryWarehouseDTO condition) {

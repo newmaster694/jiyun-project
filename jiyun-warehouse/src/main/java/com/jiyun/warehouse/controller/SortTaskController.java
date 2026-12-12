@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.RoleCodes;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.warehouse.domain.dto.HandleSortTaskDTO;
 import com.jiyun.warehouse.domain.dto.QuerySortTaskDTO;
 import com.jiyun.warehouse.domain.dto.SortTaskCreateDTO;
@@ -42,7 +43,7 @@ public class SortTaskController {
 	 *
 	 * @return 新任务id
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Long> createTask(@RequestBody @Validated SortTaskCreateDTO sortTaskCreateDTO) {
 		Long id = wmsSortTaskService.createTask(sortTaskCreateDTO);
@@ -52,7 +53,7 @@ public class SortTaskController {
 	/**
 	 * 下发分拣指令到 STM32（排队中 → 已下发）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/issue")
 	public Result<Void> issue(@RequestBody @Validated HandleSortTaskDTO handleSortTaskDTO) {
 		wmsSortTaskService.issue(handleSortTaskDTO);
@@ -89,7 +90,7 @@ public class SortTaskController {
 	/**
 	 * 人工介入闭环（卡货 → 人工介入），计入介入人绩效
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/intervene")
 	public Result<Void> intervene(@RequestBody @Validated HandleSortTaskDTO handleSortTaskDTO) {
 		wmsSortTaskService.intervene(handleSortTaskDTO);
@@ -99,7 +100,7 @@ public class SortTaskController {
 	/**
 	 * 取消分拣任务
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/cancel")
 	public Result<Void> cancel(@RequestBody @Validated HandleSortTaskDTO handleSortTaskDTO) {
 		wmsSortTaskService.cancel(handleSortTaskDTO);
