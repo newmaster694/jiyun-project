@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -14,7 +13,6 @@ import java.time.LocalDateTime;
  * 路径规划方案表(VRP/TSP计算结果)
  */
 @Data
-@TableName(value = "lgt_route_plan")
 public class RoutePlan {
 	
 	@TableId(value = "id", type = IdType.AUTO)

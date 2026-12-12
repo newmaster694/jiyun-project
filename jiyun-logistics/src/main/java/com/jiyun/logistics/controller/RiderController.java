@@ -5,6 +5,7 @@ import com.jiyun.common.security.RoleCodes;
 import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.logistics.common.RequestGroup;
 import com.jiyun.logistics.domain.dto.QueryRiderDTO;
 import com.jiyun.logistics.domain.dto.RiderDTO;
@@ -47,7 +48,7 @@ public class RiderController {
 	/**
 	 * 添加骑手
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createRider(@RequestBody @Validated(RequestGroup.Insert.class) RiderDTO riderDTO) {
 		Rider rider = BeanUtil.copyProperties(riderDTO, Rider.class);
@@ -62,7 +63,7 @@ public class RiderController {
 	/**
 	 * 更新骑手信息
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateRider(@RequestBody @Validated(RequestGroup.Update.class) RiderDTO riderDTO) {
 		Rider rider = BeanUtil.copyProperties(riderDTO, Rider.class);
@@ -73,7 +74,7 @@ public class RiderController {
 	/**
 	 * 删除骑手
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> deleteRider(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		riderService.removeByIds(ids);
@@ -83,7 +84,7 @@ public class RiderController {
 	/**
 	 * 变更工作状态（0空闲 1配送中 2休息）
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/work-status")
 	public Result<Void> changeWorkStatus(@PathVariable Long id,
 	                                     @RequestParam("workStatus") @NotNull(message = "工作状态不能为空") @Min(value = 0, message = "工作状态取值范围为0-2") @Max(value = 2, message = "工作状态取值范围为0-2") Byte workStatus) {

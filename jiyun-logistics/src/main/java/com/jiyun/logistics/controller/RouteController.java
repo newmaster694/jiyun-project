@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.logistics.domain.dto.AssignRouteDTO;
 import com.jiyun.logistics.domain.dto.QueryRoutePlanDTO;
 import com.jiyun.logistics.domain.dto.ReorderStopsDTO;
@@ -51,7 +52,7 @@ public class RouteController {
 	 *
 	 * @return 新方案id
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Long> createPlan(@RequestBody @Validated RoutePlanCreateDTO routePlanCreateDTO) {
 		Long id = routePlanService.createPlan(routePlanCreateDTO);
@@ -61,7 +62,7 @@ public class RouteController {
 	/**
 	 * 派单/人工改派骑手与车辆
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/assign")
 	public Result<Void> assign(@RequestBody @Validated AssignRouteDTO assignRouteDTO) {
 		routePlanService.assign(assignRouteDTO);
@@ -71,7 +72,7 @@ public class RouteController {
 	/**
 	 * 途经点人工重排（重算里程与ETA）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/reorder")
 	public Result<Void> reorderStops(@RequestBody @Validated ReorderStopsDTO reorderStopsDTO) {
 		routePlanService.reorderStops(reorderStopsDTO);
@@ -81,7 +82,7 @@ public class RouteController {
 	/**
 	 * 发车（方案 → 配送中，联动包裹出库/运输）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/start")
 	public Result<Void> start(@PathVariable Long id) {
 		routePlanService.start(id);
@@ -91,7 +92,7 @@ public class RouteController {
 	/**
 	 * 取消方案（仅未发车可取消）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/cancel")
 	public Result<Void> cancel(@PathVariable Long id) {
 		routePlanService.cancel(id);

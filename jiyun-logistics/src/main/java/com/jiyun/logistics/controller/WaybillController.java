@@ -6,6 +6,7 @@ import com.jiyun.common.security.RoleCodes;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.logistics.domain.dto.QueryWaybillDTO;
 import com.jiyun.logistics.domain.dto.WaybillCreateDTO;
 import com.jiyun.logistics.domain.dto.WaybillOledPushDTO;
@@ -50,7 +51,7 @@ public class WaybillController {
 	 *
 	 * @return 新面单id
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Long> createWaybill(@RequestBody @Validated WaybillCreateDTO waybillCreateDTO) {
 		Long id = waybillService.createWaybill(waybillCreateDTO);
@@ -60,7 +61,7 @@ public class WaybillController {
 	/**
 	 * 面单内容推送到 OLED 显示设备（经 IoT 服务 MQTT 下发）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/oled-push")
 	public Result<Void> pushToOled(@RequestBody @Validated WaybillOledPushDTO waybillOledPushDTO) {
 		waybillService.pushToOled(waybillOledPushDTO);
@@ -70,7 +71,7 @@ public class WaybillController {
 	/**
 	 * OLED 显示确认
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/oled-confirm")
 	public Result<Void> confirmOled(@PathVariable Long id) {
 		waybillService.confirmOled(id);
@@ -80,7 +81,7 @@ public class WaybillController {
 	/**
 	 * 打印计数 +1
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/print")
 	public Result<Void> incrementPrint(@PathVariable Long id) {
 		waybillService.incrementPrint(id);

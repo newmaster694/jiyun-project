@@ -7,6 +7,7 @@ import com.alibaba.excel.EasyExcel;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.order.common.RequestGroup;
 import com.jiyun.order.domain.dto.AuditOrderDTO;
 import com.jiyun.order.domain.dto.OrderDTO;
@@ -59,7 +60,7 @@ public class OrderController {
 	 *
 	 * @return 新订单id
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Long> createOrder(@RequestBody @Validated(RequestGroup.Insert.class) OrderDTO orderDTO) {
 		Long id = orderService.createOrder(orderDTO);
@@ -69,7 +70,7 @@ public class OrderController {
 	/**
 	 * 更新订单（仅待审核可改）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateOrder(@RequestBody @Validated(RequestGroup.Update.class) OrderDTO orderDTO) {
 		orderService.updateOrder(orderDTO);
@@ -79,7 +80,7 @@ public class OrderController {
 	/**
 	 * 删除订单（仅已取消可删，级联删除包裹）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> deleteOrder(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		orderService.removeOrders(ids);
@@ -89,7 +90,7 @@ public class OrderController {
 	/**
 	 * 审核订单（通过/驳回）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/audit")
 	public Result<Void> audit(@RequestBody @Validated AuditOrderDTO auditOrderDTO) {
 		orderService.audit(auditOrderDTO);
@@ -99,7 +100,7 @@ public class OrderController {
 	/**
 	 * 取消订单
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/cancel")
 	public Result<Void> cancel(@PathVariable Long id,
 	                           @RequestParam(value = "remark", required = false) String remark) {
@@ -121,7 +122,7 @@ public class OrderController {
 	/**
 	 * Excel 批量导入订单
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.CUSTOMER_SERVICE, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/import")
 	public Result<ImportResultVO> importExcel(@RequestParam("file") MultipartFile file) {
 		if (file.isEmpty()) {

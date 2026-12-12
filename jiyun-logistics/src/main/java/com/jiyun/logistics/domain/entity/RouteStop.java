@@ -2,7 +2,6 @@ package com.jiyun.logistics.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -12,7 +11,6 @@ import java.time.LocalDateTime;
  * 配送路线途经点表
  */
 @Data
-@TableName(value = "lgt_route_stop")
 public class RouteStop {
 	
 	@TableId(value = "id", type = IdType.AUTO)

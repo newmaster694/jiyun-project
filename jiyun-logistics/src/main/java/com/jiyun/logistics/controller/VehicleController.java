@@ -5,6 +5,7 @@ import com.jiyun.common.security.RoleCodes;
 import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.logistics.common.RequestGroup;
 import com.jiyun.logistics.domain.dto.QueryVehicleDTO;
 import com.jiyun.logistics.domain.dto.VehicleDTO;
@@ -45,7 +46,7 @@ public class VehicleController {
 	/**
 	 * 添加车辆
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createVehicle(@RequestBody @Validated(RequestGroup.Insert.class) VehicleDTO vehicleDTO) {
 		Vehicle vehicle = BeanUtil.copyProperties(vehicleDTO, Vehicle.class);
@@ -59,7 +60,7 @@ public class VehicleController {
 	/**
 	 * 更新车辆
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateVehicle(@RequestBody @Validated(RequestGroup.Update.class) VehicleDTO vehicleDTO) {
 		Vehicle vehicle = BeanUtil.copyProperties(vehicleDTO, Vehicle.class);
@@ -70,7 +71,7 @@ public class VehicleController {
 	/**
 	 * 删除车辆
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> deleteVehicle(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		vehicleService.removeByIds(ids);
@@ -80,7 +81,7 @@ public class VehicleController {
 	/**
 	 * 启用/停用车辆
 	 */
-	@SaCheckRole(RoleCodes.ADMIN)
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/status")
 	public Result<Void> changeStatus(@PathVariable Long id,
 	                                 @RequestParam("status") @NotNull(message = "状态不能为空") @Min(value = 0, message = "状态只能为0或1") @Max(value = 1, message = "状态只能为0或1") Byte status) {

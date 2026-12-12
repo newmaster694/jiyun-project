@@ -3,7 +3,7 @@ package com.jiyun.order.configuration;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.same.SaSameUtil;
-import cn.dev33.satoken.stp.StpUtil;
+import com.jiyun.common.security.StpKit;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -22,7 +22,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
 						// 服务间内部接口（warehouse RFID匹配/称重回写、logistics 状态推进、admin 订单归属校验）：登录用户或 Same-Token
 						SaRouter.match("/order/parcel/internal/**", "/order/internal/**")
 								.free(r -> {
-									if (!StpUtil.isLogin()) {
+									if (!StpKit.SYS_USER.isLogin()) {
 										SaSameUtil.checkCurrentRequestToken();
 									}
 								})))

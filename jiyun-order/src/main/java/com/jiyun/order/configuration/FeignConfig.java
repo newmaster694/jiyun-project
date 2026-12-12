@@ -1,8 +1,8 @@
 package com.jiyun.order.configuration;
 
 import cn.dev33.satoken.same.SaSameUtil;
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.StrUtil;
+import com.jiyun.common.security.StpKit;
 import feign.RequestInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,9 +20,9 @@ public class FeignConfig {
 		return template -> {
 			ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
 			if (attributes != null) {
-				String token = attributes.getRequest().getHeader(StpUtil.getTokenName());
+				String token = attributes.getRequest().getHeader(StpKit.SYS_USER.getTokenName());
 				if (StrUtil.isNotBlank(token)) {
-					template.header(StpUtil.getTokenName(), token);
+					template.header(StpKit.SYS_USER.getTokenName(), token);
 				}
 			}
 			template.header(SaSameUtil.SAME_TOKEN, SaSameUtil.getToken());

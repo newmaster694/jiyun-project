@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -13,7 +12,6 @@ import java.time.LocalDateTime;
  * 物流轨迹表(入库→称重→分拣→出库→运输→签收)
  */
 @Data
-@TableName(value = "lgt_track")
 public class Track {
 	
 	@TableId(value = "id", type = IdType.AUTO)

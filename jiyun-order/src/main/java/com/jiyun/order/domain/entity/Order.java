@@ -1,10 +1,6 @@
 package com.jiyun.order.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -14,7 +10,7 @@ import java.time.LocalDateTime;
  * 订单表（order 为 MySQL 保留字，表名需反引号转义）
  */
 @Data
-@TableName(value = "`order`")
+@TableName("`order`")
 public class Order {
 	
 	@TableId(value = "id", type = IdType.AUTO)

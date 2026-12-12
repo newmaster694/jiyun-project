@@ -1,6 +1,5 @@
 package com.jiyun.order.service.impl;
 
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.excel.EasyExcel;
@@ -9,7 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
-import com.jiyun.order.common.StpCustomerUtil;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.order.dao.OmsParcelMapper;
 import com.jiyun.order.dao.OrderMapper;
 import com.jiyun.order.domain.dto.AuditOrderDTO;
@@ -34,7 +33,6 @@ import com.jiyun.order.service.IOrderService;
 import com.jiyun.order.service.IParcelService;
 import com.jiyun.order.utils.RedisSeqNoGenerator;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -49,7 +47,6 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-@Slf4j
 @RequiredArgsConstructor
 @Service
 public class OrderServiceImpl implements IOrderService {
@@ -78,7 +75,7 @@ public class OrderServiceImpl implements IOrderService {
 	public Long createByCustomer(CustomerOrderDTO customerOrderDTO) {
 		Order order = BeanUtil.copyProperties(customerOrderDTO, Order.class, "items");
 		order.setId(null);
-		order.setCustomerId(StpCustomerUtil.getLoginIdAsLong());
+		order.setCustomerId(StpKit.CUSTOMER.getLoginIdAsLong());
 		order.setDeclaredWeight(resolveDeclaredWeight(null, customerOrderDTO.items()));
 		
 		insertNewOrder(order, customerOrderDTO.items());
@@ -205,7 +202,7 @@ public class OrderServiceImpl implements IOrderService {
 	
 	@Override
 	public PageResult<OrderVO> getMyOrderPage(Integer number, Integer limit, Byte status) {
-		QueryOrderDTO condition = new QueryOrderDTO(null, StpCustomerUtil.getLoginIdAsLong(),
+		QueryOrderDTO condition = new QueryOrderDTO(null, StpKit.CUSTOMER.getLoginIdAsLong(),
 				status, null, null, null);
 		return getOrderPage(number, limit, condition);
 	}
@@ -387,7 +384,7 @@ public class OrderServiceImpl implements IOrderService {
 	 * 客户会话下校验订单归属，防止越权查看/操作他人订单
 	 */
 	private void checkOwnership(Order order) {
-		long customerId = StpCustomerUtil.getLoginIdAsLong();
+		long customerId = StpKit.CUSTOMER.getLoginIdAsLong();
 		if (order.getCustomerId() != customerId) {
 			throw new ServiceException("无权操作他人订单");
 		}
@@ -395,7 +392,7 @@ public class OrderServiceImpl implements IOrderService {
 	
 	private Long currentUserId() {
 		try {
-			return StpUtil.isLogin() ? StpUtil.getLoginIdAsLong() : null;
+			return StpKit.SYS_USER.isLogin() ? StpKit.SYS_USER.getLoginIdAsLong() : null;
 		} catch (Exception e) {
 			return null;
 		}

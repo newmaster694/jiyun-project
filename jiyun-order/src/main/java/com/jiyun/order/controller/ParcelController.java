@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.order.common.RequestGroup;
 import com.jiyun.order.domain.dto.ParcelAdvanceDTO;
 import com.jiyun.order.domain.dto.ParcelBindRfidDTO;
@@ -52,7 +53,7 @@ public class ParcelController {
 	 *
 	 * @return 新包裹id
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Long> createParcel(@RequestBody @Validated(RequestGroup.Insert.class) ParcelDTO parcelDTO) {
 		Long id = parcelService.createParcel(parcelDTO);
@@ -62,7 +63,7 @@ public class ParcelController {
 	/**
 	 * 更新包裹基础资料（仅待入库可改）
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateParcel(@RequestBody @Validated(RequestGroup.Update.class) ParcelDTO parcelDTO) {
 		parcelService.updateParcel(parcelDTO);
@@ -72,7 +73,7 @@ public class ParcelController {
 	/**
 	 * 绑定/换绑 RFID 标签
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR)
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/rfid")
 	public Result<Void> bindRfid(@RequestBody @Validated ParcelBindRfidDTO parcelBindRfidDTO) {
 		parcelService.bindRfid(parcelBindRfidDTO);
