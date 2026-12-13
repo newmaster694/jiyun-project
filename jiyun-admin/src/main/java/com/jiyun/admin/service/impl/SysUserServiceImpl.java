@@ -36,6 +36,11 @@ import java.util.Set;
 @Service
 public class SysUserServiceImpl implements ISysUserService {
 	
+	/**
+	 * 选择器一次返回的最大条数。超过就得靠 keyword 收窄，而不是把整张名册下发到浏览器。
+	 */
+	private static final int OPTION_LIMIT = 50;
+	
 	private final SysUserMapper sysUserMapper;
 	private final SysUserRoleMapper sysUserRoleMapper;
 	
@@ -167,7 +172,7 @@ public class SysUserServiceImpl implements ISysUserService {
 	}
 	
 	@Override
-	public List<UserOptionVO> listUsersByRoleCode(String roleCode) {
+	public List<UserOptionVO> listUsersByRoleCode(String roleCode, String keyword) {
 		SysRole role = findRoleByCode(roleCode);
 		if (role == null) {
 			return List.of();
@@ -182,10 +187,47 @@ public class SysUserServiceImpl implements ISysUserService {
 		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper.in(SysUser::getId, userIds)
 				.select(SysUser::getId, SysUser::getUsername, SysUser::getRealName, SysUser::getWarehouseId)
+				.and(StrUtil.isNotBlank(keyword),
+						w -> w.like(SysUser::getUsername, keyword).or().like(SysUser::getRealName, keyword))
 				.orderByAsc(SysUser::getRealName);
+		
+		// 客户这类角色人数可能很多，选择器靠 keyword 远程搜，这里兜底截断，不把整张名册发给浏览器
+		return sysUserMapper.selectPage(new Page<>(1, OPTION_LIMIT), queryWrapper).getRecords().stream()
+				.map(item -> BeanUtil.copyProperties(item, UserOptionVO.class))
+				.toList();
+	}
+	
+	@Override
+	public List<UserOptionVO> listUsersByIds(List<Long> ids) {
+		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.in(SysUser::getId, ids)
+				.select(SysUser::getId, SysUser::getUsername, SysUser::getRealName, SysUser::getWarehouseId);
 		
 		return sysUserMapper.selectList(queryWrapper).stream()
 				.map(item -> BeanUtil.copyProperties(item, UserOptionVO.class))
+				.toList();
+	}
+	
+	@Override
+	public List<Long> filterUserIdsByRole(List<Long> userIds, String roleCode) {
+		SysRole role = findRoleByCode(roleCode);
+		if (role == null) {
+			return List.of();
+		}
+		
+		Set<Long> members = new HashSet<>(sysUserRoleMapper.selectUserList(role.getId()));
+		if (members.isEmpty()) {
+			return List.of();
+		}
+		
+		// 走一次 sys_user 而不是只信关联表：逻辑删除的账号在 sys_user_role 里可能还留着行
+		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.in(SysUser::getId, userIds)
+				.select(SysUser::getId);
+		
+		return sysUserMapper.selectList(queryWrapper).stream()
+				.map(SysUser::getId)
+				.filter(members::contains)
 				.toList();
 	}
 	

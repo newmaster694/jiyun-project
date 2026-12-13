@@ -47,12 +47,30 @@ public interface ISysUserService {
 	 * 按角色码取选择器用的用户精简列表。
 	 * <p>
 	 * 与 {@link #getUserPage} 的区别是这个接口只给登录级入口用（例如仓管员也要在
-	 * 仓库页看到同事姓名），所以字段裁到 id/用户名/真名/所属仓库，且不分页。
+	 * 仓库页看到同事姓名），所以字段裁到 id/用户名/真名/所属仓库。
 	 *
 	 * @param roleCode 角色码，与 {@code sys_role.role_code} 一致
-	 * @return 该角色下的用户，角色不存在时返回空列表
+	 * @param keyword  用户名或真名的模糊匹配词，空表示不过滤
+	 * @return 该角色下的用户，最多 {@code OPTION_LIMIT} 条；角色不存在时返回空列表
 	 */
-	List<UserOptionVO> listUsersByRoleCode(String roleCode);
+	List<UserOptionVO> listUsersByRoleCode(String roleCode, String keyword);
+	
+	/**
+	 * 按 id 批量取用户展示信息，供前端把列表里的主键翻成姓名。
+	 * <p>
+	 * 已删除的用户不会出现在结果里，调用方需要自己处理「查不到就显示原 id」的回退。
+	 */
+	List<UserOptionVO> listUsersByIds(List<Long> ids);
+	
+	/**
+	 * 筛出这批用户里持有指定角色、且账号未被删除的那部分。
+	 * <p>
+	 * 只回 id 不回资料：调用方要的是「这个客户存不存在」这个判定，
+	 * 顺带返回姓名等于把用户资料开放给了所有能发起内部调用的服务。
+	 *
+	 * @return 命中的用户 id，未命中的自然缺席
+	 */
+	List<Long> filterUserIdsByRole(List<Long> userIds, String roleCode);
 	
 	/**
 	 * 全量替换某仓库下指定岗位的人员。

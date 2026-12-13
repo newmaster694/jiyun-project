@@ -126,10 +126,19 @@ export function getUserDetails(id: string) {
 
 /**
  * 按角色码取选择器用的用户列表。
- * 比 getUserPage 松（登录级、不分页），供仓库页展示与换绑仓管员使用。
+ * 比 getUserPage 松（登录级），供仓库页展示与换绑仓管员、订单页选客户使用。
+ * 后端最多返回 50 条，客户这类人数多的角色要传 keyword 做远程搜索。
  */
-export function getUserOptions(roleCode: string) {
-  return get<UserOption[]>('/sys/user/options', { roleCode })
+export function getUserOptions(roleCode: string, keyword?: string) {
+  return get<UserOption[]>('/sys/user/options', { roleCode, keyword })
+}
+
+/**
+ * 按 id 批量取用户展示信息，把列表/详情里的主键翻成姓名。
+ * 单次上限 200 个，已删除的账号不会出现在返回里。
+ */
+export function getUserBrief(ids: string[]) {
+  return post<UserOption[]>('/sys/user/brief', { ids })
 }
 
 /**

@@ -7,8 +7,10 @@ import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.domain.dto.AuthDTO;
 import com.jiyun.admin.domain.dto.QuerySysUserDTO;
+import com.jiyun.admin.domain.dto.RoleFilterDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
 import com.jiyun.admin.domain.dto.UnbindWarehouseDTO;
+import com.jiyun.admin.domain.dto.UserBriefDTO;
 import com.jiyun.admin.domain.dto.WarehouseBindingDTO;
 import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
@@ -142,13 +144,40 @@ public class SysUserController {
 	 * 刻意不要求 ADMIN：仓库列表页对仓管员、设备运维、客服都是开放的，
 	 * 他们也要能把「负责人」看成姓名而不是主键。纯客户账号拿不到这个接口，
 	 * 员工名册不对下单方开放。
+	 *
+	 * @param keyword 用户名/真名的模糊匹配词，客户这类人数多的角色靠它远程搜
 	 */
 	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS,
 			RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@GetMapping("/options")
 	public Result<List<UserOptionVO>> getUserOptions(@RequestParam("roleCode")
-	@NotBlank(message = "角色码不能为空") String roleCode) {
-		return Result.success("查询成功", sysUserService.listUsersByRoleCode(roleCode));
+	@NotBlank(message = "角色码不能为空") String roleCode,
+	                                                   @RequestParam(value = "keyword", required = false) String keyword) {
+		return Result.success("查询成功", sysUserService.listUsersByRoleCode(roleCode, keyword));
+	}
+	
+	/**
+	 * 按 id 批量取用户展示信息（登录级）：前端把列表和详情里的主键翻成姓名用
+	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS,
+			RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
+	@PostMapping("/brief")
+	public Result<List<UserOptionVO>> getUserBrief(@RequestBody @Validated UserBriefDTO userBriefDTO) {
+		return Result.success("查询成功", sysUserService.listUsersByIds(userBriefDTO.ids()));
+	}
+	
+	/**
+	 * 筛出这批用户里持有指定角色的那部分（服务间内部接口，仅 Same-Token 凭证，见 SaTokenConfig）
+	 * <p>
+	 * 给订单服务代客下单和 Excel 导入校验「这个客户 id 是不是真的存在」：
+	 * sys_user 在 jiyun-system 库，订单库没有外键也查不到，只能问过来。
+	 *
+	 * @return 命中的用户 id
+	 */
+	@PostMapping("/internal/check-role")
+	public Result<List<Long>> checkUserRole(@RequestBody @Validated RoleFilterDTO roleFilterDTO) {
+		return Result.success("校验完成",
+				sysUserService.filterUserIdsByRole(roleFilterDTO.userIds(), roleFilterDTO.roleCode()));
 	}
 	
 	/**

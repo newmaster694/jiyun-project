@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import {
   ElMessage,
   ElMessageBox,
@@ -33,6 +33,8 @@ import {
   type QueryOrderDTO,
 } from '@/api/order'
 import { TRACK_NODE_OPTIONS, dictLabel, getTrackByParcel, type TrackVO } from '@/api/logistics'
+import { getWarehouseEnabledList, type Warehouse } from '@/api/wms'
+import { getUserBrief, getUserOptions, type UserOption } from '@/api/system'
 import { ROLE_CODES as R } from '@/utils/roles'
 const { loading, records, total, query, load, search, reset } = usePage<OrderVO, QueryOrderDTO>(getOrderPage, {
   orderNo: undefined,
@@ -48,6 +50,81 @@ watch(dateRange, (value) => {
   query.beginTime = value?.[0]
   query.endTime = value?.[1]
 })
+
+/**
+ * 订单表只存 customerId 主键，姓名要回 jiyun-system 库查。
+ * 按当前页出现过的 id 批量取一次并缓存，避免逐行请求。
+ */
+const userCache = reactive<Record<string, UserOption>>({})
+const warehouseList = ref<Warehouse[]>([])
+
+onMounted(async () => {
+  warehouseList.value = await getWarehouseEnabledList().catch(() => [])
+})
+
+async function resolveUsers(ids: Array<string | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter((id) => !(id in userCache))
+  if (pending.length === 0) {
+    return
+  }
+  
+  const list = await getUserBrief(pending).catch(() => [])
+  list.forEach((user) => {
+    userCache[user.id] = user
+  })
+  // 查不到的（账号已注销）也占位，否则每次翻页都会重复请求同一批 id
+  pending.forEach((id) => {
+    userCache[id] ??= { id, username: '' }
+  })
+}
+
+watch(
+  records,
+  (rows) => resolveUsers(rows.map((row) => row.customerId)),
+  { immediate: true },
+)
+
+function userName(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  const user = userCache[id]
+  return (user && (user.realName || user.username)) || id
+}
+
+function warehouseName(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  return warehouseList.value.find((item) => item.id === id)?.warehouseName ?? id
+}
+
+/** 客户可能上千，选择器走远程搜索而不是把名册全拉下来 */
+const customerOptions = ref<UserOption[]>([])
+const customerLoading = ref(false)
+
+function searchCustomers(keyword: string) {
+  customerLoading.value = true
+  getUserOptions(R.CUSTOMER, keyword || undefined)
+    .then((list) => {
+      customerOptions.value = list
+    })
+    .catch(() => {
+      customerOptions.value = []
+    })
+    .finally(() => {
+      customerLoading.value = false
+    })
+}
+
+/** 已选中但不在搜索结果里的客户要补进选项，否则选择器只显示主键 */
+function customerOptionsFor(selectedId?: string) {
+  const cached = selectedId ? userCache[selectedId] : undefined
+  if (!cached || !cached.username || customerOptions.value.some((item) => item.id === cached.id)) {
+    return customerOptions.value
+  }
+  return [cached, ...customerOptions.value]
+}
 
 const selection = ref<OrderVO[]>([])
 const dialogVisible = ref(false)
@@ -70,7 +147,7 @@ const form = reactive<OrderDTO>({
 })
 
 const rules: FormRules<OrderDTO> = {
-  customerId: [{ required: true, message: '请输入客户ID', trigger: 'blur' }],
+  customerId: [{ required: true, message: '请选择客户', trigger: 'change' }],
   receiverName: [
     { required: true, message: '请输入收货人', trigger: 'blur' },
     { max: 50, message: '收货人最大支持50个字符', trigger: 'blur' },
@@ -134,6 +211,7 @@ function openCreate() {
     remark: '',
     items: [],
   })
+  searchCustomers('')
   dialogVisible.value = true
   formRef.value?.clearValidate()
 }
@@ -313,11 +391,34 @@ async function openTrack(parcel: ParcelVO) {
         <el-form-item label="订单号">
           <el-input v-model="query.orderNo" placeholder="请输入订单号" clearable style="width: 170px" />
         </el-form-item>
-        <el-form-item label="客户ID">
-          <el-input v-model="query.customerId" placeholder="请输入客户ID" clearable style="width: 150px" />
+        <el-form-item label="客户">
+          <el-select
+            v-model="query.customerId"
+            placeholder="搜索用户名或姓名"
+            filterable
+            remote
+            clearable
+            :remote-method="searchCustomers"
+            :loading="customerLoading"
+            style="width: 200px"
+          >
+            <el-option
+              v-for="item in customerOptionsFor(query.customerId)"
+              :key="item.id"
+              :label="`${item.realName || item.username}（${item.username}）`"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
-        <el-form-item label="仓库ID">
-          <el-input v-model="query.warehouseId" placeholder="请输入仓库ID" clearable style="width: 150px" />
+        <el-form-item label="发货仓库">
+          <el-select v-model="query.warehouseId" placeholder="全部" filterable clearable style="width: 200px">
+            <el-option
+              v-for="item in warehouseList"
+              :key="item.id"
+              :label="`${item.warehouseName}（${item.warehouseCode}）`"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="订单状态">
           <el-select v-model="query.status" placeholder="全部" clearable style="width: 130px">
@@ -363,7 +464,9 @@ async function openTrack(parcel: ParcelVO) {
       <el-table v-loading="loading" :data="records" stripe @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="45" />
         <el-table-column prop="orderNo" label="订单号" min-width="180" />
-        <el-table-column prop="customerId" label="客户ID" width="90" />
+        <el-table-column label="客户" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ userName(row.customerId) }}</template>
+        </el-table-column>
         <el-table-column prop="receiverName" label="收货人" width="100" />
         <el-table-column prop="receiverPhone" label="收货电话" width="130" />
         <el-table-column prop="receiverAddress" label="收货地址" min-width="200" show-overflow-tooltip />
@@ -407,13 +510,36 @@ async function openTrack(parcel: ParcelVO) {
       <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
         <el-row :gutter="12">
           <el-col :span="12">
-            <el-form-item label="客户ID" prop="customerId">
-              <el-input v-model="form.customerId" placeholder="请输入客户ID" :disabled="!!form.id" />
+            <el-form-item label="客户" prop="customerId">
+              <el-select
+                v-model="form.customerId"
+                placeholder="搜索用户名或姓名"
+                filterable
+                remote
+                :remote-method="searchCustomers"
+                :loading="customerLoading"
+                :disabled="!!form.id"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="item in customerOptionsFor(form.customerId)"
+                  :key="item.id"
+                  :label="`${item.realName || item.username}（${item.username}）`"
+                  :value="item.id"
+                />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="发货仓库ID" prop="warehouseId">
-              <el-input v-model="form.warehouseId" placeholder="请输入仓库ID" />
+            <el-form-item label="发货仓库" prop="warehouseId">
+              <el-select v-model="form.warehouseId" placeholder="暂不指派" filterable clearable style="width: 100%">
+                <el-option
+                  v-for="item in warehouseList"
+                  :key="item.id"
+                  :label="`${item.warehouseName}（${item.warehouseCode}）`"
+                  :value="item.id"
+                />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -592,8 +718,8 @@ async function openTrack(parcel: ParcelVO) {
               {{ orderStatusOption(details.status).label }}
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="客户ID">{{ details.customerId }}</el-descriptions-item>
-          <el-descriptions-item label="发货仓库">{{ details.warehouseId ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="客户">{{ userName(details.customerId) }}</el-descriptions-item>
+          <el-descriptions-item label="发货仓库">{{ warehouseName(details.warehouseId) }}</el-descriptions-item>
           <el-descriptions-item label="收货人">{{ details.receiverName }}</el-descriptions-item>
           <el-descriptions-item label="收货电话">{{ details.receiverPhone }}</el-descriptions-item>
           <el-descriptions-item label="收货地址" :span="2">{{ details.receiverAddress }}</el-descriptions-item>
