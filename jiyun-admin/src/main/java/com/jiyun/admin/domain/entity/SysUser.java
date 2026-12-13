@@ -64,7 +64,7 @@ public class SysUser {
     /**
      * 所属仓库（数据权限边界）。
      * 值是 jiyun-warehourse 库 wms_warehouse.id，跨库所以没有外键约束，
-     * 删仓库时不会级联清空，需要在仓库管理里自行处理。
+     * 删仓库时由仓库服务经 /sys/user/internal/unbind-warehouse 显式清空这一列。
      */
     private Long warehouseId;
 

@@ -89,7 +89,6 @@ export interface Warehouse {
   address?: string | null
   longitude?: number | null
   latitude?: number | null
-  managerId?: string | null
   status: number
   createTime: string
   updateTime: string
@@ -102,7 +101,6 @@ export interface WarehouseDTO {
   address?: string
   longitude?: number
   latitude?: number
-  managerId?: string
   status?: number
 }
 
@@ -132,8 +130,12 @@ export function updateWarehouse(data: WarehouseDTO): Promise<void> {
   return put<void>('/wms/warehouse', data)
 }
 
-export function deleteWarehouses(ids: string[]): Promise<void> {
-  return del<void>('/wms/warehouse', { ids })
+/**
+ * 删除仓库。后端会先解除这些仓库下所有员工的所属仓库再删本地行。
+ * @returns 被解除归属的员工数
+ */
+export function deleteWarehouses(ids: string[]): Promise<number> {
+  return del<number>('/wms/warehouse', { ids })
 }
 
 export function changeWarehouseStatus(id: string, status: number): Promise<void> {

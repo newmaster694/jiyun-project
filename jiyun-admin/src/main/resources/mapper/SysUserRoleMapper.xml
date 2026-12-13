@@ -11,7 +11,8 @@
     <!--@mbg.generated-->
     user_id, role_id
   </sql>
+  <!-- resultType 是标量，必须只回一列；select * 会带出 role_id 让 MyBatis 无法映射 -->
   <select id="selectUserList" resultType="java.lang.Long">
-    select * from sys_user_role where role_id=#{id}
+    select `user_id` from sys_user_role where role_id=#{id}
   </select>
 </mapper>

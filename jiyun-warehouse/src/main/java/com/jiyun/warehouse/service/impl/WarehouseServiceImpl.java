@@ -9,13 +9,19 @@ import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.dao.WarehouseMapper;
 import com.jiyun.warehouse.domain.dto.QueryWarehouseDTO;
 import com.jiyun.warehouse.domain.entity.Warehouse;
+import com.jiyun.warehouse.feign.AdminUserClient;
+import com.jiyun.warehouse.feign.FeignResult;
 import com.jiyun.warehouse.service.IWarehouseService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@RequiredArgsConstructor
 @Service
 public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse> implements IWarehouseService {
+	
+	private final AdminUserClient adminUserClient;
 	
 	@Override
 	public PageResult<Warehouse> getWarehousePage(Integer number, Integer limit, QueryWarehouseDTO condition) {
@@ -49,5 +55,30 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
 		LambdaQueryWrapper<Warehouse> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper.eq(Warehouse::getStatus, (byte) 1);
 		return this.list(queryWrapper);
+	}
+	
+	@Override
+	public int removeWarehouses(List<Long> ids) {
+		if (ids == null || ids.isEmpty()) {
+			return 0;
+		}
+		
+		// 先解绑再删本地行：解绑失败时仓库还在、归属没动，管理员处理完重试即可；
+		// 反过来做会留下一批指向已删仓库的归属，而那一行已经从列表里消失，没有入口再修。
+		// 两步跨库做不到原子，这里选的是「失败后还能从页面上补救」的那一侧：
+		// 真出现解绑成功但删除失败，最坏是员工暂时没仓库、仓库还在，重新绑一次就好。
+		FeignResult<Integer> result;
+		try {
+			result = adminUserClient.unbindWarehouse(new AdminUserClient.UnbindWarehouseRequest(ids));
+		} catch (Exception e) {
+			throw new ServiceException("系统服务不可达，无法解除仓库人员归属，仓库未删除：" + e.getMessage());
+		}
+		
+		if (result == null || !result.isSuccess()) {
+			throw new ServiceException("解除仓库人员归属失败，仓库未删除：" + (result == null ? "系统服务无响应" : result.msg()));
+		}
+		
+		this.removeByIds(ids);
+		return result.data() == null ? 0 : result.data();
 	}
 }

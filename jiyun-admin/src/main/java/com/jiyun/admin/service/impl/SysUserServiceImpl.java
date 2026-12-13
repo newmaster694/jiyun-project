@@ -10,11 +10,13 @@ import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.dao.SysUserRoleMapper;
 import com.jiyun.admin.domain.dto.QuerySysUserDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
+import com.jiyun.admin.domain.dto.WarehouseBindingDTO;
 import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.domain.entity.SysUser;
 import com.jiyun.admin.domain.entity.SysUserRole;
 import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
+import com.jiyun.admin.domain.vo.UserOptionVO;
 import com.jiyun.admin.service.IUserScopeService;
 import com.jiyun.admin.service.ISysRoleService;
 import com.jiyun.admin.service.ISysUserService;
@@ -24,7 +26,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 @RequiredArgsConstructor
 @Service
@@ -158,5 +164,114 @@ public class SysUserServiceImpl implements ISysUserService {
 		}
 		
 		return result;
+	}
+	
+	@Override
+	public List<UserOptionVO> listUsersByRoleCode(String roleCode) {
+		SysRole role = findRoleByCode(roleCode);
+		if (role == null) {
+			return List.of();
+		}
+		
+		List<Long> userIds = sysUserRoleMapper.selectUserList(role.getId());
+		if (userIds.isEmpty()) {
+			return List.of();
+		}
+		
+		// 只 select 选择器要用的列：这个接口不是管理员级，别把密码散列读进内存再靠 VO 挡
+		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.in(SysUser::getId, userIds)
+				.select(SysUser::getId, SysUser::getUsername, SysUser::getRealName, SysUser::getWarehouseId)
+				.orderByAsc(SysUser::getRealName);
+		
+		return sysUserMapper.selectList(queryWrapper).stream()
+				.map(item -> BeanUtil.copyProperties(item, UserOptionVO.class))
+				.toList();
+	}
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public void bindWarehouseUsers(WarehouseBindingDTO warehouseBindingDTO) {
+		SysRole role = findRoleByCode(warehouseBindingDTO.roleCode());
+		if (role == null) {
+			throw new ServiceException("角色不存在：" + warehouseBindingDTO.roleCode());
+		}
+		
+		List<Long> roleUserIds = sysUserRoleMapper.selectUserList(role.getId());
+		if (roleUserIds.isEmpty()) {
+			return;
+		}
+		
+		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.in(SysUser::getId, roleUserIds)
+				.select(SysUser::getId, SysUser::getWarehouseId);
+		List<SysUser> members = sysUserMapper.selectList(queryWrapper);
+		
+		Set<Long> wanted = new HashSet<>(warehouseBindingDTO.userIdsOrEmpty());
+		List<Long> toBind = new ArrayList<>();
+		List<Long> toUnbind = new ArrayList<>();
+		
+		for (SysUser member : members) {
+			boolean alreadyHere = Objects.equals(member.getWarehouseId(), warehouseBindingDTO.warehouseId());
+			if (wanted.contains(member.getId())) {
+				// 不在本仓库的都要写一次，包括从别的仓库改绑过来的
+				if (!alreadyHere) {
+					toBind.add(member.getId());
+				}
+			} else if (alreadyHere) {
+				toUnbind.add(member.getId());
+			}
+		}
+		
+		if (!toBind.isEmpty()) {
+			LambdaUpdateWrapper<SysUser> bindWrapper = new LambdaUpdateWrapper<>();
+			bindWrapper.in(SysUser::getId, toBind)
+					.set(SysUser::getWarehouseId, warehouseBindingDTO.warehouseId());
+			sysUserMapper.update(bindWrapper);
+		}
+		
+		if (!toUnbind.isEmpty()) {
+			LambdaUpdateWrapper<SysUser> unbindWrapper = new LambdaUpdateWrapper<>();
+			unbindWrapper.in(SysUser::getId, toUnbind)
+					.set(SysUser::getWarehouseId, null);
+			sysUserMapper.update(unbindWrapper);
+		}
+		
+		toBind.addAll(toUnbind);
+		userScopeService.refreshSessions(toBind);
+	}
+	
+	@Transactional(rollbackFor = Exception.class)
+	@Override
+	public int unbindWarehouses(List<Long> warehouseIds) {
+		if (warehouseIds == null || warehouseIds.isEmpty()) {
+			return 0;
+		}
+		
+		// 先把人捞出来再清：清空之后就按原仓库查不到这批人，会话快照也就没得刷了
+		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.in(SysUser::getWarehouseId, warehouseIds)
+				.select(SysUser::getId);
+		List<Long> userIds = sysUserMapper.selectList(queryWrapper).stream()
+				.map(SysUser::getId)
+				.toList();
+		
+		if (userIds.isEmpty()) {
+			return 0;
+		}
+		
+		LambdaUpdateWrapper<SysUser> updateWrapper = new LambdaUpdateWrapper<>();
+		updateWrapper.in(SysUser::getId, userIds)
+				.set(SysUser::getWarehouseId, null);
+		sysUserMapper.update(updateWrapper);
+		
+		userScopeService.refreshSessions(userIds);
+		return userIds.size();
+	}
+	
+	private SysRole findRoleByCode(String roleCode) {
+		LambdaQueryWrapper<SysRole> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(SysRole::getRoleCode, roleCode);
+		return sysRoleService.getOne(queryWrapper, false);
 	}
 }

@@ -46,11 +46,6 @@ public class Warehouse {
 	private BigDecimal latitude;
 	
 	/**
-	 * 负责人(仓管员)
-	 */
-	private Long managerId;
-	
-	/**
 	 * 1启用 0停用
 	 */
 	private Byte status;

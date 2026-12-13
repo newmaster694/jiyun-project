@@ -21,6 +21,5 @@ public record WarehouseDTO(Long id,
                            @DecimalMax(value = "180", message = "经度取值范围为[-180,180]", groups = {RequestGroup.Insert.class, RequestGroup.Update.class}) BigDecimal longitude,
                            @DecimalMin(value = "-90", message = "纬度取值范围为[-90,90]", groups = {RequestGroup.Insert.class, RequestGroup.Update.class})
                            @DecimalMax(value = "90", message = "纬度取值范围为[-90,90]", groups = {RequestGroup.Insert.class, RequestGroup.Update.class}) BigDecimal latitude,
-                           Long managerId,
                            Byte status) {
 }

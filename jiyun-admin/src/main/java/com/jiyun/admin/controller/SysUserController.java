@@ -1,14 +1,18 @@
 package com.jiyun.admin.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.domain.dto.AuthDTO;
 import com.jiyun.admin.domain.dto.QuerySysUserDTO;
 import com.jiyun.admin.domain.dto.SysUserDTO;
+import com.jiyun.admin.domain.dto.UnbindWarehouseDTO;
+import com.jiyun.admin.domain.dto.WarehouseBindingDTO;
 import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
+import com.jiyun.admin.domain.vo.UserOptionVO;
 import com.jiyun.admin.service.ISysUserService;
 import com.jiyun.admin.service.impl.AuthService;
 import com.jiyun.common.model.PageResult;
@@ -17,6 +21,7 @@ import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -129,5 +134,50 @@ public class SysUserController {
 	public Result<SysUserDetailsVO> getUserDetails(@PathVariable Long id) {
 		SysUserDetailsVO userDetails = sysUserService.getUserDetails(id);
 		return Result.success("查询成功", userDetails);
+	}
+	
+	/**
+	 * 按角色取选择器用的用户列表（登录级）
+	 * <p>
+	 * 刻意不要求 ADMIN：仓库列表页对仓管员、设备运维、客服都是开放的，
+	 * 他们也要能把「负责人」看成姓名而不是主键。纯客户账号拿不到这个接口，
+	 * 员工名册不对下单方开放。
+	 */
+	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS,
+			RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
+	@GetMapping("/options")
+	public Result<List<UserOptionVO>> getUserOptions(@RequestParam("roleCode")
+	@NotBlank(message = "角色码不能为空") String roleCode) {
+		return Result.success("查询成功", sysUserService.listUsersByRoleCode(roleCode));
+	}
+	
+	/**
+	 * 全量替换某仓库下指定岗位的人员
+	 * <p>
+	 * 归属只写 sys_user.warehouse_id 这一列，也就是数据权限插件读的那一列，
+	 * 所以换绑完当场生效，不需要被绑的人重新登录。
+	 */
+	@OperLog(module = "系统用户", type = OperationType.UPDATE, content = "换绑仓库人员")
+	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
+	@PutMapping("/warehouse-binding")
+	public Result<Void> bindWarehouseUsers(@RequestBody @Validated WarehouseBindingDTO warehouseBindingDTO) {
+		sysUserService.bindWarehouseUsers(warehouseBindingDTO);
+		return Result.success("操作成功");
+	}
+	
+	/**
+	 * 仓库删除后解除人员归属（服务间内部接口，仅 Same-Token 凭证，见 SaTokenConfig）
+	 * <p>
+	 * 由 jiyun-warehouse 在删本地行之前调用：sys_user 和 wms_warehouse 分属两个库，
+	 * 没有外键也就没有级联，不显式清就会留下一批指向已删仓库的归属，
+	 * 而那批人在仓库页上已经没有入口修了。
+	 *
+	 * @return 被解除归属的用户数
+	 */
+	@OperLog(module = "系统用户", type = OperationType.UPDATE, content = "仓库删除后解除归属")
+	@PostMapping("/internal/unbind-warehouse")
+	public Result<Integer> unbindWarehouse(@RequestBody @Validated UnbindWarehouseDTO unbindWarehouseDTO) {
+		int unbound = sysUserService.unbindWarehouses(unbindWarehouseDTO.warehouseIds());
+		return Result.success("解绑成功", unbound);
 	}
 }

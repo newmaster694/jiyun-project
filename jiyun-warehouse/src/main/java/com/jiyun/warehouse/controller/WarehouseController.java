@@ -69,12 +69,14 @@ public class WarehouseController {
 	
 	/**
 	 * 删除仓库
+	 *
+	 * @return 被解除所属仓库的员工数
 	 */
 	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
-	public Result<Void> deleteWarehouse(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
-		wmsWarehouseService.removeByIds(ids);
-		return Result.success("删除成功");
+	public Result<Integer> deleteWarehouse(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
+		int unbound = wmsWarehouseService.removeWarehouses(ids);
+		return Result.success(unbound > 0 ? "删除成功，已解除 " + unbound + " 人的所属仓库" : "删除成功", unbound);
 	}
 	
 	/**

@@ -23,4 +23,14 @@ public interface IWarehouseService extends IService<Warehouse> {
 	 * 查询所有启用中的仓库（下拉框数据源）
 	 */
 	List<Warehouse> getEnabledList();
+	
+	/**
+	 * 删除仓库，并先解除这些仓库下所有员工的所属仓库。
+	 * <p>
+	 * 归属在 jiyun-system 库，跨库没有级联，所以这一步必须显式做掉。
+	 *
+	 * @param ids 仓库 id 列表
+	 * @return 被解除归属的员工数
+	 */
+	int removeWarehouses(List<Long> ids);
 }

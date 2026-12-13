@@ -172,7 +172,6 @@ CREATE TABLE `wms_warehouse` (
   `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '仓库地址',
   `longitude` decimal(10,6) DEFAULT NULL COMMENT '经度(路径规划用)',
   `latitude` decimal(10,6) DEFAULT NULL COMMENT '纬度',
-  `manager_id` bigint unsigned DEFAULT NULL COMMENT '负责人(仓管员)',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1启用 0停用',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
