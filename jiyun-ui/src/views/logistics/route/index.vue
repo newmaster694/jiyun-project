@@ -39,7 +39,7 @@ import {
 } from '@/api/logistics'
 import { getDevicePage, type IotDevice } from '@/api/iot'
 import { getOrderPage, type OrderBrief } from '@/api/order'
-import { getWarehouseEnabledList, type Warehouse } from '@/api/wms'
+import { getWarehouse, getWarehouseEnabledList, type Warehouse } from '@/api/wms'
 import { ROLE_CODES as R } from '@/utils/roles'
 const CHINA_GEO_URL = 'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json'
 
@@ -66,12 +66,34 @@ const vehicleOptions = ref<VehicleVO[]>([])
 
 /** 仓库列表不分页，取一次本地翻名，避免逐行请求 */
 const warehouseList = ref<Warehouse[]>([])
+/** 停用仓库不在启用列表里，按 id 单查后缓存，翻名与坐标预填共用这一份 */
+const extraWarehouses = reactive<Record<string, Warehouse>>({})
+
+function findWarehouse(id?: string) {
+  if (!id) {
+    return undefined
+  }
+  return warehouseList.value.find((item) => item.id === id) ?? extraWarehouses[id]
+}
+
+/** 历史方案的出发仓库很可能后来被停用了，启用列表查不到就按 id 补查一次 */
+async function resolveWarehouse(id?: string) {
+  const hit = findWarehouse(id)
+  if (hit || !id) {
+    return hit
+  }
+  const data = await getWarehouse(id).catch(() => undefined)
+  if (data) {
+    extraWarehouses[id] = data
+  }
+  return data
+}
 
 function warehouseName(id?: string) {
   if (!id) {
     return '-'
   }
-  return warehouseList.value.find((item) => item.id === id)?.warehouseName ?? id
+  return findWarehouse(id)?.warehouseName ?? id
 }
 
 /** 告警触发设备数量可控，取一次本地供选择器下拉，避免逐行请求 */
@@ -85,6 +107,16 @@ const deviceList = ref<IotDevice[]>([])
 const orderCache = reactive<Record<string, OrderBrief>>({})
 const orderOptions = ref<OrderBrief[]>([])
 const orderLoading = ref(false)
+
+/**
+ * wms_warehouse 本身就存经纬度，选完仓库直接带出来，不再让人照抄一遍。
+ * 仓库没配坐标时清空两个输入框，交给必填校验提示，而不是留着上一个仓库的值。
+ */
+function applyWarehouseCoords(id?: string) {
+  const warehouse = findWarehouse(id)
+  createForm.warehouseLng = warehouse?.longitude ?? undefined
+  createForm.warehouseLat = warehouse?.latitude ?? undefined
+}
 
 function searchOrders(keyword: string) {
   orderLoading.value = true
@@ -344,6 +376,11 @@ async function openDetail(row: RoutePlanVO) {
     const data = await getRoutePlanDetails(row.id)
     detail.value = data
     stopList.value = [...(data.stops ?? [])]
+    // 重排要用出发仓库的坐标，而仓库表里本来就有，先带上；确实取不到时清空，
+    // 避免沿用上一个方案残留的坐标
+    const origin = await resolveWarehouse(data.warehouseId)
+    originLng.value = origin?.longitude ?? undefined
+    originLat.value = origin?.latitude ?? undefined
     if (data.riderId) {
       riderInfo.value = await getRiderDetails(data.riderId).catch(() => undefined)
     }
@@ -650,7 +687,13 @@ async function saveOrder() {
         <el-row :gutter="12">
           <el-col :span="8">
             <el-form-item label="出发仓库" prop="warehouseId">
-              <el-select v-model="createForm.warehouseId" placeholder="请选择出发仓库" filterable style="width: 100%">
+              <el-select
+                v-model="createForm.warehouseId"
+                placeholder="请选择出发仓库"
+                filterable
+                style="width: 100%"
+                @change="applyWarehouseCoords"
+              >
                 <el-option
                   v-for="item in warehouseList"
                   :key="item.id"
