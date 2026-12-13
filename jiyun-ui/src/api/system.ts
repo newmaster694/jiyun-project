@@ -18,7 +18,7 @@ export const DATA_SCOPE_LABELS: Record<DataScope, string> = {
 
 export const DATA_SCOPE_HINTS: Record<DataScope, string> = {
   ALL: '可以看到所有仓库的数据',
-  WAREHOUSE: '只能看到该员工「所属仓库」的数据；未绑定仓库时查不到任何数据',
+  WAREHOUSE: '只能看到该用户「所属仓库」的数据；未绑定仓库时查不到任何数据',
   SELF: '只能看到与自己直接相关的记录（如指派给我的工单）',
 }
 
@@ -85,39 +85,6 @@ export type QuerySysUserParams = {
   roleId?: string
 }
 
-export interface CustomerItem {
-  id: string
-  username: string
-  phone?: string
-  email?: string
-  wechatUnionid?: string
-  role?: string
-  avatar?: string
-  birthday?: string
-  remark?: string
-  createAt?: string
-  updateAt?: string
-}
-
-export interface CustomerForm {
-  id?: string
-  username: string
-  password?: string
-  phone?: string
-  email?: string
-  wechatUnionid?: string
-  role?: string
-  avatar?: string
-  birthday?: string
-  remark?: string
-}
-
-export type QueryCustomerParams = {
-  username?: string
-  phone?: string
-  role?: string
-}
-
 export interface SysOperLog {
   id: string
   userId?: string
@@ -182,26 +149,6 @@ export function updateRole(data: SysRoleForm) {
 
 export function removeRoles(ids: string[]) {
   return del<void>('/sys/role', { ids })
-}
-
-export function getCustomerPage(params: { number: number; limit: number } & QueryCustomerParams) {
-  return get<PageResult<CustomerItem>>('/sys/customer/page', params)
-}
-
-export function getCustomerDetails(id: string) {
-  return get<CustomerItem>(`/sys/customer/${id}`)
-}
-
-export function createCustomer(data: CustomerForm) {
-  return post<void>('/sys/customer', data)
-}
-
-export function updateCustomer(data: CustomerForm) {
-  return put<void>('/sys/customer', data)
-}
-
-export function removeCustomers(ids: string[]) {
-  return del<void>('/sys/customer', { ids })
 }
 
 export function getOperLogPage(params: { number: number; limit: number } & QueryOperLogParams) {

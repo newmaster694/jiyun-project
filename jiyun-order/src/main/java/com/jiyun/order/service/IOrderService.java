@@ -61,19 +61,19 @@ public interface IOrderService {
 	ImportResultVO importExcel(MultipartFile file);
 	
 	/**
-	 * 客户下单（客户会话，客户id取自登录态）
+	 * 客户下单（客户身份，客户id取自 sys_user 登录态）
 	 *
 	 * @return 新订单id
 	 */
 	Long createByCustomer(CustomerOrderDTO customerOrderDTO);
 	
 	/**
-	 * 我的订单分页（客户会话）
+	 * 我的订单分页（客户身份）
 	 */
 	PageResult<OrderVO> getMyOrderPage(Integer number, Integer limit, Byte status);
 	
 	/**
-	 * 我的订单详情（客户会话，校验归属）
+	 * 我的订单详情（客户身份，校验归属）
 	 */
 	OrderDetailsVO getMyOrderDetails(Long id);
 	

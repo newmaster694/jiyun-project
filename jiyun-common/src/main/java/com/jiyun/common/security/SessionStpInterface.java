@@ -23,12 +23,12 @@ public class SessionStpInterface implements StpInterface {
 	
 	@Override
 	public List<String> getRoleList(Object loginId, String loginType) {
-		// 客户端体系不参与角色鉴权
+		// 只认 sys_user 体系，原生 StpUtil（loginType=login）一律不给角色
 		if (!StpKit.SYS_USER_TYPE.equals(loginType)) {
 			return List.of();
 		}
 		SaSession session = StpKit.SYS_USER.getSessionByLoginId(loginId, false);
-		EmployeeScope scope = session == null ? null : EmployeeScope.read(session);
+		UserScope scope = session == null ? null : UserScope.read(session);
 		return scope == null || scope.roleCodes() == null ? List.of() : scope.roleCodes();
 	}
 }

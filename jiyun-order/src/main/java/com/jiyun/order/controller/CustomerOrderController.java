@@ -1,7 +1,10 @@
 package com.jiyun.order.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
+import com.jiyun.common.security.StpKit;
 import com.jiyun.order.domain.dto.ComplaintDTO;
 import com.jiyun.order.domain.dto.CustomerOrderDTO;
 import com.jiyun.order.domain.vo.OrderDetailsVO;
@@ -22,13 +25,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 客户寄件接口（客户会话，任务书四类角色中的"客户"）
+ * 客户寄件接口（任务书四类角色中的"客户"）
+ * <p>
+ * 客户不再是独立账号体系：它是 sys_user 里挂了 customer 角色的账号，用同一个 token 登录，
+ * 所以这里必须显式按角色收口——否则任何员工 token 都能调本接口，把自己的 id 写进
+ * order.customer_id 冒充客户下单。
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
 @RequiredArgsConstructor
+@SaCheckRole(value = RoleCodes.CUSTOMER, type = StpKit.SYS_USER_TYPE)
 @RestController
 @RequestMapping("/order/customer")
 public class CustomerOrderController {

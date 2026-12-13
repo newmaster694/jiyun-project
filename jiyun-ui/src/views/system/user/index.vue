@@ -85,7 +85,6 @@ const rules = reactive<FormRules<SysUserForm>>({
       trigger: 'blur',
     },
   ],
-  idCard: [{ required: true, message: '请输入身份证号', trigger: 'blur' }],
   email: [{ type: 'email', message: '不受支持的邮箱格式', trigger: 'blur' }],
 })
 
@@ -244,7 +243,7 @@ function handleDialogOpen() {
           <el-input v-model="form.realName" placeholder="请输入姓名" />
         </el-form-item>
         <el-form-item label="身份证号" prop="idCard">
-          <el-input v-model="form.idCard" placeholder="请输入身份证号" />
+          <el-input v-model="form.idCard" placeholder="员工岗位填写，客户账号留空" />
         </el-form-item>
         <el-form-item label="手机号" prop="phone">
           <el-input v-model="form.phone" placeholder="请输入手机号" />
@@ -262,7 +261,7 @@ function handleDialogOpen() {
             />
           </el-select>
           <div class="form-hint">
-            该员工挂「所属仓库」范围角色时，只能看到这个仓库的数据；不绑定仓库则这些列表全为空。
+            该用户挂「所属仓库」范围角色时，只能看到这个仓库的数据；不绑定仓库则这些列表全为空。
           </div>
         </el-form-item>
         <el-form-item label="备注" prop="remark">
@@ -272,6 +271,9 @@ function handleDialogOpen() {
           <el-select v-model="selectedRoleIds" multiple placeholder="请选择角色" style="width: 100%">
             <el-option v-for="role in roleList" :key="role.id" :label="role.roleName" :value="role.id" />
           </el-select>
+          <div class="form-hint">
+            开通客户账号只需勾选「客户」，身份证号和所属仓库留空；客户不是独立表，与员工共用同一套登录入口。
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>

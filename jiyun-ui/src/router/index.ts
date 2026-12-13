@@ -9,7 +9,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     title?: string
     icon?: string
-    /** 可见/可访问所需角色，省略即对所有登录员工开放；命中任一角色即可（OR） */
+    /** 可见/可访问所需角色，省略即对所有登录员工开放（纯客户账号在网关就被挡在管理端路由外）；命中任一角色即可（OR） */
     roles?: string[]
   }
 }
@@ -31,7 +31,6 @@ export const layoutRoute: RouteRecordRaw = {
       children: [
         { path: 'user', component: () => import('@/views/system/user/index.vue'), meta: { title: '用户管理', roles: [R.ADMIN] } },
         { path: 'role', component: () => import('@/views/system/role/index.vue'), meta: { title: '角色管理', roles: [R.ADMIN] } },
-        { path: 'customer', component: () => import('@/views/system/customer/index.vue'), meta: { title: '客户管理', roles: [R.ADMIN, R.CUSTOMER_SERVICE] } },
         { path: 'operlog', component: () => import('@/views/system/operlog/index.vue'), meta: { title: '操作日志', roles: [R.ADMIN] } },
       ],
     },

@@ -1,6 +1,6 @@
 # 极运智能物流平台 — 功能模块流程图
 
-> 依据当前代码整理（2026-12-11）。所有节点、阈值、枚举值均来自源码，图中标注的相对路径可在仓库内直接定位。
+> 依据当前代码整理（2026-12-13）。所有节点、阈值、枚举值均来自源码，图中标注的相对路径可在仓库内直接定位。
 > 渲染方式：GitHub / VS Code Markdown Preview Mermaid / Typora 均支持下列 Mermaid 图。
 
 ## 目录
@@ -9,12 +9,12 @@
 | --- | --- | --- |
 | [0](#0-系统总览与服务拓扑) | 全局 | 服务拓扑与请求入口 |
 | [1](#1-网关-jiyun-gateway) | jiyun-gateway | 统一鉴权过滤链、网关级异常处理 |
-| [2](#2-管理后台-jiyun-admin) | jiyun-admin | 登录认证、工单状态机、操作日志、客户管理、权限快照 |
+| [2](#2-管理后台-jiyun-admin) | jiyun-admin | 登录认证、工单状态机、操作日志、用户与角色、权限快照 |
 | [3](#3-订单-jiyun-order) | jiyun-order | 订单/包裹双状态机、创建、Excel 导入、称重、状态回填 |
 | [4](#4-仓储-jiyun-warehouse) | jiyun-warehouse | 库存原子增减、入库质检、分拣任务、绩效评分 |
 | [5](#5-物联网-jiyun-iot) | jiyun-iot | 设备生命周期、环境上报、告警引擎、告警处理、OTA、MQTT 桥接 |
 | [6](#6-物流配送-jiyun-logistics) | jiyun-logistics | 车辆/骑手、路径规划三算法、派单、配送生命周期、轨迹、电子面单 |
-| [7](#7-跨切面流程-jiyun-common) | jiyun-common | 双会话、数据权限判定、服务间鉴权、统一返回码 |
+| [7](#7-跨切面流程-jiyun-common) | jiyun-common | 单一会话体系、数据权限判定、服务间鉴权、统一返回码 |
 | [8](#8-端到端全链路) | 全平台 | 客户下单 → 签收 全链路时序 |
 
 ---
@@ -23,9 +23,9 @@
 
 ```mermaid
 flowchart LR
-    subgraph CLIENT["客户端"]
+    subgraph CLIENT["使用方"]
         UI["jiyun-ui 管理后台<br/>Vue3 + Element Plus"]
-        CUI["客户端下单页"]
+        CUI["客户端下单页<br/>用 customer 角色账号登录"]
         DEV["IoT 设备<br/>STM32 / 称重RFID / 分拣机 / OLED"]
     end
 
@@ -46,7 +46,7 @@ flowchart LR
 
     UI -->|"/api 代理"| GW
     CUI --> GW
-    GW -->|"/sys /customer /work"| ADMIN
+    GW -->|"/sys /work"| ADMIN
     GW -->|"/wms"| WH
     GW -->|"/iot"| IOT
     GW -->|"/order"| ORD
@@ -88,9 +88,12 @@ flowchart TD
     B --> C["SaReactorFilter<br/>include /**  exclude /favicon.ico"]
     C --> D{"命中白名单?"}
     D -->|是| PASS["放行到目标服务路由"]
-    D -->|否| E{"路径属于<br/>/customer/** 或<br/>/order/customer/** 或<br/>/work/order/customer/**"}
-    E -->|是| F["StpKit.CUSTOMER.checkLogin<br/>loginType=customer"]
-    E -->|否| G["StpKit.SYS_USER.checkLogin<br/>loginType=sys_user 员工会话"]
+    D -->|否| CM{"自助路由<br/>/sys/user/me 或 /sys/user/logout"}
+    CM -->|是| CM2["仅 StpKit.SYS_USER.checkLogin<br/>两端共用，不按角色裁"]
+    CM -->|否| E{"路径属于客户端路由<br/>/order/customer/** 或<br/>/work/order/my/**"}
+    CM2 --> H
+    E -->|是| F["读会话快照 UserScope<br/>要求 hasRole(customer)"]
+    E -->|否| G["StpKit.SYS_USER.checkLogin<br/>loginType=sys_user 单一会话<br/>再要求不是纯客户账号"]
     F --> H{"校验结果"}
     G --> H
     H -->|通过| PASS
@@ -102,11 +105,15 @@ flowchart TD
     R3 --> Z
 ```
 
+员工和客户都是 `sys_user` 的账号、共用同一套会话，所以网关不再按 token 类型分流，而是按会话快照里的
+角色裁路由：客户端路由要求持有 `customer` 角色，其余路由拒绝「只挂了 customer 角色」的纯客户账号。
+角色判定用 `JiyunSessions.currentUserScope()` 读共享 Redis 里的快照，网关自身不连 `jiyun-system` 库。
+
 白名单清单（`GatewayAuthConfig.WHITE_LIST`）：
 
 | 类别 | 路径 |
 | --- | --- |
-| 登录注册 | `/sys/user/login/**`、`/customer/login`、`/customer/register` |
+| 登录 | `/sys/user/login/**`（员工与客户同一入口） |
 | 设备回调 | `/wms/inbound/report`、`/wms/sort/task/start`、`/wms/sort/task/finish`、`/wms/sort/task/jam` |
 | 设备回调 | `/iot/env/report`、`/iot/device/heartbeat`、`/iot/ota/report` |
 | 公开验证 | `/logistics/waybill/verify` |
@@ -142,32 +149,30 @@ flowchart TD
 
 关键文件：`jiyun-admin/src/main/java/com/jiyun/admin/controller/SysUserController.java`、`service/impl/AuthService.java`、`service/impl/WorkOrderServiceImpl.java`、`domain/enums/WorkOrderAction.java`、`aop/OperLogAspect.java`
 
-### 2.1 登录认证流程（员工 / 客户双通道）
+### 2.1 登录认证流程（员工与客户同一入口）
 
 ```mermaid
 flowchart TD
-    A["POST /sys/user/login/{type}<br/>或 POST /customer/login"] --> B["AuthService.createAuthHandler<br/>context.getBean(type, IAuthTemplate)"]
+    A["POST /sys/user/login/{type}"] --> B["AuthService.createAuthHandler<br/>context.getBean(type, IAuthTemplate)"]
     B --> C{"Bean 存在?"}
     C -->|否| D["ServiceException<br/>不支持的登录类型"]
-    C -->|是| E{"type"}
-    E -->|username| F["UsernamePasswordImpl<br/>查 sys_user by username"]
-    E -->|customer| G["CustomerPasswordImpl<br/>查 customer by username"]
+    C -->|是| F["UsernamePasswordImpl<br/>查 sys_user by username"]
     F --> H{"用户存在?"}
-    G --> H
     H -->|否| I["用户名或密码错误<br/>不区分账号不存在与密码错"]
     H -->|是| J{"BCrypt.checkpw 通过?"}
     J -->|否| I
-    J -->|是| K["stpLogic.login(userId)<br/>token-name=Authorization<br/>会话写入共享 Redis"]
-    K --> L{"loginType == customer?"}
-    L -->|是| M["不写权限快照"]
-    L -->|否| N["EmployeeScopeServiceImpl.resolve(userId)<br/>写快照 jiyunRoleCodes<br/>jiyunDataScope / jiyunWarehouseId"]
-    M --> O["返回 token"]
-    N --> O
-    O --> P["登出 /sys/user/logout 或 /customer/logout<br/>对应 StpKit.SYS_USER / StpKit.CUSTOMER"]
+    J -->|是| K["StpKit.SYS_USER.login(userId)<br/>token-name=Authorization<br/>会话写入共享 Redis"]
+    K --> N["UserScopeServiceImpl.resolve(userId)<br/>写快照 jiyunRoleCodes<br/>jiyunDataScope / jiyunWarehouseId"]
+    N --> O["返回 token"]
+    O --> P["登出 /sys/user/logout<br/>StpKit.SYS_USER"]
 ```
 
-> 全仓库无验证码逻辑（grep `captcha` 为 0 命中）。两套会话统一在 `StpKit` 门面类里声明：
-> `SYS_USER = StpLogic("sys_user")`、`CUSTOMER = StpLogic("customer")`，均不复用原生 `StpUtil`（loginType=login）。
+> 全仓库无验证码逻辑（grep `captcha` 为 0 命中）。会话统一在 `StpKit` 门面类里声明：
+> `SYS_USER = StpLogic("sys_user")`，不复用原生 `StpUtil`（loginType=login）。
+> 客户与员工都是 `sys_user` 的账号，登录走同一条链路、拿到同一套 token，
+> 差别只在登录快照里写进去的角色码：客户是 `customer`，员工是 `admin` / `warehouse_manager` 等岗位码。
+> `{type}` 仍然是 Spring bean 名，将来加「手机验证码」「微信授权」只需多一个 `IAuthTemplate` 实现，
+> 不需要再拆第二套会话体系。
 
 ### 2.2 工单状态机
 
@@ -243,7 +248,8 @@ flowchart TD
     E -->|否| G["保持待分配(0)"]
 ```
 
-客户侧只读：`GET /work/order/customer/page|/{id}`，按会话 `customerId` 过滤，越权查他人 → 「无权查看他人的工单」。
+客户侧只读：`GET /work/order/my`、`GET /work/order/my/{id}`，`@SaCheckRole(customer)` 准入，
+按当前 `sys_user.id` 过滤 `work_order.customer_id`，越权查他人 → 「无权查看他人的工单」。
 
 ### 2.4 操作日志（注解 + AOP + 异步）
 
@@ -258,32 +264,34 @@ flowchart TD
     F -->|异常| H["status = false<br/>errorMsg 截断 490 后 rethrow"]
     G --> I["finally: fillOperator"]
     H --> I
-    I --> J{"会话类型"}
-    J -->|员工| K["取 sys_user 操作人"]
-    J -->|客户| L["取 customer 操作人"]
-    J -->|无| M["留空"]
+    I --> J{"已登录 sys_user?"}
+    J -->|是| K["取 sys_user 操作人<br/>员工与客户同表"]
+    J -->|否| M["留空（如登录失败）"]
     K --> N["SysOperLogServiceImpl.saveLog<br/>@Async operLogExecutor"]
-    L --> N
     M --> N
     N --> O["INSERT sys_oper_log<br/>不阻塞主业务"]
 ```
 
-### 2.5 客户管理与注册
+### 2.5 客户账号的开通方式
+
+客户不再有独立表和独立注册入口：管理员在「系统管理-用户」里建账号并勾选「客户」角色即可。
 
 ```mermaid
 flowchart TD
-    A["POST /customer/register 白名单"] --> B["CustomerServiceImpl.addCustomer"]
-    B --> C{"role 传空?"}
-    C -->|是| D["默认 PERSONAL"]
-    C -->|否| E{"角色合法?"}
-    E -->|否| F["抛异常"]
-    E -->|是| G["BCrypt hash cost 10"]
-    D --> G
-    G --> H["INSERT customer"]
-    H --> I["客户能力：登录 / customer/me 自助查询<br/>经 order 提交投诉 / 只读自己的工单"]
+    A["管理端 POST /sys/user<br/>@SaCheckRole ADMIN"] --> B["SysUserServiceImpl.addSysUser"]
+    B --> C["BCrypt hash cost 10"]
+    C --> D["INSERT sys_user<br/>id_card / warehouse_id 留空"]
+    D --> E["按 roles 批量 INSERT sys_user_role<br/>挂 customer 角色"]
+    E --> F["客户用 /sys/user/login/username 登录<br/>拿到与其它账号同一套 token"]
+    F --> G["客户能力：下单 / 查自己的订单<br/>提交投诉 / 只读自己的工单"]
 
-    J["管理端 /sys/customer/**<br/>@SaCheckRole ADMIN 或 CUSTOMER_SERVICE"] --> K["新增 / 修改（密码留空=不改）<br/>删除=软删并释放唯一 username、phone、email<br/>分页 / 详情"]
+    H["改角色 / 换绑仓库<br/>PUT /sys/user"] --> I["userScopeService.refreshSession<br/>重算会话快照，免重新登录"]
 ```
+
+> 迁移脚本见 `database/upgrade/2026-12-13-customer-into-sys-user.sql`：
+> 存量 `customer` 行按原 id 平移到 `sys_user`，因此 `order.customer_id`、`work_order.customer_id`
+> 的历史值不用重算；`customer` 独有的 `role`（个人/学生/商家）、`avatar`、`birthday`、
+> `wechat_unionid`、`remark` 字段随表一起废弃。
 
 ---
 
@@ -323,7 +331,7 @@ stateDiagram-v2
 flowchart TD
     A["POST /order 员工<br/>或 POST /order/customer 客户"] --> B{"来源"}
     B -->|"员工"| C["customerId 来自 DTO<br/>角色 ADMIN 或 CS 或 WM（mode=OR）<br/>@Validated Insert"]
-    B -->|"客户"| D["customerId = StpKit.CUSTOMER.getLoginIdAsLong<br/>强制本人归属"]
+    B -->|"客户"| D["customerId = StpKit.SYS_USER.getLoginIdAsLong<br/>强制本人归属<br/>接口另标 @SaCheckRole(customer)"]
     C --> E["insertNewOrder 私有方法"]
     D --> E
     E --> F["orderNo = RedisSeqNoGenerator.next OD<br/>前缀 + yyyyMMdd + Redis INCR 4 位"]
@@ -963,26 +971,24 @@ flowchart TD
 
 ## 7. 跨切面流程 jiyun-common
 
-关键文件：`jiyun-common/src/main/java/com/jiyun/common/security/{StpKit,JiyunSessions,SessionStpInterface,RoleCodes,EmployeeScope}.java`、`datapermission/JiyunDataPermissionHandler.java`、`exception/GlobalExceptionHandler.java`、`config/{JiyunMybatisPlusAutoConfiguration,JiyunJacksonAutoConfiguration}.java`
+关键文件：`jiyun-common/src/main/java/com/jiyun/common/security/{StpKit,JiyunSessions,SessionStpInterface,RoleCodes,UserScope}.java`、`datapermission/JiyunDataPermissionHandler.java`、`exception/GlobalExceptionHandler.java`、`config/{JiyunMybatisPlusAutoConfiguration,JiyunJacksonAutoConfiguration}.java`
 
-### 7.1 双会话与角色解析
+### 7.1 单一会话与角色解析
 
 ```mermaid
 flowchart TD
-    A["请求携带 Authorization token"] --> B{"loginType"}
-    B -->|sys_user| C["StpKit.SYS_USER 员工会话<br/>共享 Redis"]
-    B -->|customer| D["StpKit.CUSTOMER = StpLogic(customer)"]
+    A["请求携带 Authorization token"] --> C["StpKit.SYS_USER = StpLogic(sys_user)<br/>员工与客户共用，共享 Redis"]
     C --> E["@SaCheckRole(type = sys_user)<br/>触发 StpInterface"]
     E --> F{"有自定义 StpInterface?"}
-    F -->|jiyun-admin 查库版| G["AuthService 实时查角色"]
+    F -->|jiyun-admin 查库版| G["AuthService 实时查 sys_role<br/>客户拿到的角色码就是 customer"]
     F -->|其他服务 SessionStpInterface| H["读会话快照 jiyunRoleCodes<br/>getPermissionList 恒空，无 permission 粒度"]
-    D --> I["getRoleList 返回空列表"]
     H --> J{"快照缺失?"}
     J -->|是| K["角色判定失败 → 4031"]
-    J -->|否| L["角色码需与 RoleCodes 完全一致<br/>admin / warehouse_manager / device_ops / customer_service"]
+    J -->|否| L["角色码需与 RoleCodes 完全一致<br/>admin / warehouse_manager / device_ops<br/>customer_service / customer"]
 ```
 
 > `@SaCheckRole` 默认 `mode = AND`，多角色必须显式写 `mode = SaMode.OR`。
+> 注意 `customer`（下单方本人）与 `customer_service`（客服岗位）是两个互不相干的角色码。
 
 ### 7.2 数据权限判定顺序（MultiDataPermissionHandler 逐表回调）
 
@@ -992,15 +998,13 @@ flowchart TD
     B -->|是| N0["返回 null，不过滤<br/>（logistics 未声明规则 → 全服务不过滤）"]
     B -->|否| C{"表名 normalize 后<br/>去反引号 / 去库名前缀 / 小写<br/>已在规则中注册?"}
     C -->|否| N1["不过滤（未注册表：如 wms_performance_rule、系统主数据）"]
-    C -->|是| D{"当前是客户会话<br/>customerId != null?"}
-    D -->|是| E{"规则配了 customer 列?"}
-    E -->|否| N2["不过滤"]
-    E -->|是| F["追加 别名.customer_id = ?"]
-    D -->|否| G{"有请求上下文?<br/>JiyunSessions.contextAvailable"}
-    G -->|否 定时任务/MQTT/设备回调/Same-Token| N3["视为系统身份，不过滤"]
-    G -->|是| H{"会话含 EmployeeScope 快照?"}
+    C -->|是| G{"取不到当前用户 id?<br/>JiyunSessions.currentUserId"}
+    G -->|是 定时任务/MQTT/设备回调/Same-Token| N3["视为系统身份，不过滤"]
+    G -->|否| H{"会话含 UserScope 快照?"}
     H -->|否| X["抛 ReLoginException<br/>登录凭证缺少数据范围信息，请重新登录"]
-    H -->|是| I{"dataScope"}
+    H -->|是| D{"纯客户账号 isCustomerOnly<br/>且规则配了 customer 列?"}
+    D -->|是| F["追加 别名.customer_id = 当前 sys_user.id"]
+    D -->|否| I{"dataScope"}
     I -->|ALL 3| N4["不过滤"]
     I -->|SELF 1| J{"配了 self 列?"}
     J -->|否| DENY["追加 1 = 0 直接拒绝"]
@@ -1012,7 +1016,8 @@ flowchart TD
     M -->|是| O["追加 别名.warehouse_id = ?"]
 ```
 
-多角色取最大范围（ALL > WAREHOUSE > SELF），脏值解析为 SELF。已注册规则的表（warehouse 侧）：`wms_warehouse`→按 id；`wms_location`/`wms_inventory`/`wms_stock_record`/`wms_inbound_record`/`wms_sort_channel`→按 warehouse_id；`wms_sort_task`→warehouse_id + intervene_user_id；`wms_performance`→warehouse_id + user_id。admin 侧 `order`→warehouse_id/customer_id/audit_user_id、`oms_parcel`→warehouse_id。同时作用于 SELECT / UPDATE / DELETE。
+多角色取最大范围（ALL > WAREHOUSE > SELF），脏值解析为 SELF。`isCustomerOnly` 指「只挂了 customer 一个角色」，
+客服若同时是自己名下订单的客户，不会被这一条降级。已注册规则的表（warehouse 侧）：`wms_warehouse`→按 id；`wms_location`/`wms_inventory`/`wms_stock_record`/`wms_inbound_record`/`wms_sort_channel`→按 warehouse_id；`wms_sort_task`→warehouse_id + intervene_user_id；`wms_performance`→warehouse_id + user_id。admin 侧 `work_order`→warehouse_id/customer_id/self(assignee_id,creator_id)、`sys_oper_log`→self(user_id)。order 侧 `order`→warehouse_id/customer_id/audit_user_id、`oms_parcel`→warehouse_id。iot 侧 `iot_device`/`iot_env_data`→warehouse_id、`alarm_record`→warehouse_id + handled_user_id、`alarm_notify`→self(receiver_id)。同时作用于 SELECT / UPDATE / DELETE。
 
 ### 7.3 服务间调用鉴权与降级
 
@@ -1072,7 +1077,7 @@ sequenceDiagram
     participant AD as jiyun-admin
 
     CU->>GW: POST /order/customer 下单
-    GW->>GW: 匹配 /order/customer/** 走客户会话校验
+    GW->>GW: 匹配 /order/customer/** 校验快照含 customer 角色
     GW->>OD: 转发
     OD->>OD: order PENDING_AUDIT + oms_parcel PENDING_INBOUND
     OD-->>CU: 订单号 ODyyyyMMddNNNN
@@ -1125,4 +1130,4 @@ sequenceDiagram
 链路保障：
 - 每一步状态变更都是 CAS 条件更新，并发下 0 行即失败重试，无脏推进。
 - 所有跨服务调用异常仅 `log.warn` 降级（客户投诉除外），对端不可用不阻断本地事务。
-- 前端统一入口 33330；设备回调与公开验证接口走白名单，其余按员工/客户双会话校验。
+- 前端统一入口 33330；设备回调与公开验证接口走白名单，其余统一校验 sys_user 会话（员工与客户同一套 token），再按会话快照里的角色裁客户端路由与管理端路由。

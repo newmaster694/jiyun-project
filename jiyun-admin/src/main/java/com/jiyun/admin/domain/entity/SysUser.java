@@ -12,7 +12,10 @@ import lombok.experimental.Accessors;
 import java.time.LocalDateTime;
 
 /**
- * 系统用户表（员工）
+ * 系统用户表（员工 + 客户）
+ * <p>
+ * 客户不再是独立的一张表：它只是挂了「customer」角色的系统用户，
+ * 所以身份证、所属仓库这类员工专属字段对客户留空即可。
  */
 @Data
 @AllArgsConstructor
@@ -41,7 +44,7 @@ public class SysUser {
     private String realName;
 
     /**
-     * 身份证号码
+     * 身份证号码（员工岗位必填，客户账号为空）
      */
     @Unique(msg = "身份证号已被注册")
     private String idCard;

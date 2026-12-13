@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
  * jiyun-order 的数据权限规则。
  * <p>
  * order.warehouse_id 与 oms_parcel.warehouse_id 是隔离列；
- * customer_id 列同时让客户会话下的查询自动收敛到本人订单，
+ * customer_id 列同时让纯客户账号（只挂 customer 角色）的查询自动收敛到本人订单，
  * 与 OrderServiceImpl 里手写的归属校验形成双保险。
  */
 @Configuration

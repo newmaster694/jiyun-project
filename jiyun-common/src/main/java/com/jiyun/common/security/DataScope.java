@@ -3,7 +3,7 @@ package com.jiyun.common.security;
 import java.util.Arrays;
 
 /**
- * 员工数据范围（RBAC 在数据层的边界，落在 sys_role.data_scope 上）。
+ * 用户数据范围（RBAC 在数据层的边界，落在 sys_role.data_scope 上）。
  * 接口层由 role_code 决定「能不能调这个接口」，数据范围决定「能看到哪些行」。
  */
 public enum DataScope {

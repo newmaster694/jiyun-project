@@ -59,7 +59,7 @@ public class WorkOrder {
     private Long bizId;
 
     /**
-     * 发起客户ID（客户自助提交的客诉工单专用，员工建单为空）
+     * 发起客户ID（sys_user.id，客户自助提交的客诉工单专用，员工建单为空）
      */
     private Long customerId;
 

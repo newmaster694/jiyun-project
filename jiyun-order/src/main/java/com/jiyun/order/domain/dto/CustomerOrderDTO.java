@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * 客户端下单入参：客户id取自客户会话，不由前端传入。
+ * 客户端下单入参：客户id取自 sys_user 登录态，不由前端传入。
  * <p>
  * warehouseId 是必填的：它同时是订单及其包裹的数据权限归属列，留空会让这些行对
  * WAREHOUSE 范围的仓管员完全不可见（插件按 1 = 0 拒绝），等于隔离形同虚设。

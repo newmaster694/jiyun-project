@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -142,6 +143,28 @@ public class WorkOrderController {
 	public Result<Void> close(@RequestBody @Validated HandleWorkOrderDTO handleWorkOrderDTO) {
 		workOrderService.close(handleWorkOrderDTO);
 		return Result.success("关闭成功");
+	}
+	
+	/**
+	 * 我提交的客诉工单分页（客户端只读，客户同样是 sys_user 的账号，按 customer 角色准入）
+	 */
+	@SaCheckRole(value = RoleCodes.CUSTOMER, type = StpKit.SYS_USER_TYPE)
+	@GetMapping("/my")
+	public Result<PageResult<WorkOrderVO>> getMyWorkOrderPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
+	                                                          @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
+	                                                          @RequestParam(value = "status", required = false) Byte status) {
+		PageResult<WorkOrderVO> result = workOrderService.getMyWorkOrderPage(number, limit, status, StpKit.SYS_USER.getLoginIdAsLong());
+		return Result.success("查询成功", result);
+	}
+	
+	/**
+	 * 我提交的客诉工单详情（校验归属，防止越权看他人工单）
+	 */
+	@SaCheckRole(value = RoleCodes.CUSTOMER, type = StpKit.SYS_USER_TYPE)
+	@GetMapping("/my/{id}")
+	public Result<WorkOrderDetailsVO> getMyWorkOrderDetails(@PathVariable Long id) {
+		WorkOrderDetailsVO details = workOrderService.getMyWorkOrderDetails(id, StpKit.SYS_USER.getLoginIdAsLong());
+		return Result.success("查询成功", details);
 	}
 	
 	/**

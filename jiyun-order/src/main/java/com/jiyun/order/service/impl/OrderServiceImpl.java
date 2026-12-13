@@ -75,7 +75,7 @@ public class OrderServiceImpl implements IOrderService {
 	public Long createByCustomer(CustomerOrderDTO customerOrderDTO) {
 		Order order = BeanUtil.copyProperties(customerOrderDTO, Order.class, "items");
 		order.setId(null);
-		order.setCustomerId(StpKit.CUSTOMER.getLoginIdAsLong());
+		order.setCustomerId(StpKit.SYS_USER.getLoginIdAsLong());
 		order.setDeclaredWeight(resolveDeclaredWeight(null, customerOrderDTO.items()));
 		
 		insertNewOrder(order, customerOrderDTO.items());
@@ -202,7 +202,7 @@ public class OrderServiceImpl implements IOrderService {
 	
 	@Override
 	public PageResult<OrderVO> getMyOrderPage(Integer number, Integer limit, Byte status) {
-		QueryOrderDTO condition = new QueryOrderDTO(null, StpKit.CUSTOMER.getLoginIdAsLong(),
+		QueryOrderDTO condition = new QueryOrderDTO(null, StpKit.SYS_USER.getLoginIdAsLong(),
 				status, null, null, null);
 		return getOrderPage(number, limit, condition);
 	}
@@ -381,10 +381,11 @@ public class OrderServiceImpl implements IOrderService {
 	}
 	
 	/**
-	 * 客户会话下校验订单归属，防止越权查看/操作他人订单
+	 * 校验订单归属，防止越权查看/操作他人订单。
+	 * 客户与员工共用 sys_user 会话，所以这里的 id 就是 sys_user.id，与 order.customer_id 同义。
 	 */
 	private void checkOwnership(Order order) {
-		long customerId = StpKit.CUSTOMER.getLoginIdAsLong();
+		long customerId = StpKit.SYS_USER.getLoginIdAsLong();
 		if (order.getCustomerId() != customerId) {
 			throw new ServiceException("无权操作他人订单");
 		}

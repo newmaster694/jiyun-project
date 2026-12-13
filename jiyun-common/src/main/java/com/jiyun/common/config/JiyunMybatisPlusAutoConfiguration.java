@@ -28,6 +28,8 @@ public class JiyunMybatisPlusAutoConfiguration {
 	public MybatisPlusInterceptor mybatisPlusInterceptor(ObjectProvider<DataScopeRules> dataScopeRules) {
 		MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
 		
+		// DataScopeRules 由各服务的 DataScopeConfig 提供（一个服务一个 Bean）；
+		// 用 ObjectProvider 而不是直接注入，是为了让没有数据权限的服务不必声明这个 Bean。
 		// 数据权限必须排在分页之前：分页插件会先用原始 SQL 生成 count 语句，
 		// 条件追加在它之后就会漏掉 count，导致总数能查到、列表却是空的。
 		// 未注册任何隔离规则的服务不挂载此插件，避免无谓的 SQL 解析开销。

@@ -10,7 +10,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * 服务级鉴权已收缩为"内部接口守卫"：
- * 员工/客户会话的鉴权由 jiyun-gateway 统一负责（/order/customer/** 在网关校验客户会话），
+ * 登录态校验由 jiyun-gateway 统一负责（/order/customer/** 只保证已登录，客户角色准入在接口上标 @SaCheckRole），
  * 这里仅保护服务间接口——绕过网关直连本服务端口时，必须携带 Same-Token。
  */
 @Configuration

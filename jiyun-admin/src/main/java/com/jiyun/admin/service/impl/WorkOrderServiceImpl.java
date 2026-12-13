@@ -28,7 +28,7 @@ import com.jiyun.admin.domain.vo.WorkOrderVO;
 import com.jiyun.admin.service.IWorkOrderService;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
-import com.jiyun.common.security.EmployeeScope;
+import com.jiyun.common.security.UserScope;
 import com.jiyun.common.security.JiyunSessions;
 import com.jiyun.common.security.StpKit;
 import lombok.RequiredArgsConstructor;
@@ -283,8 +283,7 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 		casUpdate(workOrder, fromStatus);
 		
 		String assigneeName = StrUtil.blankToDefault(assignee.getRealName(), assignee.getUsername());
-		recordFlow(workOrder, WorkOrderAction.ASSIGN, fromStatus,
-				StrUtil.blankToDefault(remark, "分配给 " + assigneeName));
+		recordFlow(workOrder, WorkOrderAction.ASSIGN, fromStatus, StrUtil.blankToDefault(remark, "分配给 " + assigneeName));
 	}
 	
 	/**
@@ -325,7 +324,7 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 	}
 	
 	/**
-	 * 当前登录员工id，未登录（如规则引擎自动建单）时返回 null
+	 * 当前登录用户id，未登录（如规则引擎自动建单）时返回 null
 	 */
 	private Long currentUserId() {
 		try {
@@ -336,10 +335,10 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 	}
 	
 	/**
-	 * 当前建单员工所属仓库，无会话快照时返回 null
+	 * 当前建单用户所属仓库，无会话快照时返回 null
 	 */
 	private Long currentWarehouseId() {
-		EmployeeScope scope = JiyunSessions.currentEmployeeScope();
+		UserScope scope = JiyunSessions.currentUserScope();
 		return scope == null ? null : scope.warehouseId();
 	}
 	

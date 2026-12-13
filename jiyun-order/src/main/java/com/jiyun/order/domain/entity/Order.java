@@ -22,7 +22,7 @@ public class Order {
 	private String orderNo;
 	
 	/**
-	 * 客户id
+	 * 客户id（sys_user.id，挂 customer 角色的账号；员工代下单时由 DTO 显式传入）
 	 */
 	private Long customerId;
 	

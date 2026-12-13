@@ -5,10 +5,10 @@ import com.jiyun.admin.dao.SysRoleMapper;
 import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.domain.entity.SysUser;
-import com.jiyun.admin.service.IEmployeeScopeService;
+import com.jiyun.admin.service.IUserScopeService;
 import com.jiyun.common.security.DataScope;
-import com.jiyun.common.security.EmployeeScope;
 import com.jiyun.common.security.StpKit;
+import com.jiyun.common.security.UserScope;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,13 +18,13 @@ import java.util.Objects;
 
 @RequiredArgsConstructor
 @Service
-public class EmployeeScopeServiceImpl implements IEmployeeScopeService {
+public class UserScopeServiceImpl implements IUserScopeService {
 	
 	private final SysUserMapper sysUserMapper;
 	private final SysRoleMapper sysRoleMapper;
 	
 	@Override
-	public EmployeeScope resolve(Long userId) {
+	public UserScope resolve(Long userId) {
 		SysUser user = sysUserMapper.selectById(userId);
 		List<SysRole> roles = sysRoleMapper.selectListByUserId(userId);
 		
@@ -33,13 +33,12 @@ public class EmployeeScopeServiceImpl implements IEmployeeScopeService {
 				.filter(Objects::nonNull)
 				.toList();
 		
-		// 多角色取范围最大的，避免「仓管员 + 管理员」被降级成只看自己仓库；
-		// 一个角色都没挂时落到最保守的 SELF
+		// 多角色取范围最大的，避免「仓管员 + 管理员」被降级成只看自己仓库；一个角色都没挂时落到最保守的 SELF
 		DataScope dataScope = roles.stream()
 				.map(role -> DataScope.parse(role.getDataScope()))
 				.reduce(DataScope.SELF, DataScope::widest);
 		
-		return new EmployeeScope(roleCodes, dataScope, user == null ? null : user.getWarehouseId());
+		return new UserScope(roleCodes, dataScope, user == null ? null : user.getWarehouseId());
 	}
 	
 	@Override
@@ -47,7 +46,7 @@ public class EmployeeScopeServiceImpl implements IEmployeeScopeService {
 		if (userId == null) {
 			return;
 		}
-		// false 表示不创建会话：该员工当前没登录，重算也没有落点，等他下次登录自然拿到新快照
+		// false 表示不创建会话：该用户当前没登录，重算也没有落点，等他下次登录自然拿到新快照
 		SaSession session = StpKit.SYS_USER.getSessionByLoginId(userId, false);
 		if (session == null) {
 			return;

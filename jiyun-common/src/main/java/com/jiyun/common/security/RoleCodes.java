@@ -21,6 +21,14 @@ public final class RoleCodes {
 	/** 客服：跨仓库处理客诉工单与订单审核 */
 	public static final String CUSTOMER_SERVICE = "customer_service";
 	
+	/**
+	 * 客户：下单方，同样是 sys_user 表里的账号，只是不绑仓库、不带员工岗位。
+	 * <p>
+	 * 客户端接口用这个角色收口；数据权限插件看到「只持有本角色」的账号时，
+	 * 会把查询自动裁到本人的 customer_id 上（见 JiyunDataPermissionHandler）。
+	 */
+	public static final String CUSTOMER = "customer";
+	
 	private RoleCodes() {
 	}
 }

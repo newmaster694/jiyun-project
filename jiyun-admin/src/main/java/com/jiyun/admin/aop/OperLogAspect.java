@@ -4,10 +4,8 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jiyun.admin.anno.OperLog;
-import com.jiyun.admin.dao.CustomerMapper;
 import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.domain.dto.AuthDTO;
-import com.jiyun.admin.domain.entity.Customer;
 import com.jiyun.admin.domain.entity.SysOperLog;
 import com.jiyun.admin.domain.entity.SysUser;
 import com.jiyun.admin.service.ISysOperLogService;
@@ -40,7 +38,6 @@ public class OperLogAspect {
 	
 	private final ISysOperLogService sysOperLogService;
 	private final SysUserMapper sysUserMapper;
-	private final CustomerMapper customerMapper;
 	private final ObjectMapper objectMapper;
 	
 	@Around("@annotation(operLog)")
@@ -123,13 +120,6 @@ public class OperLogAspect {
 				SysUser user = sysUserMapper.selectById(userId);
 				if (user != null) {
 					entity.setUsername(user.getUsername());
-				}
-			} else if (StpKit.CUSTOMER.isLogin()) {
-				long customerId = StpKit.CUSTOMER.getLoginIdAsLong();
-				entity.setUserId(customerId);
-				Customer customer = customerMapper.selectById(customerId);
-				if (customer != null) {
-					entity.setUsername(customer.getUsername());
 				}
 			}
 		} catch (Exception e) {

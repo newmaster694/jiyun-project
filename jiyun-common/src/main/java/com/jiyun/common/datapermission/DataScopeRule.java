@@ -32,7 +32,8 @@ public final class DataScopeRule {
 	}
 	
 	/**
-	 * 客户会话下按该列过滤（通常是 customer_id）。
+	 * 纯客户账号（只挂「客户」角色）下按该列过滤，通常是 customer_id，
+	 * 列值就是 sys_user.id。
 	 */
 	public DataScopeRule customer(String column) {
 		this.customerColumn = column;

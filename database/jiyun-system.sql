@@ -5,24 +5,6 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS `customer`;
-CREATE TABLE `customer` (
-  `id` bigint unsigned NOT NULL COMMENT '客户id',
-  `username` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '用户名',
-  `password_hash` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '登录密码（Bcrypt加密）',
-  `phone` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '手机号',
-  `email` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱号',
-  `wechat_unionid` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '微信登录唯一ID（Oauth2）',
-  `role` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '角色（枚举值：个人、学生、商家），创建账号时默认为个人',
-  `avatar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '用户头像URL，默认为空（默认头像）',
-  `birthday` date DEFAULT NULL COMMENT '生日（折扣优惠）',
-  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
-  `create_at` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_at` datetime DEFAULT NULL COMMENT '更新时间',
-  `is_delete` tinyint(1) NOT NULL COMMENT '逻辑删除字段（false表示未删除；true表示已删除）',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户表';
-
 DROP TABLE IF EXISTS `sys_oper_log`;
 CREATE TABLE `sys_oper_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -60,7 +42,7 @@ CREATE TABLE `sys_user` (
   `username` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '登录用户名（唯一字段）',
   `password_hash` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '登录密码（Bcrypt 加密）',
   `real_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '真名',
-  `id_card` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '身份证号码',
+  `id_card` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '身份证号码（员工岗位必填，客户账号为空）',
   `phone` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '手机号（唯一字段）',
   `email` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱号（唯一字段）',
   `warehouse_id` bigint unsigned DEFAULT NULL COMMENT '所属仓库（数据权限边界，冗余指向 jiyun-warehourse.wms_warehouse.id，跨库无外键约束）',
@@ -70,7 +52,7 @@ CREATE TABLE `sys_user` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `username_uk` (`username`),
   KEY `idx_warehouse` (`warehouse_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统用户表（员工）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统用户表（员工 + 客户，客户靠 sys_role 里的 customer 角色区分）';
 
 DROP TABLE IF EXISTS `sys_user_role`;
 CREATE TABLE `sys_user_role` (
@@ -90,7 +72,7 @@ CREATE TABLE `work_order` (
   `alarm_id` bigint unsigned DEFAULT NULL COMMENT '关联告警',
   `biz_type` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '关联业务类型 ORDER/PARCEL/DEVICE/INVENTORY',
   `biz_id` bigint unsigned DEFAULT NULL COMMENT '关联业务ID',
-  `customer_id` bigint unsigned DEFAULT NULL COMMENT '发起客户ID（customer.id，客户自助提交的客诉工单专用；员工建单时为空）',
+  `customer_id` bigint unsigned DEFAULT NULL COMMENT '发起客户ID（sys_user.id，客户自助提交的客诉工单专用；员工建单时为空）',
   `warehouse_id` bigint unsigned DEFAULT NULL COMMENT '相关仓库ID（数据权限边界，建单时由关联业务回填；为空表示总部级工单，仅 ALL 范围可见）',
   `priority` tinyint NOT NULL DEFAULT '2' COMMENT '1高 2中 3低',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '流程状态 0待分配 1待处理 2处理中 3待复核 4已完成 5已关闭 6已驳回',

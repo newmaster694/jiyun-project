@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * jiyun-admin 的数据权限规则。
  * <p>
- * 只注册工单与操作日志：客户、员工、角色、工单规则属于「管理主数据」，
+ * 只注册工单与操作日志：用户、角色、工单规则属于「管理主数据」，
  * 靠 @SaCheckRole 控制谁能调接口，而不是按行隔离，否则仓管员连自己的角色都看不到。
  */
 @Configuration

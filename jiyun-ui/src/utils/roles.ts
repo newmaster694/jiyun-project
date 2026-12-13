@@ -8,6 +8,8 @@ export const ROLE_CODES = {
   WAREHOUSE_MANAGER: 'warehouse_manager',
   DEVICE_OPS: 'device_ops',
   CUSTOMER_SERVICE: 'customer_service',
+  /** 下单方本人，与客服（customer_service）是两个完全不同的角色 */
+  CUSTOMER: 'customer',
 } as const
 
 export type RoleCode = (typeof ROLE_CODES)[keyof typeof ROLE_CODES]
@@ -17,11 +19,12 @@ export const ROLE_LABELS: Record<string, string> = {
   warehouse_manager: '仓管员',
   device_ops: '设备运维',
   customer_service: '客服',
+  customer: '客户',
 }
 
 /**
  * required 为空表示该入口对所有登录员工开放；否则命中任一角色即可（OR，与后端多角色的
- * SaMode.OR 保持一致）。
+ * SaMode.OR 保持一致）。纯客户账号即使角色匹配，也先会被网关挡在管理端路由之外。
  */
 export function hasAnyRole(required: string[] | undefined, owned: string[]): boolean {
   if (!required || required.length === 0) {

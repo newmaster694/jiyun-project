@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.jiyun.admin.dao.SysRoleMapper;
 import com.jiyun.admin.dao.SysUserRoleMapper;
 import com.jiyun.admin.domain.entity.SysRole;
-import com.jiyun.admin.service.IEmployeeScopeService;
+import com.jiyun.admin.service.IUserScopeService;
 import com.jiyun.admin.service.ISysRoleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,7 +20,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 	
 	private final SysRoleMapper sysRoleMapper;
 	private final SysUserRoleMapper sysUserRoleMapper;
-	private final IEmployeeScopeService employeeScopeService;
+	private final IUserScopeService userScopeService;
 	
 	@Override
 	public List<SysRole> getUserRoleById(Long id) {
@@ -35,7 +35,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 	public boolean updateById(SysRole entity) {
 		boolean updated = super.updateById(entity);
 		if (updated) {
-			employeeScopeService.refreshSessions(affectedUserIds(List.of(entity.getId())));
+			userScopeService.refreshSessions(affectedUserIds(List.of(entity.getId())));
 		}
 		return updated;
 	}
@@ -47,7 +47,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 		List<Long> userIds = affectedUserIds(ids);
 		boolean removed = super.removeByIds(ids);
 		if (removed) {
-			employeeScopeService.refreshSessions(userIds);
+			userScopeService.refreshSessions(userIds);
 		}
 		return removed;
 	}
