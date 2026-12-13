@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.jiyun.common.annotation.Unique;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
@@ -16,9 +15,12 @@ import java.time.LocalDateTime;
  * <p>
  * 客户不再是独立的一张表：它只是挂了「customer」角色的系统用户，
  * 所以身份证、所属仓库这类员工专属字段对客户留空即可。
+ * <p>
+ * 不要给这个类加 {@code @AllArgsConstructor} 而不配无参构造：MyBatis 找不到默认构造器时
+ * 会改用「构造器自动映射」，按结果集列的位置顺序往构造参数上套，
+ * 于是 {@code select(...)} 列投影直接报列数不匹配，列顺序变了还会静默错位赋值。
  */
 @Data
-@AllArgsConstructor
 @Accessors(chain = true)
 public class SysUser {
     /**
