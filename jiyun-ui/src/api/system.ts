@@ -16,16 +16,10 @@ export const DATA_SCOPE_LABELS: Record<DataScope, string> = {
   SELF: '仅本人相关',
 }
 
-export const DATA_SCOPE_HINTS: Record<DataScope, string> = {
-  ALL: '可以看到所有仓库的数据',
-  WAREHOUSE: '只能看到该用户「所属仓库」的数据；未绑定仓库时查不到任何数据',
-  SELF: '只能看到与自己直接相关的记录（如指派给我的工单）',
-}
-
-export const DATA_SCOPE_OPTIONS: Array<{ value: DataScope; label: string; hint: string }> = [
-  { value: DATA_SCOPE.ALL, label: DATA_SCOPE_LABELS.ALL, hint: DATA_SCOPE_HINTS.ALL },
-  { value: DATA_SCOPE.WAREHOUSE, label: DATA_SCOPE_LABELS.WAREHOUSE, hint: DATA_SCOPE_HINTS.WAREHOUSE },
-  { value: DATA_SCOPE.SELF, label: DATA_SCOPE_LABELS.SELF, hint: DATA_SCOPE_HINTS.SELF },
+export const DATA_SCOPE_OPTIONS: Array<{ value: DataScope; label: string }> = [
+  { value: DATA_SCOPE.ALL, label: DATA_SCOPE_LABELS.ALL },
+  { value: DATA_SCOPE.WAREHOUSE, label: DATA_SCOPE_LABELS.WAREHOUSE },
+  { value: DATA_SCOPE.SELF, label: DATA_SCOPE_LABELS.SELF },
 ]
 
 export const DATA_SCOPE_TAG_TYPES: Record<DataScope, 'success' | 'warning' | 'info'> = {

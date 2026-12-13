@@ -7,7 +7,6 @@ import {
   removeRoles,
   updateRole,
   DATA_SCOPE,
-  DATA_SCOPE_HINTS,
   DATA_SCOPE_LABELS,
   DATA_SCOPE_OPTIONS,
   DATA_SCOPE_TAG_TYPES,
@@ -55,10 +54,6 @@ const rules = reactive<FormRules<SysRoleForm>>({
 
 function scopeLabel(scope?: DataScope) {
   return scope ? (DATA_SCOPE_LABELS[scope] ?? scope) : '未设置'
-}
-
-function scopeHint(scope?: DataScope) {
-  return scope ? (DATA_SCOPE_HINTS[scope] ?? '') : ''
 }
 
 function scopeTagType(scope?: DataScope) {
@@ -173,7 +168,6 @@ async function handleBatchDelete() {
           <el-select v-model="form.dataScope" placeholder="请选择数据范围" style="width: 100%">
             <el-option v-for="opt in DATA_SCOPE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
-          <div class="form-hint">{{ scopeHint(form.dataScope) }}</div>
         </el-form-item>
         <el-form-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" />

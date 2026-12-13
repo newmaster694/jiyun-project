@@ -330,9 +330,6 @@ async function submitManagers() {
             <el-radio :value="WAREHOUSE_STATUS.DISABLED">停用</el-radio>
           </el-radio-group>
         </el-form-item>
-        <div class="form-hint">
-          仓库不再存「负责人」字段。人员归属在列表行的「仓管员」按钮里维护，写的就是数据权限读的「所属仓库」。
-        </div>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -361,9 +358,6 @@ async function submitManagers() {
               <span class="option-extra">{{ user.warehouseId ? warehouseLabel(user.warehouseId) : '未绑定仓库' }}</span>
             </el-option>
           </el-select>
-          <div class="form-hint">
-            候选名单来自「系统管理-用户」里挂了仓管员角色的账号。保存即生效，被绑定的人不用重新登录。
-          </div>
         </el-form-item>
       </el-form>
 

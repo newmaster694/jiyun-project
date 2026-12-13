@@ -48,11 +48,3 @@ body,
 .el-table .el-button + .el-button {
   margin-left: 4px;
 }
-
-/* 表单项下方的浅色说明文字（数据范围、所属仓库这类有副作用的字段用得上） */
-.form-hint {
-  width: 100%;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #909399;
-}
