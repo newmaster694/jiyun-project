@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import {
   changeSortChannelStatus,
@@ -11,15 +11,70 @@ import {
   type SortChannel,
   type SortChannelDTO,
 } from '@/api/wms'
+import { getDevice, getDevicePage, type IotDevice } from '@/api/iot'
 import { ROLE_CODES as R } from '@/utils/roles'
+/** iot_device.device_type：3 = 分拣执行，也就是挂分拣通道的那台 STM32 */
+const SORT_DEVICE_TYPE = 3
+
 const deviceId = ref('')
 const loading = ref(false)
 const records = ref<SortChannel[]>([])
 const queried = ref(false)
 
+/** 分拣设备一次性拉 100 条，页面只让选不让填主键 */
+const sortDevices = ref<IotDevice[]>([])
+/** 不在这一百条里的设备 id 单独补查后缓存，null 表示设备已经不存在了 */
+const deviceCache = reactive<Record<string, IotDevice | null>>({})
+
+onMounted(async () => {
+  sortDevices.value = await getDevicePage({ deviceType: SORT_DEVICE_TYPE, number: 1, limit: 100 }).then(
+    (res) => res.records,
+    () => [],
+  )
+})
+
+function deviceLabel(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  const device = sortDevices.value.find((item) => item.id === id) ?? deviceCache[id] ?? undefined
+  return device ? `${device.deviceName}（${device.deviceCode}）` : id
+}
+
+/** 已选中但没加载到列表里的设备要补进选项，否则选择器只显示主键 */
+function deviceOptionsFor(selectedId?: string) {
+  const options = sortDevices.value.map((item) => ({
+    id: item.id,
+    label: `${item.deviceName}（${item.deviceCode}）`,
+  }))
+  if (selectedId && !options.some((item) => item.id === selectedId)) {
+    options.unshift({ id: selectedId, label: deviceLabel(selectedId) })
+  }
+  return options
+}
+
+/** 按当前出现过的 id 补查设备名并缓存，避免逐行请求；查过的 id（含查不到的）不再重复请求 */
+async function resolveDevices(ids: Array<string | null | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter(
+    (id) => !(id in deviceCache) && !sortDevices.value.some((item) => item.id === id),
+  )
+  await Promise.all(
+    pending.map((id) =>
+      getDevice(id).then(
+        (device) => {
+          deviceCache[id] = device
+        },
+        () => {
+          deviceCache[id] = null
+        },
+      ),
+    ),
+  )
+}
+
 async function search() {
   if (!deviceId.value) {
-    ElMessage.warning('请先输入分拣设备ID')
+    ElMessage.warning('请先选择分拣设备')
     return
   }
   loading.value = true
@@ -55,8 +110,11 @@ function emptyForm(): SortChannelDTO {
 
 const form = reactive<SortChannelDTO>(emptyForm())
 
+watch(records, (rows) => resolveDevices(rows.map((row) => row.deviceId)))
+watch([deviceId, () => form.deviceId], ([searchId, bindId]) => resolveDevices([searchId, bindId]))
+
 const rules: FormRules<SortChannelDTO> = {
-  deviceId: [{ required: true, message: '请输入分拣设备ID', trigger: 'blur' }],
+  deviceId: [{ required: true, message: '请选择分拣设备', trigger: 'change' }],
   channelNo: [{ required: true, message: '请选择通道号', trigger: 'change' }],
   channelName: [
     { required: true, message: '请输入通道名称', trigger: 'blur' },
@@ -156,14 +214,10 @@ async function handleBatchDelete() {
   <div class="page-container">
     <el-card class="search-card">
       <el-form inline @submit.prevent>
-        <el-form-item label="分拣设备ID">
-          <el-input
-            v-model="deviceId"
-            placeholder="请输入分拣设备ID"
-            clearable
-            style="width: 240px"
-            @keyup.enter="search()"
-          />
+        <el-form-item label="分拣设备">
+          <el-select v-model="deviceId" placeholder="请选择分拣设备" filterable clearable style="width: 240px">
+            <el-option v-for="item in deviceOptionsFor(deviceId)" :key="item.id" :label="item.label" :value="item.id" />
+          </el-select>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="Search" @click="search()">查询</el-button>
@@ -181,7 +235,9 @@ async function handleBatchDelete() {
       </div>
       <el-table v-loading="loading" :data="records" stripe @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="50" />
-        <el-table-column prop="deviceId" label="设备ID" min-width="160" show-overflow-tooltip />
+        <el-table-column label="设备" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ deviceLabel(row.deviceId) }}</template>
+        </el-table-column>
         <el-table-column prop="channelNo" label="通道号" width="80" />
         <el-table-column prop="channelName" label="通道名称" min-width="130" show-overflow-tooltip />
         <el-table-column prop="destRule" label="分拣规则" min-width="180" show-overflow-tooltip />
@@ -207,8 +263,10 @@ async function handleBatchDelete() {
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="分拣设备ID" prop="deviceId">
-          <el-input v-model="form.deviceId" placeholder="请输入分拣设备ID(STM32)" />
+        <el-form-item label="分拣设备" prop="deviceId">
+          <el-select v-model="form.deviceId" placeholder="请选择分拣设备" filterable clearable style="width: 100%">
+            <el-option v-for="item in deviceOptionsFor(form.deviceId)" :key="item.id" :label="item.label" :value="item.id" />
+          </el-select>
         </el-form-item>
         <el-form-item label="通道号" prop="channelNo">
           <el-select v-model="form.channelNo" placeholder="请选择通道号" style="width: 100%">

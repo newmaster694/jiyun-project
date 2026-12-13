@@ -337,9 +337,20 @@ public class OrderServiceImpl implements IOrderService {
 		}
 	}
 	
+	@Override
+	public List<OrderBriefVO> listBrief(List<Long> ids) {
+		LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.in(Order::getId, ids)
+				.select(Order::getId, Order::getOrderNo, Order::getCustomerId, Order::getWarehouseId, Order::getStatus);
+		
+		return orderMapper.selectList(queryWrapper).stream()
+				.map(item -> new OrderBriefVO(item.getId(), item.getOrderNo(), item.getCustomerId(),
+						item.getWarehouseId(), item.getStatus()))
+				.toList();
+	}
+	
 	/**
-	 * 代客下单前确认客户账号存在且挂了客户角色。
-	 * <p>
+	 * 代客下单前确认客户账号存在且挂了客户角色。	 * <p>
 	 * 订单库与 sys_user 分库、没有外键，填错 id 不会报任何错，只会造出
 	 * 客户在「我的订单」里永远看不到的孤儿单，所以必须显式问 admin 一次。
 	 */

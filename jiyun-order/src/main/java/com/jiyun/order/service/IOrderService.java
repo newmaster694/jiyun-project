@@ -88,4 +88,12 @@ public interface IOrderService {
 	 * @return 新工单id
 	 */
 	Long submitComplaint(Long orderId, ComplaintDTO complaintDTO);
+	
+	/**
+	 * 按 id 批量取订单简报，供前端把包裹、运单、轨迹里出现的 orderId 翻成订单号。
+	 * <p>
+	 * 查询会经过数据权限插件，仓管员拿到的只有自己仓库的订单，
+	 * 查不到的 id 由前端回退显示原始主键。
+	 */
+	List<OrderBriefVO> listBrief(List<Long> ids);
 }

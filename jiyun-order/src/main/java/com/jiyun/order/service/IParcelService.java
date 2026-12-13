@@ -6,6 +6,7 @@ import com.jiyun.order.domain.dto.ParcelBindRfidDTO;
 import com.jiyun.order.domain.dto.ParcelDTO;
 import com.jiyun.order.domain.dto.ParcelWeighDTO;
 import com.jiyun.order.domain.dto.QueryParcelDTO;
+import com.jiyun.order.domain.vo.ParcelBriefVO;
 import com.jiyun.order.domain.vo.ParcelMatchVO;
 import com.jiyun.order.domain.vo.ParcelVO;
 
@@ -59,4 +60,9 @@ public interface IParcelService {
 	 * 状态推进（服务间内部接口）：按 ParcelAction 状态机流转并联动订单状态
 	 */
 	void advance(ParcelAdvanceDTO parcelAdvanceDTO);
+	
+	/**
+	 * 按 id 批量取包裹简报，供前端把入库、分拣、运单里出现的 parcelId 翻成包裹编号
+	 */
+	List<ParcelBriefVO> listBrief(List<Long> ids);
 }

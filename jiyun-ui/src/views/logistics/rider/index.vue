@@ -20,6 +20,8 @@ import {
   type RiderVO,
   type VehicleVO,
 } from '@/api/logistics'
+import { getWarehouseEnabledList, type Warehouse } from '@/api/wms'
+import { getUserBrief, getUserOptions, type UserOption } from '@/api/system'
 import { ROLE_CODES as R } from '@/utils/roles'
 const { loading, records, total, query, load, search, reset } = usePage<RiderVO, QueryRiderDTO>(getRiderPage, {
   riderName: undefined,
@@ -71,9 +73,57 @@ const locationRules: FormRules<RiderLocationForm> = {
   lat: [{ required: true, message: '请输入纬度', trigger: 'blur' }],
 }
 
+/** 仓库列表不分页，取一次本地翻名，避免逐行请求 */
+const warehouseList = ref<Warehouse[]>([])
+
+function warehouseName(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  return warehouseList.value.find((item) => item.id === id)?.warehouseName ?? id
+}
+
+/** 骑手账号通常同时是仓管员，候选量可能很大，选择器走远程搜索而不是把名册全拉下来 */
+const managerOptions = ref<UserOption[]>([])
+const managerLoading = ref(false)
+/** 已选中但不在搜索结果里的账号要补进选项，否则选择器只显示主键 */
+const boundManager = ref<UserOption>()
+
+function searchManagers(keyword: string) {
+  managerLoading.value = true
+  getUserOptions(R.WAREHOUSE_MANAGER, keyword || undefined)
+    .then((list) => {
+      managerOptions.value = list
+    })
+    .catch(() => {
+      managerOptions.value = []
+    })
+    .finally(() => {
+      managerLoading.value = false
+    })
+}
+
+function managerOptionsFor() {
+  const bound = boundManager.value
+  if (!bound || managerOptions.value.some((item) => item.id === bound.id)) {
+    return managerOptions.value
+  }
+  return [bound, ...managerOptions.value]
+}
+
+async function loadBoundManager(userId?: string) {
+  boundManager.value = undefined
+  if (!userId) {
+    return
+  }
+  const list = await getUserBrief([userId]).catch(() => [])
+  boundManager.value = list[0]
+}
+
 onMounted(async () => {
   const res = await getVehiclePage({ number: 1, limit: 100 }).catch(() => undefined)
   vehicleOptions.value = res?.records ?? []
+  warehouseList.value = await getWarehouseEnabledList().catch(() => [])
 })
 
 function handleSelectionChange(rows: RiderVO[]) {
@@ -91,6 +141,8 @@ function openCreate() {
     warehouseId: '',
     workStatus: 0,
   })
+  boundManager.value = undefined
+  searchManagers('')
   dialogVisible.value = true
   formRef.value?.clearValidate()
 }
@@ -106,6 +158,8 @@ function openEdit(row: RiderVO) {
     warehouseId: row.warehouseId ?? '',
     workStatus: row.workStatus,
   })
+  searchManagers('')
+  loadBoundManager(row.userId)
   dialogVisible.value = true
   formRef.value?.clearValidate()
 }
@@ -216,8 +270,15 @@ async function removeBatch() {
         <el-form-item label="手机号">
           <el-input v-model="query.phone" placeholder="请输入手机号" clearable style="width: 150px" />
         </el-form-item>
-        <el-form-item label="所属仓库ID">
-          <el-input v-model="query.warehouseId" placeholder="请输入仓库ID" clearable style="width: 150px" />
+        <el-form-item label="所属仓库">
+          <el-select v-model="query.warehouseId" placeholder="全部" filterable clearable style="width: 180px">
+            <el-option
+              v-for="item in warehouseList"
+              :key="item.id"
+              :label="`${item.warehouseName}（${item.warehouseCode}）`"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="工作状态">
           <el-select v-model="query.workStatus" placeholder="全部" clearable style="width: 130px">
@@ -259,7 +320,9 @@ async function removeBatch() {
             {{ vehicleOptions.find((item) => item.id === row.vehicleId)?.plateNo ?? row.vehicleId ?? '-' }}
           </template>
         </el-table-column>
-        <el-table-column prop="warehouseId" label="所属仓库" width="100" />
+        <el-table-column label="所属仓库" min-width="110" show-overflow-tooltip>
+          <template #default="{ row }">{{ warehouseName(row.warehouseId) }}</template>
+        </el-table-column>
         <el-table-column label="当前位置(经/纬)" width="180">
           <template #default="{ row }">
             {{ row.curLng ?? '-' }} , {{ row.curLat ?? '-' }}
@@ -294,16 +357,39 @@ async function removeBatch() {
         <el-form-item label="手机号" prop="phone">
           <el-input v-model="form.phone" placeholder="请输入手机号" maxlength="11" />
         </el-form-item>
-        <el-form-item label="关联用户ID" prop="userId">
-          <el-input v-model="form.userId" placeholder="可空" />
+        <el-form-item label="关联用户" prop="userId">
+          <el-select
+            v-model="form.userId"
+            placeholder="搜索用户名或姓名，可空"
+            filterable
+            remote
+            clearable
+            :remote-method="searchManagers"
+            :loading="managerLoading"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in managerOptionsFor()"
+              :key="item.id"
+              :label="`${item.realName || item.username}（${item.username}）`"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="绑定车辆" prop="vehicleId">
           <el-select v-model="form.vehicleId" placeholder="请选择车辆" clearable style="width: 100%">
             <el-option v-for="item in vehicleOptions" :key="item.id" :label="item.plateNo" :value="item.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="所属仓库ID" prop="warehouseId">
-          <el-input v-model="form.warehouseId" placeholder="请输入仓库ID" />
+        <el-form-item label="所属仓库" prop="warehouseId">
+          <el-select v-model="form.warehouseId" placeholder="请选择所属仓库" filterable clearable style="width: 100%">
+            <el-option
+              v-for="item in warehouseList"
+              :key="item.id"
+              :label="`${item.warehouseName}（${item.warehouseCode}）`"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="工作状态" prop="workStatus">
           <el-radio-group v-model="form.workStatus">

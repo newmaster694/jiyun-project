@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import Pagination from '@/components/Pagination.vue'
 import { usePage } from '@/composables/usePage'
@@ -14,7 +14,24 @@ import {
   type InboundRecordVO,
   type QueryInboundDTO,
 } from '@/api/wms'
+import { getDevice, getDevicePage, type IotDevice } from '@/api/iot'
+import {
+  getOrderBrief,
+  getOrderPage,
+  getParcelBrief,
+  getParcelPage,
+  type OrderBrief,
+  type OrderVO,
+  type ParcelBrief,
+  type ParcelVO,
+} from '@/api/order'
 import { ROLE_CODES as R } from '@/utils/roles'
+/** iot_device.device_type：2 = 称重RFID，入库质检读的就是这类设备 */
+const WEIGH_DEVICE_TYPE = 2
+/** 选择器只用到 id 与业务编号，补选项时无需构造完整 VO */
+type ParcelOption = Pick<ParcelVO, 'id' | 'parcelNo'>
+type OrderOption = Pick<OrderVO, 'id' | 'orderNo'>
+
 const { loading, records, total, query, load, search, reset } = usePage<InboundRecordVO, QueryInboundDTO>(
   getInboundPage,
   {
@@ -26,6 +43,174 @@ const { loading, records, total, query, load, search, reset } = usePage<InboundR
     endTime: undefined,
   },
 )
+
+/** 称重设备一次拉 100 条，页面只让选不让填主键 */
+const weighDevices = ref<IotDevice[]>([])
+/** 不在这 100 条里的设备 id 单独补查后缓存，null 表示设备已经不存在了 */
+const deviceCache = reactive<Record<string, IotDevice | null>>({})
+
+onMounted(async () => {
+  weighDevices.value = await getDevicePage({ deviceType: WEIGH_DEVICE_TYPE, number: 1, limit: 100 }).then(
+    (res) => res.records,
+    () => [],
+  )
+})
+
+function deviceLabel(id?: string | null) {
+  if (!id) {
+    return '-'
+  }
+  const device = weighDevices.value.find((item) => item.id === id) ?? deviceCache[id] ?? undefined
+  return device ? `${device.deviceName}（${device.deviceCode}）` : id
+}
+
+/** 已选中但没加载到列表里的设备要补进选项，否则选择器只显示主键 */
+function deviceOptionsFor(selectedId?: string) {
+  const options = weighDevices.value.map((item) => ({
+    id: item.id,
+    label: `${item.deviceName}（${item.deviceCode}）`,
+  }))
+  if (selectedId && !options.some((item) => item.id === selectedId)) {
+    options.unshift({ id: selectedId, label: deviceLabel(selectedId) })
+  }
+  return options
+}
+
+/** 按当前页出现过的 id 批量补查设备名并缓存，避免逐行请求 */
+async function resolveDevices(ids: Array<string | null | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter(
+    (id) => !(id in deviceCache) && !weighDevices.value.some((item) => item.id === id),
+  )
+  await Promise.all(
+    pending.map((id) =>
+      getDevice(id).then(
+        (device) => {
+          deviceCache[id] = device
+        },
+        () => {
+          deviceCache[id] = null
+        },
+      ),
+    ),
+  )
+}
+
+/**
+ * 入库记录只存 parcelId / orderId 主键，包裹编号与订单号要回订单库批量取。
+ * 按当前页出现过的 id 解析一次并缓存，避免逐行请求。
+ */
+const parcelCache = reactive<Record<string, ParcelBrief>>({})
+const orderCache = reactive<Record<string, OrderBrief>>({})
+
+async function resolveParcels(ids: Array<string | null | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter((id) => !(id in parcelCache))
+  if (pending.length === 0) {
+    return
+  }
+
+  const list = await getParcelBrief(pending).catch(() => [])
+  list.forEach((parcel) => {
+    parcelCache[parcel.id] = parcel
+  })
+  // 查不到的（越权或已删）也占位，否则每次翻页都会重复请求同一批 id
+  pending.forEach((id) => {
+    parcelCache[id] ??= { id, parcelNo: '' }
+  })
+}
+
+async function resolveOrders(ids: Array<string | null | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter((id) => !(id in orderCache))
+  if (pending.length === 0) {
+    return
+  }
+
+  const list = await getOrderBrief(pending).catch(() => [])
+  list.forEach((order) => {
+    orderCache[order.id] = order
+  })
+  // 查不到的（越权或已删）也占位，否则每次翻页都会重复请求同一批 id
+  pending.forEach((id) => {
+    orderCache[id] ??= { id, orderNo: '' }
+  })
+}
+
+function parcelNo(id?: string | null) {
+  if (!id) {
+    return '-'
+  }
+  return parcelCache[id]?.parcelNo || id
+}
+
+function orderNo(id?: string | null) {
+  if (!id) {
+    return '-'
+  }
+  return orderCache[id]?.orderNo || id
+}
+
+/** 包裹与订单都可能上千，两个选择器都走编号远程搜索而不是把名册全拉下来 */
+const parcelOptions = ref<ParcelOption[]>([])
+const parcelLoading = ref(false)
+const orderOptions = ref<OrderOption[]>([])
+const orderLoading = ref(false)
+
+function searchParcels(keyword: string) {
+  parcelLoading.value = true
+  getParcelPage({ number: 1, limit: 50, parcelNo: keyword || undefined })
+    .then((page) => {
+      parcelOptions.value = page.records
+    })
+    .catch(() => {
+      parcelOptions.value = []
+    })
+    .finally(() => {
+      parcelLoading.value = false
+    })
+}
+
+function searchOrders(keyword: string) {
+  orderLoading.value = true
+  getOrderPage({ number: 1, limit: 50, orderNo: keyword || undefined })
+    .then((page) => {
+      orderOptions.value = page.records
+    })
+    .catch(() => {
+      orderOptions.value = []
+    })
+    .finally(() => {
+      orderLoading.value = false
+    })
+}
+
+/** 已选中但不在搜索结果里的包裹要补进选项，否则选择器只显示主键 */
+function parcelOptionsFor(selectedId?: string | null) {
+  const cached = selectedId ? parcelCache[selectedId] : undefined
+  if (!cached || !cached.parcelNo || parcelOptions.value.some((item) => item.id === cached.id)) {
+    return parcelOptions.value
+  }
+  return [{ id: cached.id, parcelNo: cached.parcelNo }, ...parcelOptions.value]
+}
+
+/** 已选中但不在搜索结果里的订单要补进选项，否则选择器只显示主键 */
+function orderOptionsFor(selectedId?: string | null) {
+  const cached = selectedId ? orderCache[selectedId] : undefined
+  if (!cached || !cached.orderNo || orderOptions.value.some((item) => item.id === cached.id)) {
+    return orderOptions.value
+  }
+  return [{ id: cached.id, orderNo: cached.orderNo }, ...orderOptions.value]
+}
+
+/** 当前页出现过的设备、包裹、订单 id 批量补查并缓存，避免逐行请求 */
+watch(
+  records,
+  (rows) => {
+    resolveDevices(rows.map((row) => row.deviceId))
+    resolveParcels(rows.map((row) => row.parcelId))
+    resolveOrders(rows.map((row) => row.orderId))
+  },
+  { immediate: true },
+)
+watch(() => query.deviceId, (id) => resolveDevices([id]))
 
 const detailVisible = ref(false)
 const detailLoading = ref(false)
@@ -54,6 +239,8 @@ const matchForm = reactive({
 function openMatch(row: InboundRecordVO) {
   matchCurrent.value = row
   Object.assign(matchForm, { parcelId: '', orderId: '', declaredWeight: undefined })
+  searchParcels('')
+  searchOrders('')
   matchVisible.value = true
 }
 
@@ -75,6 +262,20 @@ async function handleMatchSubmit() {
     matchSubmitting.value = false
   }
 }
+
+/** 详情与人工匹配表单里的 id 不在当前页时单独补查，保证选择器不显示裸主键 */
+watch(
+  detail,
+  (value) => {
+    resolveParcels([value?.parcelId])
+    resolveOrders([value?.orderId])
+  },
+)
+watch(
+  [() => query.parcelId, () => matchForm.parcelId],
+  ([queryId, formId]) => resolveParcels([queryId, formId]),
+)
+watch(() => matchForm.orderId, (id) => resolveOrders([id]))
 </script>
 
 <template>
@@ -94,11 +295,29 @@ async function handleMatchSubmit() {
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="设备ID">
-          <el-input v-model="query.deviceId" placeholder="请输入设备ID" clearable style="width: 170px" />
+        <el-form-item label="称重设备">
+          <el-select v-model="query.deviceId" placeholder="全部" filterable clearable style="width: 220px">
+            <el-option v-for="item in deviceOptionsFor(query.deviceId)" :key="item.id" :label="item.label" :value="item.id" />
+          </el-select>
         </el-form-item>
-        <el-form-item label="包裹ID">
-          <el-input v-model="query.parcelId" placeholder="请输入包裹ID" clearable style="width: 170px" />
+        <el-form-item label="包裹">
+          <el-select
+            v-model="query.parcelId"
+            placeholder="搜索包裹编号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchParcels"
+            :loading="parcelLoading"
+            style="width: 200px"
+          >
+            <el-option
+              v-for="item in parcelOptionsFor(query.parcelId)"
+              :key="item.id"
+              :label="item.parcelNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="开始时间">
           <el-date-picker
@@ -132,7 +351,9 @@ async function handleMatchSubmit() {
       <el-table v-loading="loading" :data="records" stripe>
         <el-table-column prop="id" label="记录ID" width="90" />
         <el-table-column prop="rfidTag" label="RFID标签" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="deviceId" label="称重设备ID" min-width="150" show-overflow-tooltip />
+        <el-table-column label="称重设备" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ deviceLabel(row.deviceId) }}</template>
+        </el-table-column>
         <el-table-column prop="weight" label="实测重量(kg)" width="120" />
         <el-table-column label="重量偏差" width="100">
           <template #default="{ row }">
@@ -140,8 +361,12 @@ async function handleMatchSubmit() {
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="parcelId" label="包裹ID" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="orderId" label="订单ID" min-width="150" show-overflow-tooltip />
+        <el-table-column label="包裹" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ parcelNo(row.parcelId) }}</template>
+        </el-table-column>
+        <el-table-column label="订单" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ orderNo(row.orderId) }}</template>
+        </el-table-column>
         <el-table-column label="匹配状态" width="100">
           <template #default="{ row }">
             <el-tag :type="INBOUND_MATCH_STATUS_TAG_TYPES[row.matchStatus as InboundMatchStatus]">
@@ -172,7 +397,7 @@ async function handleMatchSubmit() {
       <el-descriptions v-loading="detailLoading" :column="2" border>
         <el-descriptions-item label="记录ID">{{ detail?.id }}</el-descriptions-item>
         <el-descriptions-item label="RFID标签">{{ detail?.rfidTag }}</el-descriptions-item>
-        <el-descriptions-item label="称重设备ID">{{ detail?.deviceId ?? '-' }}</el-descriptions-item>
+        <el-descriptions-item label="称重设备">{{ deviceLabel(detail?.deviceId) }}</el-descriptions-item>
         <el-descriptions-item label="实测重量(kg)">{{ detail?.weight ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="重量偏差">
           {{ detail?.weightDeviation != null ? detail.weightDeviation + '%' : '-' }}
@@ -182,8 +407,8 @@ async function handleMatchSubmit() {
             {{ detail.matchStatusDesc ?? INBOUND_MATCH_STATUS_LABELS[detail.matchStatus as InboundMatchStatus] }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="包裹ID">{{ detail?.parcelId ?? '-' }}</el-descriptions-item>
-        <el-descriptions-item label="订单ID">{{ detail?.orderId ?? '-' }}</el-descriptions-item>
+        <el-descriptions-item label="包裹">{{ parcelNo(detail?.parcelId) }}</el-descriptions-item>
+        <el-descriptions-item label="订单">{{ orderNo(detail?.orderId) }}</el-descriptions-item>
         <el-descriptions-item label="设备采集时间">{{ detail?.deviceTime ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="入库时间">{{ detail?.createTime ?? '-' }}</el-descriptions-item>
       </el-descriptions>
@@ -200,15 +425,47 @@ async function handleMatchSubmit() {
       <el-alert
         type="info"
         :closable="false"
-        title="包裹ID留空并提交，表示确认无此标签"
+        title="包裹留空并提交，表示确认无此标签"
         class="match-tip"
       />
       <el-form :model="matchForm" label-width="110px">
-        <el-form-item label="包裹ID" prop="parcelId">
-          <el-input v-model="matchForm.parcelId" placeholder="请输入匹配到的包裹ID" />
+        <el-form-item label="包裹" prop="parcelId">
+          <el-select
+            v-model="matchForm.parcelId"
+            placeholder="搜索包裹编号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchParcels"
+            :loading="parcelLoading"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in parcelOptionsFor(matchForm.parcelId)"
+              :key="item.id"
+              :label="item.parcelNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
-        <el-form-item label="订单ID" prop="orderId">
-          <el-input v-model="matchForm.orderId" placeholder="选填，匹配到的订单ID" />
+        <el-form-item label="订单" prop="orderId">
+          <el-select
+            v-model="matchForm.orderId"
+            placeholder="选填，搜索订单号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchOrders"
+            :loading="orderLoading"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in orderOptionsFor(matchForm.orderId)"
+              :key="item.id"
+              :label="item.orderNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="申报重量(kg)" prop="declaredWeight">
           <el-input-number

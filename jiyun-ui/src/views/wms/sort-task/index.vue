@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import Pagination from '@/components/Pagination.vue'
 import { usePage } from '@/composables/usePage'
@@ -18,7 +18,15 @@ import {
   type SortTaskStatus,
   type SortTaskVO,
 } from '@/api/wms'
+import { getDevice, getDevicePage, type IotDevice } from '@/api/iot'
+import { getParcelBrief, getParcelPage, type ParcelBrief, type ParcelVO } from '@/api/order'
+import { getUserBrief, type UserOption } from '@/api/system'
 import { ROLE_CODES as R } from '@/utils/roles'
+/** iot_device.device_type：3 = 分拣执行 */
+const SORT_DEVICE_TYPE = 3
+/** 选择器只用到 id 与包裹编号，补选项时无需构造完整 ParcelVO */
+type ParcelOption = Pick<ParcelVO, 'id' | 'parcelNo'>
+
 const { loading, records, total, query, load, search, reset } = usePage<SortTaskVO, QuerySortTaskDTO>(
   getSortTaskPage,
   {
@@ -31,6 +39,138 @@ const { loading, records, total, query, load, search, reset } = usePage<SortTask
   },
 )
 
+/** 分拣设备一次拉 100 条，页面只让选不让填主键 */
+const sortDevices = ref<IotDevice[]>([])
+/** 不在这 100 条里的设备 id 单独补查后缓存，null 表示设备已经不存在了 */
+const deviceCache = reactive<Record<string, IotDevice | null>>({})
+/** 介入人姓名按当前页出现过的 id 批量取一次并缓存 */
+const userCache = reactive<Record<string, UserOption>>({})
+
+onMounted(async () => {
+  sortDevices.value = await getDevicePage({ deviceType: SORT_DEVICE_TYPE, number: 1, limit: 100 }).then(
+    (res) => res.records,
+    () => [],
+  )
+})
+
+function deviceLabel(id?: string | null) {
+  if (!id) {
+    return '-'
+  }
+  const device = sortDevices.value.find((item) => item.id === id) ?? deviceCache[id] ?? undefined
+  return device ? `${device.deviceName}（${device.deviceCode}）` : id
+}
+
+/** 已选中但没加载到列表里的设备要补进选项，否则选择器只显示主键 */
+function deviceOptionsFor(selectedId?: string) {
+  const options = sortDevices.value.map((item) => ({
+    id: item.id,
+    label: `${item.deviceName}（${item.deviceCode}）`,
+  }))
+  if (selectedId && !options.some((item) => item.id === selectedId)) {
+    options.unshift({ id: selectedId, label: deviceLabel(selectedId) })
+  }
+  return options
+}
+
+async function resolveDevices(ids: Array<string | null | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter(
+    (id) => !(id in deviceCache) && !sortDevices.value.some((item) => item.id === id),
+  )
+  await Promise.all(
+    pending.map((id) =>
+      getDevice(id).then(
+        (device) => {
+          deviceCache[id] = device
+        },
+        () => {
+          deviceCache[id] = null
+        },
+      ),
+    ),
+  )
+}
+
+async function resolveUsers(ids: Array<string | null | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter((id) => !(id in userCache))
+  if (pending.length === 0) {
+    return
+  }
+
+  const list = await getUserBrief(pending).catch(() => [])
+  list.forEach((user) => {
+    userCache[user.id] = user
+  })
+  // 查不到的（账号已注销）也占位，否则每次翻页都会重复请求同一批 id
+  pending.forEach((id) => {
+    userCache[id] ??= { id, username: '' }
+  })
+}
+
+function userName(id?: string | null) {
+  if (!id) {
+    return '-'
+  }
+  const user = userCache[id]
+  return (user && (user.realName || user.username)) || id
+}
+
+/**
+ * 分拣任务表只存 parcelId 主键，包裹编号要回订单库批量取。
+ * 按当前页出现过的 id 解析一次并缓存，避免逐行请求。
+ */
+const parcelCache = reactive<Record<string, ParcelBrief>>({})
+
+async function resolveParcels(ids: Array<string | null | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter((id) => !(id in parcelCache))
+  if (pending.length === 0) {
+    return
+  }
+
+  const list = await getParcelBrief(pending).catch(() => [])
+  list.forEach((parcel) => {
+    parcelCache[parcel.id] = parcel
+  })
+  // 查不到的（越权或已删）也占位，否则每次翻页都会重复请求同一批 id
+  pending.forEach((id) => {
+    parcelCache[id] ??= { id, parcelNo: '' }
+  })
+}
+
+function parcelNo(id?: string | null) {
+  if (!id) {
+    return '-'
+  }
+  return parcelCache[id]?.parcelNo || id
+}
+
+/** 包裹可能上千，选择器走包裹编号远程搜索而不是把名册全拉下来 */
+const parcelOptions = ref<ParcelOption[]>([])
+const parcelLoading = ref(false)
+
+function searchParcels(keyword: string) {
+  parcelLoading.value = true
+  getParcelPage({ number: 1, limit: 50, parcelNo: keyword || undefined })
+    .then((page) => {
+      parcelOptions.value = page.records
+    })
+    .catch(() => {
+      parcelOptions.value = []
+    })
+    .finally(() => {
+      parcelLoading.value = false
+    })
+}
+
+/** 已选中但不在搜索结果里的包裹要补进选项，否则选择器只显示主键 */
+function parcelOptionsFor(selectedId?: string | null) {
+  const cached = selectedId ? parcelCache[selectedId] : undefined
+  if (!cached || !cached.parcelNo || parcelOptions.value.some((item) => item.id === cached.id)) {
+    return parcelOptions.value
+  }
+  return [{ id: cached.id, parcelNo: cached.parcelNo }, ...parcelOptions.value]
+}
+
 const createVisible = ref(false)
 const createSubmitting = ref(false)
 const createFormRef = ref<FormInstance>()
@@ -42,13 +182,14 @@ const createForm = reactive<SortTaskCreateDTO>({
 })
 
 const createRules: FormRules<SortTaskCreateDTO> = {
-  parcelId: [{ required: true, message: '请输入包裹ID', trigger: 'blur' }],
-  deviceId: [{ required: true, message: '请输入分拣设备ID', trigger: 'blur' }],
+  parcelId: [{ required: true, message: '请选择包裹', trigger: 'change' }],
+  deviceId: [{ required: true, message: '请选择分拣设备', trigger: 'change' }],
   channelNo: [{ required: true, message: '请选择目标通道号', trigger: 'change' }],
 }
 
 function openCreate() {
   Object.assign(createForm, { parcelId: '', deviceId: '', channelNo: undefined })
+  searchParcels('')
   createVisible.value = true
   createFormRef.value?.clearValidate()
 }
@@ -137,6 +278,29 @@ async function openDetail(row: SortTaskVO) {
   }
 }
 
+/** 当前页出现过的设备、介入人与包裹 id 批量解析并缓存，避免逐行请求 */
+watch(
+  records,
+  (rows) => {
+    resolveDevices(rows.map((row) => row.deviceId))
+    resolveUsers(rows.map((row) => row.interveneUserId))
+    resolveParcels(rows.map((row) => row.parcelId))
+  },
+  { immediate: true },
+)
+watch(
+  detail,
+  (value) => {
+    resolveUsers([value?.interveneUserId])
+    resolveParcels([value?.parcelId])
+  },
+)
+watch([() => query.deviceId, () => createForm.deviceId], ([queryId, bindId]) => resolveDevices([queryId, bindId]))
+watch(
+  [() => query.parcelId, () => createForm.parcelId],
+  ([queryId, bindId]) => resolveParcels([queryId, bindId]),
+)
+
 function canIssue(row: SortTaskVO) {
   return row.status === SORT_TASK_STATUS.QUEUED
 }
@@ -157,11 +321,29 @@ function canCancel(row: SortTaskVO) {
         <el-form-item label="任务编号">
           <el-input v-model="query.taskNo" placeholder="请输入任务编号" clearable @keyup.enter="search()" />
         </el-form-item>
-        <el-form-item label="包裹ID">
-          <el-input v-model="query.parcelId" placeholder="请输入包裹ID" clearable style="width: 170px" />
+        <el-form-item label="包裹">
+          <el-select
+            v-model="query.parcelId"
+            placeholder="搜索包裹编号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchParcels"
+            :loading="parcelLoading"
+            style="width: 200px"
+          >
+            <el-option
+              v-for="item in parcelOptionsFor(query.parcelId)"
+              :key="item.id"
+              :label="item.parcelNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
-        <el-form-item label="设备ID">
-          <el-input v-model="query.deviceId" placeholder="请输入分拣设备ID" clearable style="width: 170px" />
+        <el-form-item label="分拣设备">
+          <el-select v-model="query.deviceId" placeholder="全部" filterable clearable style="width: 220px">
+            <el-option v-for="item in deviceOptionsFor(query.deviceId)" :key="item.id" :label="item.label" :value="item.id" />
+          </el-select>
         </el-form-item>
         <el-form-item label="任务状态">
           <el-select v-model="query.status" placeholder="全部" clearable style="width: 130px">
@@ -207,8 +389,12 @@ function canCancel(row: SortTaskVO) {
       </div>
       <el-table v-loading="loading" :data="records" stripe>
         <el-table-column prop="taskNo" label="任务编号" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="parcelId" label="包裹ID" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="deviceId" label="设备ID" min-width="150" show-overflow-tooltip />
+        <el-table-column label="包裹" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ parcelNo(row.parcelId) }}</template>
+        </el-table-column>
+        <el-table-column label="设备" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ deviceLabel(row.deviceId) }}</template>
+        </el-table-column>
         <el-table-column prop="channelNo" label="通道号" width="80" />
         <el-table-column prop="channelName" label="通道名称" min-width="110" show-overflow-tooltip />
         <el-table-column label="状态" width="100">
@@ -238,11 +424,34 @@ function canCancel(row: SortTaskVO) {
 
     <el-dialog v-model="createVisible" title="创建分拣任务" width="480px" destroy-on-close>
       <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="110px">
-        <el-form-item label="包裹ID" prop="parcelId">
-          <el-input v-model="createForm.parcelId" placeholder="请输入包裹ID" />
+        <el-form-item label="包裹" prop="parcelId">
+          <el-select
+            v-model="createForm.parcelId"
+            placeholder="搜索包裹编号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchParcels"
+            :loading="parcelLoading"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in parcelOptionsFor(createForm.parcelId)"
+              :key="item.id"
+              :label="item.parcelNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
-        <el-form-item label="分拣设备ID" prop="deviceId">
-          <el-input v-model="createForm.deviceId" placeholder="请输入分拣设备ID" />
+        <el-form-item label="分拣设备" prop="deviceId">
+          <el-select v-model="createForm.deviceId" placeholder="请选择分拣设备" filterable clearable style="width: 100%">
+            <el-option
+              v-for="item in deviceOptionsFor(createForm.deviceId)"
+              :key="item.id"
+              :label="item.label"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="目标通道号" prop="channelNo">
           <el-select v-model="createForm.channelNo" placeholder="请选择通道号" style="width: 100%">
@@ -261,7 +470,7 @@ function canCancel(row: SortTaskVO) {
     <el-dialog v-model="handleVisible" :title="handleTitles[handleMode]" width="480px" destroy-on-close>
       <el-descriptions v-if="handleCurrent" :column="1" border class="handle-desc">
         <el-descriptions-item label="任务编号">{{ handleCurrent.taskNo }}</el-descriptions-item>
-        <el-descriptions-item label="包裹ID">{{ handleCurrent.parcelId ?? '-' }}</el-descriptions-item>
+        <el-descriptions-item label="包裹">{{ parcelNo(handleCurrent.parcelId) }}</el-descriptions-item>
         <el-descriptions-item label="当前状态">
           {{ SORT_TASK_STATUS_LABELS[handleCurrent.status as SortTaskStatus] ?? handleCurrent.statusDesc }}
         </el-descriptions-item>
@@ -287,8 +496,8 @@ function canCancel(row: SortTaskVO) {
       <el-descriptions v-loading="detailLoading" :column="2" border>
         <el-descriptions-item label="任务ID">{{ detail?.id }}</el-descriptions-item>
         <el-descriptions-item label="任务编号">{{ detail?.taskNo }}</el-descriptions-item>
-        <el-descriptions-item label="包裹ID">{{ detail?.parcelId ?? '-' }}</el-descriptions-item>
-        <el-descriptions-item label="设备ID">{{ detail?.deviceId ?? '-' }}</el-descriptions-item>
+        <el-descriptions-item label="包裹">{{ parcelNo(detail?.parcelId) }}</el-descriptions-item>
+        <el-descriptions-item label="设备">{{ deviceLabel(detail?.deviceId) }}</el-descriptions-item>
         <el-descriptions-item label="通道号">{{ detail?.channelNo ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="通道名称">{{ detail?.channelName ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="状态">
@@ -296,7 +505,7 @@ function canCancel(row: SortTaskVO) {
             {{ detail.statusDesc ?? SORT_TASK_STATUS_LABELS[detail.status as SortTaskStatus] }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="介入人ID">{{ detail?.interveneUserId ?? '-' }}</el-descriptions-item>
+        <el-descriptions-item label="介入人">{{ userName(detail?.interveneUserId) }}</el-descriptions-item>
         <el-descriptions-item label="下发主题">{{ detail?.cmdTopic ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="回报主题">{{ detail?.resultTopic ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="下发指令" :span="2">{{ detail?.cmdPayload ?? '-' }}</el-descriptions-item>

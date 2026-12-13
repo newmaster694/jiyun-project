@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import Pagination from '@/components/Pagination.vue'
 import { usePage } from '@/composables/usePage'
@@ -8,13 +8,18 @@ import {
   PARCEL_STATUS_OPTIONS,
   bindParcelRfid,
   createParcel,
+  getOrderBrief,
+  getOrderPage,
   getParcelPage,
   parcelStatusOption,
   updateParcel,
+  type OrderBrief,
+  type OrderVO,
   type ParcelDTO,
   type ParcelVO,
   type QueryParcelDTO,
 } from '@/api/order'
+import { getLocationPage, type Location } from '@/api/wms'
 import { TRACK_NODE_OPTIONS, dictLabel, getTrackByParcel, type TrackVO } from '@/api/logistics'
 import { ROLE_CODES as R } from '@/utils/roles'
 const { loading, records, total, query, load, search, reset } = usePage<ParcelVO, QueryParcelDTO>(getParcelPage, {
@@ -40,10 +45,84 @@ const form = reactive<ParcelDTO>({
 })
 
 const rules: FormRules<ParcelDTO> = {
-  orderId: [{ required: true, message: '请输入所属订单ID', trigger: 'blur' }],
+  orderId: [{ required: true, message: '请选择所属订单', trigger: 'change' }],
   rfidTag: [{ max: 64, message: 'RFID标签最大支持64个字符', trigger: 'blur' }],
   goodsName: [{ max: 100, message: '货品名称最大支持100个字符', trigger: 'blur' }],
   category: [{ max: 50, message: '品类最大支持50个字符', trigger: 'blur' }],
+}
+
+/**
+ * 包裹表只存 orderId / locationId 主键，单号和库位编码要回订单库与仓库库批量取。
+ * 按当前页出现过的 id 解析一次并缓存，避免逐行请求。
+ */
+const orderCache = reactive<Record<string, OrderBrief>>({})
+const orderOptions = ref<OrderVO[]>([])
+const orderLoading = ref(false)
+const locationCodes = reactive<Record<string, string>>({})
+
+async function resolveOrders(ids: Array<string | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter((id) => !(id in orderCache))
+  if (pending.length === 0) {
+    return
+  }
+  
+  const list = await getOrderBrief(pending).catch(() => [])
+  list.forEach((order) => {
+    orderCache[order.id] = order
+  })
+  // 查不到的（越权或已删）也占位，否则每次翻页都会重复请求同一批 id
+  pending.forEach((id) => {
+    orderCache[id] ??= { id, orderNo: '' }
+  })
+}
+
+watch(
+  records,
+  (rows) => resolveOrders(rows.map((row) => row.orderId)),
+  { immediate: true },
+)
+
+function orderNo(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  return orderCache[id]?.orderNo || id
+}
+
+function locationCode(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  return locationCodes[id] || id
+}
+
+onMounted(async () => {
+  const page = await getLocationPage({ number: 1, limit: 100 }).catch(() => undefined)
+  ;(page?.records ?? []).forEach((item: Location) => {
+    locationCodes[item.id] = item.locationCode
+  })
+})
+
+/** 订单量大，选择器走订单号远程搜索而不是整表下拉 */
+async function searchOrders(keyword: string) {
+  orderLoading.value = true
+  try {
+    const page = await getOrderPage({ number: 1, limit: 50, orderNo: keyword || undefined })
+    orderOptions.value = page.records
+  } catch {
+    orderOptions.value = []
+  } finally {
+    orderLoading.value = false
+  }
+}
+
+/** 已选中但不在搜索结果里的订单要补进选项，否则选择器只显示主键 */
+function orderOptionsFor(selectedId?: string) {
+  const cached = selectedId ? orderCache[selectedId] : undefined
+  if (!cached || !cached.orderNo || orderOptions.value.some((item) => item.id === cached.id)) {
+    return orderOptions.value
+  }
+  return [{ id: cached.id, orderNo: cached.orderNo } as OrderVO, ...orderOptions.value]
 }
 
 const rfidVisible = ref(false)
@@ -69,6 +148,7 @@ function openCreate() {
     goodsName: '',
     category: '',
   })
+  searchOrders('')
   dialogVisible.value = true
   formRef.value?.clearValidate()
 }
@@ -151,8 +231,24 @@ async function openDetails(row: ParcelVO) {
         <el-form-item label="包裹编号">
           <el-input v-model="query.parcelNo" placeholder="请输入包裹编号" clearable style="width: 170px" />
         </el-form-item>
-        <el-form-item label="订单ID">
-          <el-input v-model="query.orderId" placeholder="请输入订单ID" clearable style="width: 150px" />
+        <el-form-item label="所属订单">
+          <el-select
+            v-model="query.orderId"
+            placeholder="搜索订单号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchOrders"
+            :loading="orderLoading"
+            style="width: 200px"
+          >
+            <el-option
+              v-for="item in orderOptionsFor(query.orderId)"
+              :key="item.id"
+              :label="item.orderNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="RFID标签">
           <el-input v-model="query.rfidTag" placeholder="请输入RFID标签" clearable style="width: 160px" />
@@ -188,7 +284,9 @@ async function openDetails(row: ParcelVO) {
 
       <el-table v-loading="loading" :data="records" stripe>
         <el-table-column prop="parcelNo" label="包裹编号" min-width="170" />
-        <el-table-column prop="orderId" label="订单ID" width="90" />
+        <el-table-column label="所属订单" min-width="170" show-overflow-tooltip>
+          <template #default="{ row }">{{ orderNo(row.orderId) }}</template>
+        </el-table-column>
         <el-table-column prop="rfidTag" label="RFID标签" width="140" />
         <el-table-column prop="goodsName" label="货品名称" min-width="120" show-overflow-tooltip />
         <el-table-column prop="category" label="品类" width="90" />
@@ -225,8 +323,24 @@ async function openDetails(row: ParcelVO) {
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="560px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
-        <el-form-item label="所属订单ID" prop="orderId">
-          <el-input v-model="form.orderId" placeholder="请输入订单ID" :disabled="!!form.id" />
+        <el-form-item label="所属订单" prop="orderId">
+          <el-select
+            v-model="form.orderId"
+            placeholder="搜索订单号"
+            filterable
+            remote
+            :remote-method="searchOrders"
+            :loading="orderLoading"
+            :disabled="!!form.id"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in orderOptionsFor(form.orderId)"
+              :key="item.id"
+              :label="item.orderNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="货品名称" prop="goodsName">
           <el-input v-model="form.goodsName" placeholder="请输入货品名称" maxlength="100" />
@@ -271,7 +385,7 @@ async function openDetails(row: ParcelVO) {
     <el-dialog v-model="detailsVisible" title="包裹详情" width="680px">
       <el-descriptions v-if="details" :column="2" border>
         <el-descriptions-item label="包裹编号">{{ details.parcelNo }}</el-descriptions-item>
-        <el-descriptions-item label="所属订单">{{ details.orderId }}</el-descriptions-item>
+        <el-descriptions-item label="所属订单">{{ orderNo(details.orderId) }}</el-descriptions-item>
         <el-descriptions-item label="RFID标签">{{ details.rfidTag ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="状态">
           <el-tag :type="parcelStatusOption(details.status).tag">
@@ -287,7 +401,7 @@ async function openDetails(row: ParcelVO) {
           <el-tag v-if="details.weightAbnormal" type="danger">异常</el-tag>
           <el-tag v-else type="success">正常</el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="当前库位">{{ details.locationId ?? '-' }}</el-descriptions-item>
+        <el-descriptions-item label="当前库位">{{ locationCode(details.locationId) }}</el-descriptions-item>
         <el-descriptions-item label="分拣通道">{{ details.sortChannel ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="创建时间">{{ details.createTime }}</el-descriptions-item>
         <el-descriptions-item label="更新时间">{{ details.updateTime }}</el-descriptions-item>

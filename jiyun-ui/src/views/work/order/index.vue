@@ -4,6 +4,9 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { usePage } from '@/composables/usePage'
 import Pagination from '@/components/Pagination.vue'
 import { getUserPage, type SysUserItem } from '@/api/system'
+import { getParcelPage } from '@/api/order'
+import { getDevicePage } from '@/api/iot'
+import { getInventoryPage } from '@/api/wms'
 import {
   assignWorkOrder,
   closeWorkOrder,
@@ -118,6 +121,50 @@ function emptyCreateForm(): CreateWorkOrderForm {
 }
 
 const createForm = ref<CreateWorkOrderForm>(emptyCreateForm())
+
+/**
+ * 关联业务对象按业务类型换数据源，让人挑而不是手填主键：
+ * 填错的 bizId 不会报错，只会让工单指向一个不存在的包裹或设备。
+ */
+const bizOptions = ref<Array<{ id: string; label: string }>>([])
+const bizLoading = ref(false)
+
+async function searchBizIds(keyword: string) {
+  const bizType = createForm.value.bizType
+  if (!bizType) {
+    bizOptions.value = []
+    return
+  }
+  
+  bizLoading.value = true
+  try {
+    if (bizType === 'PARCEL') {
+      const page = await getParcelPage({ number: 1, limit: 50, parcelNo: keyword || undefined })
+      bizOptions.value = page.records.map((item) => ({
+        id: item.id,
+        label: item.goodsName ? `${item.parcelNo} · ${item.goodsName}` : item.parcelNo,
+      }))
+    } else if (bizType === 'DEVICE') {
+      const page = await getDevicePage({ number: 1, limit: 50, deviceName: keyword || undefined })
+      bizOptions.value = page.records.map((item) => ({ id: item.id, label: `${item.deviceName}（${item.deviceCode}）` }))
+    } else if (bizType === 'INVENTORY') {
+      const page = await getInventoryPage({ number: 1, limit: 50, skuName: keyword || undefined })
+      bizOptions.value = page.records.map((item) => ({ id: item.id, label: `${item.skuName}（${item.skuCode}）` }))
+    } else {
+      bizOptions.value = []
+    }
+  } finally {
+    bizLoading.value = false
+  }
+}
+
+function handleBizTypeChange() {
+  createForm.value.bizId = ''
+  bizOptions.value = []
+  if (createForm.value.bizType) {
+    searchBizIds('')
+  }
+}
 
 const createRules = reactive<FormRules<CreateWorkOrderForm>>({
   woType: [{ required: true, message: '请选择工单类型', trigger: 'change' }],
@@ -445,14 +492,32 @@ function userLabel(id?: string) {
           />
         </el-form-item>
         <el-form-item label="业务类型" prop="bizType">
-          <el-select v-model="createForm.bizType" placeholder="请选择关联业务类型" clearable style="width: 100%">
+          <el-select
+            v-model="createForm.bizType"
+            placeholder="请选择关联业务类型"
+            clearable
+            style="width: 100%"
+            @change="handleBizTypeChange"
+          >
             <el-option label="包裹（PARCEL）" value="PARCEL" />
             <el-option label="设备（DEVICE）" value="DEVICE" />
             <el-option label="库存（INVENTORY）" value="INVENTORY" />
           </el-select>
         </el-form-item>
-        <el-form-item label="业务ID" prop="bizId">
-          <el-input v-model="createForm.bizId" placeholder="请输入关联业务ID" />
+        <el-form-item label="关联业务" prop="bizId">
+          <el-select
+            v-model="createForm.bizId"
+            :placeholder="createForm.bizType ? '搜索编号或名称' : '请先选择业务类型'"
+            filterable
+            remote
+            clearable
+            :disabled="!createForm.bizType"
+            :remote-method="searchBizIds"
+            :loading="bizLoading"
+            style="width: 100%"
+          >
+            <el-option v-for="item in bizOptions" :key="item.id" :label="item.label" :value="item.id" />
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>

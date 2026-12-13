@@ -7,11 +7,13 @@ import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
+import com.jiyun.order.domain.dto.BriefIdsDTO;
 import com.jiyun.order.domain.dto.ParcelAdvanceDTO;
 import com.jiyun.order.domain.dto.ParcelBindRfidDTO;
 import com.jiyun.order.domain.dto.ParcelDTO;
 import com.jiyun.order.domain.dto.ParcelWeighDTO;
 import com.jiyun.order.domain.dto.QueryParcelDTO;
+import com.jiyun.order.domain.vo.ParcelBriefVO;
 import com.jiyun.order.domain.vo.ParcelMatchVO;
 import com.jiyun.order.domain.vo.ParcelVO;
 import com.jiyun.order.service.IParcelService;
@@ -89,6 +91,14 @@ public class ParcelController {
 	                                                  QueryParcelDTO condition) {
 		PageResult<ParcelVO> result = parcelService.getParcelPage(number, limit, condition);
 		return Result.success("查询成功", result);
+	}
+	
+	/**
+	 * 按 id 批量取包裹简报：前端把入库、分拣、运单里出现的 parcelId 翻成包裹编号
+	 */
+	@PostMapping("/brief")
+	public Result<List<ParcelBriefVO>> listBrief(@RequestBody @Validated BriefIdsDTO briefIdsDTO) {
+		return Result.success("查询成功", parcelService.listBrief(briefIdsDTO.ids()));
 	}
 	
 	/**

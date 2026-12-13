@@ -37,6 +37,9 @@ import {
   type RouteStopVO,
   type VehicleVO,
 } from '@/api/logistics'
+import { getDevicePage, type IotDevice } from '@/api/iot'
+import { getOrderPage, type OrderBrief } from '@/api/order'
+import { getWarehouseEnabledList, type Warehouse } from '@/api/wms'
 import { ROLE_CODES as R } from '@/utils/roles'
 const CHINA_GEO_URL = 'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json'
 
@@ -61,6 +64,55 @@ watch(dateRange, (value) => {
 const riderOptions = ref<RiderVO[]>([])
 const vehicleOptions = ref<VehicleVO[]>([])
 
+/** 仓库列表不分页，取一次本地翻名，避免逐行请求 */
+const warehouseList = ref<Warehouse[]>([])
+
+function warehouseName(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  return warehouseList.value.find((item) => item.id === id)?.warehouseName ?? id
+}
+
+/** 告警触发设备数量可控，取一次本地供选择器下拉，避免逐行请求 */
+const deviceList = ref<IotDevice[]>([])
+
+/**
+ * 配送点手填订单主键易出错，改成远程搜索选择器。
+ * 订单可能上千，按关键词分页搜，选中结果写入缓存，
+ * 保证切换搜索词后已选订单仍能显示订单号而不是裸主键。
+ */
+const orderCache = reactive<Record<string, OrderBrief>>({})
+const orderOptions = ref<OrderBrief[]>([])
+const orderLoading = ref(false)
+
+function searchOrders(keyword: string) {
+  orderLoading.value = true
+  getOrderPage({ number: 1, limit: 20, orderNo: keyword || undefined })
+    .then((res) => {
+      const list = res.records.map((item) => ({ id: item.id, orderNo: item.orderNo }))
+      list.forEach((item) => {
+        orderCache[item.id] = item
+      })
+      orderOptions.value = list
+    })
+    .catch(() => {
+      orderOptions.value = []
+    })
+    .finally(() => {
+      orderLoading.value = false
+    })
+}
+
+/** 已选中但不在当前搜索结果里的订单要补进选项，否则选择器只显示主键 */
+function orderOptionsFor(selectedId?: string) {
+  const cached = selectedId ? orderCache[selectedId] : undefined
+  if (!cached || !cached.orderNo || orderOptions.value.some((item) => item.id === cached.id)) {
+    return orderOptions.value
+  }
+  return [cached, ...orderOptions.value]
+}
+
 const createVisible = ref(false)
 const createSubmitting = ref(false)
 const createFormRef = ref<FormInstance>()
@@ -76,7 +128,7 @@ const createForm = reactive<RoutePlanForm>({
   stops: [],
 })
 const createRules: FormRules<RoutePlanForm> = {
-  warehouseId: [{ required: true, message: '请输入出发仓库ID', trigger: 'blur' }],
+  warehouseId: [{ required: true, message: '请选择出发仓库', trigger: 'change' }],
   warehouseLng: [{ required: true, message: '请输入出发仓库经度', trigger: 'blur' }],
   warehouseLat: [{ required: true, message: '请输入出发仓库纬度', trigger: 'blur' }],
   algorithm: [{ required: true, message: '请选择路径规划策略', trigger: 'change' }],
@@ -111,10 +163,13 @@ function handleReset() {
 
 onMounted(async () => {
   window.addEventListener('resize', handleResize)
+  warehouseList.value = await getWarehouseEnabledList().catch(() => [])
   const riderRes = await getRiderPage({ number: 1, limit: 100 }).catch(() => undefined)
   riderOptions.value = riderRes?.records ?? []
   const vehicleRes = await getVehiclePage({ number: 1, limit: 100 }).catch(() => undefined)
   vehicleOptions.value = vehicleRes?.records ?? []
+  const deviceRes = await getDevicePage({ number: 1, limit: 100 }).catch(() => undefined)
+  deviceList.value = deviceRes?.records ?? []
   await loadChinaMap()
 })
 
@@ -347,7 +402,7 @@ async function submitCreate() {
     (item) => !item.orderId || !item.address || typeof item.longitude !== 'number' || typeof item.latitude !== 'number',
   )
   if (invalid) {
-    ElMessage.warning('配送点的订单ID、地址与经纬度均为必填')
+    ElMessage.warning('配送点的订单、地址与经纬度均为必填')
     return
   }
   createSubmitting.value = true
@@ -487,8 +542,15 @@ async function saveOrder() {
         <el-form-item label="方案编号">
           <el-input v-model="query.planNo" placeholder="请输入方案编号" clearable style="width: 170px" />
         </el-form-item>
-        <el-form-item label="仓库ID">
-          <el-input v-model="query.warehouseId" placeholder="请输入仓库ID" clearable style="width: 150px" />
+        <el-form-item label="出发仓库">
+          <el-select v-model="query.warehouseId" placeholder="全部" filterable clearable style="width: 180px">
+            <el-option
+              v-for="item in warehouseList"
+              :key="item.id"
+              :label="`${item.warehouseName}（${item.warehouseCode}）`"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="骑手">
           <el-select v-model="query.riderId" placeholder="全部" clearable filterable style="width: 150px">
@@ -532,7 +594,9 @@ async function saveOrder() {
 
       <el-table v-loading="loading" :data="records" stripe>
         <el-table-column prop="planNo" label="方案编号" min-width="180" />
-        <el-table-column prop="warehouseId" label="出发仓库" width="90" />
+        <el-table-column label="出发仓库" min-width="110" show-overflow-tooltip>
+          <template #default="{ row }">{{ warehouseName(row.warehouseId) }}</template>
+        </el-table-column>
         <el-table-column label="骑手" width="110">
           <template #default="{ row }">{{ row.riderName ?? '-' }}</template>
         </el-table-column>
@@ -585,8 +649,15 @@ async function saveOrder() {
       <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="120px">
         <el-row :gutter="12">
           <el-col :span="8">
-            <el-form-item label="出发仓库ID" prop="warehouseId">
-              <el-input v-model="createForm.warehouseId" placeholder="请输入仓库ID" />
+            <el-form-item label="出发仓库" prop="warehouseId">
+              <el-select v-model="createForm.warehouseId" placeholder="请选择出发仓库" filterable style="width: 100%">
+                <el-option
+                  v-for="item in warehouseList"
+                  :key="item.id"
+                  :label="`${item.warehouseName}（${item.warehouseCode}）`"
+                  :value="item.id"
+                />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -658,8 +729,15 @@ async function saveOrder() {
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="触发设备ID" prop="deviceId">
-              <el-input v-model="createForm.deviceId" placeholder="硬件按键触发时填写" />
+            <el-form-item label="触发设备" prop="deviceId">
+              <el-select v-model="createForm.deviceId" placeholder="硬件按键触发时选择，可空" clearable filterable style="width: 100%">
+                <el-option
+                  v-for="item in deviceList"
+                  :key="item.id"
+                  :label="`${item.deviceName}（${item.deviceCode}）`"
+                  :value="item.id"
+                />
+              </el-select>
             </el-form-item>
           </el-col>
         </el-row>
@@ -670,9 +748,25 @@ async function saveOrder() {
               <el-icon><Plus /></el-icon>添加配送点
             </el-button>
             <el-table :data="createForm.stops" size="small" border style="margin-top: 8px">
-              <el-table-column label="订单ID" width="120">
+              <el-table-column label="订单" width="200">
                 <template #default="{ row }">
-                  <el-input v-model="row.orderId" placeholder="订单ID" />
+                  <el-select
+                    v-model="row.orderId"
+                    placeholder="搜索订单号"
+                    filterable
+                    remote
+                    clearable
+                    :remote-method="searchOrders"
+                    :loading="orderLoading"
+                    style="width: 100%"
+                  >
+                    <el-option
+                      v-for="item in orderOptionsFor(row.orderId)"
+                      :key="item.id"
+                      :label="item.orderNo"
+                      :value="item.id"
+                    />
+                  </el-select>
                 </template>
               </el-table-column>
               <el-table-column label="配送地址" min-width="200">
@@ -746,7 +840,7 @@ async function saveOrder() {
               {{ routePlanStatusOption(detail.status).label }}
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="出发仓库">{{ detail.warehouseId }}</el-descriptions-item>
+          <el-descriptions-item label="出发仓库">{{ warehouseName(detail.warehouseId) }}</el-descriptions-item>
           <el-descriptions-item label="规划策略">
             {{ ROUTE_ALGORITHM_OPTIONS.find((item) => item.value === detail?.algorithm)?.label ?? detail?.algorithm ?? '-' }}
           </el-descriptions-item>

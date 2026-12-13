@@ -20,6 +20,7 @@ import com.jiyun.order.domain.entity.Order;
 import com.jiyun.order.domain.enums.OrderStatus;
 import com.jiyun.order.domain.enums.ParcelAction;
 import com.jiyun.order.domain.enums.ParcelStatus;
+import com.jiyun.order.domain.vo.ParcelBriefVO;
 import com.jiyun.order.domain.vo.ParcelMatchVO;
 import com.jiyun.order.domain.vo.ParcelVO;
 import com.jiyun.order.feign.LogisticsTrackClient;
@@ -292,5 +293,16 @@ public class ParcelServiceImpl implements IParcelService {
 		ParcelVO vo = BeanUtil.copyProperties(parcel, ParcelVO.class);
 		vo.setStatusDesc(ParcelStatus.of(parcel.getStatus()).getDesc());
 		return vo;
+	}
+	
+	@Override
+	public List<ParcelBriefVO> listBrief(List<Long> ids) {
+		LambdaQueryWrapper<Parcel> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.in(Parcel::getId, ids)
+				.select(Parcel::getId, Parcel::getParcelNo, Parcel::getOrderId, Parcel::getGoodsName);
+		
+		return omsParcelMapper.selectList(queryWrapper).stream()
+				.map(item -> new ParcelBriefVO(item.getId(), item.getParcelNo(), item.getOrderId(), item.getGoodsName()))
+				.toList();
 	}
 }

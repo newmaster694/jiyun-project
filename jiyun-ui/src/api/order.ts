@@ -247,3 +247,33 @@ export function getParcelPage(params: PageQuery & QueryParcelDTO): Promise<PageR
 export function getParcelDetails(id: string): Promise<ParcelVO> {
   return get<ParcelVO>(`/order/parcel/${id}`)
 }
+
+/** 对应后端 OrderBriefVO */
+export interface OrderBrief {
+  id: string
+  orderNo: string
+  customerId?: string
+  warehouseId?: string
+  status?: number
+}
+
+/** 对应后端 ParcelBriefVO */
+export interface ParcelBrief {
+  id: string
+  parcelNo: string
+  orderId?: string
+  goodsName?: string
+}
+
+/**
+ * 按 id 批量取订单简报，把其它表里的 orderId 主键翻成订单号。
+ * 单次上限 200，且受数据权限过滤：查不到的 id 需要调用方回退显示原主键。
+ */
+export function getOrderBrief(ids: string[]): Promise<OrderBrief[]> {
+  return post<OrderBrief[]>('/order/brief', { ids })
+}
+
+/** 按 id 批量取包裹简报，把 parcelId 翻成包裹编号 */
+export function getParcelBrief(ids: string[]): Promise<ParcelBrief[]> {
+  return post<ParcelBrief[]>('/order/parcel/brief', { ids })
+}

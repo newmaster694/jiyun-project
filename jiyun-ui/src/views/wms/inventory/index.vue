@@ -25,6 +25,7 @@ import {
   type Warehouse,
 } from '@/api/wms'
 import { ROLE_CODES as R } from '@/utils/roles'
+import { getParcelPage, type ParcelVO } from '@/api/order'
 const { loading, records, total, query, load, search, reset } = usePage<InventoryVO, QueryInventoryDTO>(
   getInventoryPage,
   { warehouseId: undefined, skuCode: '', skuName: '', category: '', belowSafety: undefined },
@@ -162,6 +163,24 @@ const changeForm = reactive({
   remark: '',
 })
 
+/** 关联包裹是选填项，按包裹编号远程搜索而不是手填主键 */
+const parcelOptions = ref<ParcelVO[]>([])
+const parcelLoading = ref(false)
+
+function searchParcels(keyword: string) {
+  parcelLoading.value = true
+  getParcelPage({ number: 1, limit: 50, parcelNo: keyword || undefined })
+    .then((page) => {
+      parcelOptions.value = page.records
+    })
+    .catch(() => {
+      parcelOptions.value = []
+    })
+    .finally(() => {
+      parcelLoading.value = false
+    })
+}
+
 const changeRules: FormRules = {
   quantity: [{ required: true, type: 'number', min: 1, message: '数量最小为1', trigger: 'blur' }],
 }
@@ -170,6 +189,7 @@ function openChange(row: InventoryVO, mode: 'in' | 'out') {
   changeMode.value = mode
   changeCurrent.value = row
   Object.assign(changeForm, { inventoryId: row.id, quantity: 1, parcelId: '', remark: '' })
+  searchParcels('')
   changeVisible.value = true
   changeFormRef.value?.clearValidate()
 }
@@ -501,8 +521,24 @@ function handleAlertReplenish(row: InventoryVO) {
         <el-form-item label="数量" prop="quantity">
           <el-input-number v-model="changeForm.quantity" :min="1" :precision="0" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="关联包裹ID" prop="parcelId">
-          <el-input v-model="changeForm.parcelId" placeholder="选填，关联的包裹ID" />
+        <el-form-item label="关联包裹" prop="parcelId">
+          <el-select
+            v-model="changeForm.parcelId"
+            placeholder="选填，搜索包裹编号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchParcels"
+            :loading="parcelLoading"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in parcelOptions"
+              :key="item.id"
+              :label="item.goodsName ? `${item.parcelNo} · ${item.goodsName}` : item.parcelNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="备注" prop="remark">
           <el-input v-model="changeForm.remark" type="textarea" :rows="2" maxlength="255" placeholder="选填" />

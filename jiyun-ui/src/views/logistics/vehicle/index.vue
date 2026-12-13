@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import Pagination from '@/components/Pagination.vue'
 import { usePage } from '@/composables/usePage'
@@ -17,6 +17,7 @@ import {
   type VehicleDTO,
   type VehicleVO,
 } from '@/api/logistics'
+import { getWarehouseEnabledList, type Warehouse } from '@/api/wms'
 import { ROLE_CODES as R } from '@/utils/roles'
 const { loading, records, total, query, load, search, reset } = usePage<VehicleVO, QueryVehicleDTO>(
   getVehiclePage,
@@ -50,6 +51,20 @@ const rules: FormRules<VehicleDTO> = {
     { max: 20, message: '车牌号最大支持20个字符', trigger: 'blur' },
   ],
   maxLoad: [{ required: true, message: '请输入最大载重', trigger: 'blur' }],
+}
+
+/** 仓库列表不分页，取一次本地翻名，避免逐行请求 */
+const warehouseList = ref<Warehouse[]>([])
+
+onMounted(async () => {
+  warehouseList.value = await getWarehouseEnabledList().catch(() => [])
+})
+
+function warehouseName(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  return warehouseList.value.find((item) => item.id === id)?.warehouseName ?? id
 }
 
 function handleSelectionChange(rows: VehicleVO[]) {
@@ -159,8 +174,15 @@ function handleReset() {
             <el-option v-for="item in VEHICLE_TYPE_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="所属仓库ID">
-          <el-input v-model="query.warehouseId" placeholder="请输入仓库ID" clearable style="width: 160px" />
+        <el-form-item label="所属仓库">
+          <el-select v-model="query.warehouseId" placeholder="全部" filterable clearable style="width: 180px">
+            <el-option
+              v-for="item in warehouseList"
+              :key="item.id"
+              :label="`${item.warehouseName}（${item.warehouseCode}）`"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="query.status" placeholder="全部" clearable style="width: 120px">
@@ -196,7 +218,9 @@ function handleReset() {
         </el-table-column>
         <el-table-column prop="maxLoad" label="最大载重(kg)" width="120" />
         <el-table-column prop="maxVolume" label="最大容积(m³)" width="120" />
-        <el-table-column prop="warehouseId" label="所属仓库" width="100" />
+        <el-table-column label="所属仓库" min-width="110" show-overflow-tooltip>
+          <template #default="{ row }">{{ warehouseName(row.warehouseId) }}</template>
+        </el-table-column>
         <el-table-column label="状态" width="90">
           <template #default="{ row }">
             <el-tag :type="vehicleStatusOption(row.status).tag">{{ vehicleStatusOption(row.status).label }}</el-tag>
@@ -231,8 +255,15 @@ function handleReset() {
         <el-form-item label="最大容积(m³)" prop="maxVolume">
           <el-input-number v-model="form.maxVolume" :min="0" :precision="2" :controls="false" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="所属仓库ID" prop="warehouseId">
-          <el-input v-model="form.warehouseId" placeholder="请输入仓库ID" />
+        <el-form-item label="所属仓库" prop="warehouseId">
+          <el-select v-model="form.warehouseId" placeholder="请选择所属仓库" filterable clearable style="width: 100%">
+            <el-option
+              v-for="item in warehouseList"
+              :key="item.id"
+              :label="`${item.warehouseName}（${item.warehouseCode}）`"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="statusModel">

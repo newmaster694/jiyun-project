@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import Pagination from '@/components/Pagination.vue'
 import { usePage } from '@/composables/usePage'
@@ -20,7 +20,18 @@ import {
   type WaybillVO,
   type WaybillVerifyVO,
 } from '@/api/logistics'
-import { getOrderDetails, type OrderDetailsVO } from '@/api/order'
+import {
+  getOrderBrief,
+  getOrderDetails,
+  getOrderPage,
+  getParcelBrief,
+  getParcelPage,
+  type OrderBrief,
+  type OrderDetailsVO,
+  type ParcelBrief,
+} from '@/api/order'
+import { getDevicePage, type IotDevice } from '@/api/iot'
+import { getWarehouseEnabledList, type Warehouse } from '@/api/wms'
 import { ROLE_CODES as R } from '@/utils/roles'
 const { loading, records, total, query, load, search, reset } = usePage<WaybillVO, QueryWaybillDTO>(getWaybillPage, {
   waybillNo: undefined,
@@ -29,13 +40,149 @@ const { loading, records, total, query, load, search, reset } = usePage<WaybillV
   oledPushStatus: undefined,
 })
 
+/**
+ * 面单表只存 orderId / parcelId 主键，订单号、包裹编号要回订单库批量查。
+ * 按当前页出现过的 id 各取一次并缓存，避免逐行请求；查不到的回退显示原主键。
+ */
+const orderCache = reactive<Record<string, OrderBrief>>({})
+const parcelCache = reactive<Record<string, ParcelBrief>>({})
+
+async function resolveOrders(ids: Array<string | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter((id) => !(id in orderCache))
+  if (pending.length === 0) {
+    return
+  }
+  const list = await getOrderBrief(pending).catch(() => [])
+  list.forEach((order) => {
+    orderCache[order.id] = order
+  })
+  // 查不到的（越权或已删除）也占位，否则每次翻页都会重复请求同一批 id
+  pending.forEach((id) => {
+    orderCache[id] ??= { id, orderNo: '' }
+  })
+}
+
+async function resolveParcels(ids: Array<string | undefined>) {
+  const pending = [...new Set(ids.filter((id): id is string => !!id))].filter((id) => !(id in parcelCache))
+  if (pending.length === 0) {
+    return
+  }
+  const list = await getParcelBrief(pending).catch(() => [])
+  list.forEach((parcel) => {
+    parcelCache[parcel.id] = parcel
+  })
+  pending.forEach((id) => {
+    parcelCache[id] ??= { id, parcelNo: '' }
+  })
+}
+
+watch(
+  records,
+  (rows) => {
+    resolveOrders(rows.map((row) => row.orderId))
+    resolveParcels(rows.map((row) => row.parcelId))
+  },
+  { immediate: true },
+)
+
+function orderNo(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  return orderCache[id]?.orderNo || id
+}
+
+function parcelNo(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  return parcelCache[id]?.parcelNo || id
+}
+
+/** 订单、包裹都可能上千，选择器走远程搜索而不是把名册全拉下来 */
+const orderOptions = ref<OrderBrief[]>([])
+const orderLoading = ref(false)
+
+function searchOrders(keyword: string) {
+  orderLoading.value = true
+  getOrderPage({ number: 1, limit: 20, orderNo: keyword || undefined })
+    .then((res) => {
+      orderOptions.value = res.records.map((item) => ({ id: item.id, orderNo: item.orderNo }))
+    })
+    .catch(() => {
+      orderOptions.value = []
+    })
+    .finally(() => {
+      orderLoading.value = false
+    })
+}
+
+/** 已选中但不在搜索结果里的订单要补进选项，否则选择器只显示主键 */
+function orderOptionsFor(selectedId?: string) {
+  const cached = selectedId ? orderCache[selectedId] : undefined
+  if (!cached || !cached.orderNo || orderOptions.value.some((item) => item.id === cached.id)) {
+    return orderOptions.value
+  }
+  return [cached, ...orderOptions.value]
+}
+
+const parcelOptions = ref<ParcelBrief[]>([])
+const parcelLoading = ref(false)
+
+function searchParcels(keyword: string) {
+  parcelLoading.value = true
+  getParcelPage({ number: 1, limit: 20, parcelNo: keyword || undefined })
+    .then((res) => {
+      parcelOptions.value = res.records.map((item) => ({ id: item.id, parcelNo: item.parcelNo }))
+    })
+    .catch(() => {
+      parcelOptions.value = []
+    })
+    .finally(() => {
+      parcelLoading.value = false
+    })
+}
+
+function parcelOptionsFor(selectedId?: string) {
+  const cached = selectedId ? parcelCache[selectedId] : undefined
+  if (!cached || !cached.parcelNo || parcelOptions.value.some((item) => item.id === cached.id)) {
+    return parcelOptions.value
+  }
+  return [cached, ...parcelOptions.value]
+}
+
+/** OLED 面单设备（类型 6）数量可控，取一次本地翻名，兼顾设备列展示与推送选择 */
+const deviceList = ref<IotDevice[]>([])
+const warehouseList = ref<Warehouse[]>([])
+
+function deviceLabel(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  const device = deviceList.value.find((item) => item.id === id)
+  return device ? `${device.deviceName}（${device.deviceCode}）` : id
+}
+
+function warehouseName(id?: string) {
+  if (!id) {
+    return '-'
+  }
+  return warehouseList.value.find((item) => item.id === id)?.warehouseName ?? id
+}
+
+onMounted(async () => {
+  warehouseList.value = await getWarehouseEnabledList().catch(() => [])
+  const res = await getDevicePage({ deviceType: 6, number: 1, limit: 100 }).catch(() => undefined)
+  deviceList.value = res?.records ?? []
+})
+
 const createVisible = ref(false)
 const createSubmitting = ref(false)
 const createFormRef = ref<FormInstance>()
 const createForm = reactive<WaybillCreateDTO>({ parcelId: '', orderId: '' })
 const createRules: FormRules<WaybillCreateDTO> = {
-  parcelId: [{ required: true, message: '请输入包裹ID', trigger: 'blur' }],
-  orderId: [{ required: true, message: '请输入订单ID', trigger: 'blur' }],
+  parcelId: [{ required: true, message: '请选择包裹', trigger: 'change' }],
+  orderId: [{ required: true, message: '请选择订单', trigger: 'change' }],
 }
 
 const printVisible = ref(false)
@@ -48,7 +195,7 @@ const oledSubmitting = ref(false)
 const oledFormRef = ref<FormInstance>()
 const oledForm = reactive({ waybillId: '', waybillNo: '', oledDeviceId: '' })
 const oledRules: FormRules<typeof oledForm> = {
-  oledDeviceId: [{ required: true, message: '请输入OLED设备ID', trigger: 'blur' }],
+  oledDeviceId: [{ required: true, message: '请选择OLED设备', trigger: 'change' }],
 }
 
 const verifyVisible = ref(false)
@@ -58,6 +205,8 @@ const verifyWaybill = ref<WaybillVO>()
 
 function openCreate() {
   Object.assign(createForm, { parcelId: '', orderId: '' })
+  searchOrders('')
+  searchParcels('')
   createVisible.value = true
   createFormRef.value?.clearValidate()
 }
@@ -162,11 +311,43 @@ function verifyUrl(row?: WaybillPrintVO): string {
         <el-form-item label="面单号">
           <el-input v-model="query.waybillNo" placeholder="请输入面单号" clearable style="width: 180px" />
         </el-form-item>
-        <el-form-item label="包裹ID">
-          <el-input v-model="query.parcelId" placeholder="请输入包裹ID" clearable style="width: 150px" />
+        <el-form-item label="包裹">
+          <el-select
+            v-model="query.parcelId"
+            placeholder="搜索包裹编号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchParcels"
+            :loading="parcelLoading"
+            style="width: 180px"
+          >
+            <el-option
+              v-for="item in parcelOptionsFor(query.parcelId)"
+              :key="item.id"
+              :label="item.parcelNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
-        <el-form-item label="订单ID">
-          <el-input v-model="query.orderId" placeholder="请输入订单ID" clearable style="width: 150px" />
+        <el-form-item label="订单">
+          <el-select
+            v-model="query.orderId"
+            placeholder="搜索订单号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchOrders"
+            :loading="orderLoading"
+            style="width: 180px"
+          >
+            <el-option
+              v-for="item in orderOptionsFor(query.orderId)"
+              :key="item.id"
+              :label="item.orderNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="下发状态">
           <el-select v-model="query.oledPushStatus" placeholder="全部" clearable style="width: 130px">
@@ -195,11 +376,15 @@ function verifyUrl(row?: WaybillPrintVO): string {
 
       <el-table v-loading="loading" :data="records" stripe>
         <el-table-column prop="waybillNo" label="面单号" min-width="180" />
-        <el-table-column prop="orderId" label="订单ID" width="90" />
-        <el-table-column prop="parcelId" label="包裹ID" width="90" />
+        <el-table-column label="订单" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ orderNo(row.orderId) }}</template>
+        </el-table-column>
+        <el-table-column label="包裹" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ parcelNo(row.parcelId) }}</template>
+        </el-table-column>
         <el-table-column prop="antiFakeCode" label="防伪码" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="oledDeviceId" label="OLED设备" width="100">
-          <template #default="{ row }">{{ row.oledDeviceId ?? '-' }}</template>
+        <el-table-column label="OLED设备" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ deviceLabel(row.oledDeviceId) }}</template>
         </el-table-column>
         <el-table-column label="下发状态" width="100">
           <template #default="{ row }">
@@ -228,11 +413,43 @@ function verifyUrl(row?: WaybillPrintVO): string {
 
     <el-dialog v-model="createVisible" title="生成电子面单" width="480px">
       <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="100px">
-        <el-form-item label="订单ID" prop="orderId">
-          <el-input v-model="createForm.orderId" placeholder="请输入订单ID" />
+        <el-form-item label="订单" prop="orderId">
+          <el-select
+            v-model="createForm.orderId"
+            placeholder="搜索订单号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchOrders"
+            :loading="orderLoading"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in orderOptionsFor(createForm.orderId)"
+              :key="item.id"
+              :label="item.orderNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
-        <el-form-item label="包裹ID" prop="parcelId">
-          <el-input v-model="createForm.parcelId" placeholder="请输入包裹ID" />
+        <el-form-item label="包裹" prop="parcelId">
+          <el-select
+            v-model="createForm.parcelId"
+            placeholder="搜索包裹编号"
+            filterable
+            remote
+            clearable
+            :remote-method="searchParcels"
+            :loading="parcelLoading"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in parcelOptionsFor(createForm.parcelId)"
+              :key="item.id"
+              :label="item.parcelNo"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -254,7 +471,7 @@ function verifyUrl(row?: WaybillPrintVO): string {
           </div>
           <div class="waybill-row">
             <span class="label">发件方</span>
-            <span class="value">极运智能物流 {{ printOrder?.warehouseId ? `${printOrder.warehouseId} 号仓` : '分拨中心' }}</span>
+            <span class="value">极运智能物流 {{ printOrder?.warehouseId ? warehouseName(printOrder.warehouseId) : '分拨中心' }}</span>
           </div>
           <div class="waybill-row">
             <span class="label">收件人</span>
@@ -291,8 +508,15 @@ function verifyUrl(row?: WaybillPrintVO): string {
         <el-form-item label="面单号">
           <span>{{ oledForm.waybillNo }}</span>
         </el-form-item>
-        <el-form-item label="OLED设备ID" prop="oledDeviceId">
-          <el-input v-model="oledForm.oledDeviceId" placeholder="请输入 IoT 平台的 OLED 设备ID" />
+        <el-form-item label="OLED设备" prop="oledDeviceId">
+          <el-select v-model="oledForm.oledDeviceId" placeholder="请选择 IoT 平台的 OLED 面单设备" filterable style="width: 100%">
+            <el-option
+              v-for="item in deviceList"
+              :key="item.id"
+              :label="`${item.deviceName}（${item.deviceCode}）`"
+              :value="item.id"
+            />
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>

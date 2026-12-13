@@ -10,6 +10,7 @@ import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.order.domain.dto.AuditOrderDTO;
+import com.jiyun.order.domain.dto.BriefIdsDTO;
 import com.jiyun.order.domain.dto.OrderDTO;
 import com.jiyun.order.domain.dto.OrderImportDTO;
 import com.jiyun.order.domain.dto.QueryOrderDTO;
@@ -146,6 +147,14 @@ public class OrderController {
 		EasyExcel.write(response.getOutputStream(), OrderImportDTO.class)
 				.sheet("订单导入")
 				.doWrite(List.of());
+	}
+	
+	/**
+	 * 按 id 批量取订单简报：前端把包裹、运单、轨迹里出现的 orderId 翻成订单号
+	 */
+	@PostMapping("/brief")
+	public Result<List<OrderBriefVO>> listBrief(@RequestBody @Validated BriefIdsDTO briefIdsDTO) {
+		return Result.success("查询成功", orderService.listBrief(briefIdsDTO.ids()));
 	}
 	
 	/**
