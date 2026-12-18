@@ -1,5 +1,7 @@
 package com.jiyun.iot.domain.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import com.jiyun.common.exception.ServiceException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,8 @@ public enum DeviceType {
 	SERIAL_TERMINAL((byte) 5, "串口终端"),
 	OLED_WAYBILL((byte) 6, "OLED面单");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
 	

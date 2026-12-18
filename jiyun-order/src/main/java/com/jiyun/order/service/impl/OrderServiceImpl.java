@@ -95,7 +95,7 @@ public class OrderServiceImpl implements IOrderService {
 	@Override
 	public void updateOrder(OrderDTO orderDTO) {
 		Order order = getExisting(orderDTO.id());
-		if (order.getStatus() != OrderStatus.PENDING_AUDIT.getCode()) {
+		if (order.getStatus() != OrderStatus.PENDING_AUDIT) {
 			throw new ServiceException("只有待审核订单可以修改");
 		}
 		
@@ -118,7 +118,7 @@ public class OrderServiceImpl implements IOrderService {
 		
 		//仅已取消订单允许删除，防止误删进行中的业务数据
 		for (Order order : orders) {
-			if (order.getStatus() != OrderStatus.CANCELED.getCode()) {
+			if (order.getStatus() != OrderStatus.CANCELED) {
 				throw new ServiceException("订单 " + order.getOrderNo() + " 未取消，不允许删除");
 			}
 		}
@@ -136,13 +136,13 @@ public class OrderServiceImpl implements IOrderService {
 		Order order = getExisting(auditOrderDTO.orderId());
 		
 		OrderAction action = Boolean.TRUE.equals(auditOrderDTO.pass()) ? OrderAction.AUDIT : OrderAction.CANCEL;
-		OrderStatus current = OrderStatus.of(order.getStatus());
+		OrderStatus current = order.getStatus();
 		action.transition(current);
 		
 		LambdaUpdateWrapper<Order> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(Order::getId, order.getId())
-				.eq(Order::getStatus, current.getCode())
-				.set(Order::getStatus, action.getTo().getCode())
+				.eq(Order::getStatus, current)
+				.set(Order::getStatus, action.getTo())
 				.set(Order::getAuditUserId, currentUserId())
 				.set(Order::getAuditTime, LocalDateTime.now());
 		if (StrUtil.isNotBlank(auditOrderDTO.remark())) {
@@ -167,7 +167,7 @@ public class OrderServiceImpl implements IOrderService {
 		checkOwnership(order);
 		
 		//客户只能取消待审核订单，已审核进入仓内流程后需联系管理员
-		if (order.getStatus() != OrderStatus.PENDING_AUDIT.getCode()) {
+		if (order.getStatus() != OrderStatus.PENDING_AUDIT) {
 			throw new ServiceException("订单已进入处理流程，请联系管理员取消");
 		}
 		doCancel(order, "客户自主取消");
@@ -223,7 +223,6 @@ public class OrderServiceImpl implements IOrderService {
 		Order order = getExisting(id);
 		
 		OrderDetailsVO details = BeanUtil.copyProperties(order, OrderDetailsVO.class);
-		details.setStatusDesc(OrderStatus.of(order.getStatus()).getDesc());
 		details.setParcels(parcelService.listByOrder(id));
 		details.setParcelCount((long) details.getParcels().size());
 		return details;
@@ -296,7 +295,7 @@ public class OrderServiceImpl implements IOrderService {
 	 */
 	private void insertNewOrder(Order order, List<OrderItemDTO> items) {
 		order.setOrderNo(redisSeqNoGenerator.next("OD"));
-		order.setStatus(OrderStatus.PENDING_AUDIT.getCode());
+		order.setStatus(OrderStatus.PENDING_AUDIT);
 		order.setTotalAmount(order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount());
 		order.setDeleted(false);
 		orderMapper.insert(order);
@@ -310,7 +309,7 @@ public class OrderServiceImpl implements IOrderService {
 				parcel.setDeclaredWeight(item.declaredWeight());
 				parcel.setGoodsName(item.goodsName());
 				parcel.setCategory(item.category());
-				parcel.setStatus(ParcelStatus.PENDING_INBOUND.getCode());
+				parcel.setStatus(ParcelStatus.PENDING_INBOUND);
 				parcel.setWeightAbnormal(false);
 				// 包裹的仓库归属跟随订单，数据权限插件按这一列过滤包裹行
 				parcel.setWarehouseId(order.getWarehouseId());
@@ -321,13 +320,13 @@ public class OrderServiceImpl implements IOrderService {
 	}
 	
 	private void doCancel(Order order, String remark) {
-		OrderStatus current = OrderStatus.of(order.getStatus());
+		OrderStatus current = order.getStatus();
 		OrderAction.CANCEL.transition(current);
 		
 		LambdaUpdateWrapper<Order> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(Order::getId, order.getId())
-				.eq(Order::getStatus, current.getCode())
-				.set(Order::getStatus, OrderStatus.CANCELED.getCode());
+				.eq(Order::getStatus, current)
+				.set(Order::getStatus, OrderStatus.CANCELED);
 		if (StrUtil.isNotBlank(remark)) {
 			updateWrapper.set(Order::getRemark, remark);
 		}
@@ -540,7 +539,6 @@ public class OrderServiceImpl implements IOrderService {
 		
 		return list.stream().map(order -> {
 			OrderVO vo = BeanUtil.copyProperties(order, OrderVO.class);
-			vo.setStatusDesc(OrderStatus.of(order.getStatus()).getDesc());
 			vo.setParcelCount(parcelCounts.getOrDefault(order.getId(), 0L));
 			return vo;
 		}).toList();

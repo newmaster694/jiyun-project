@@ -3,6 +3,7 @@ package com.jiyun.admin.domain.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.jiyun.admin.domain.enums.OperationType;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -35,7 +36,7 @@ public class SysOperLog {
 	/**
 	 * 操作类型 CREATE/UPDATE/DELETE/LOGIN/EXPORT...
 	 */
-	private String operType;
+	private OperationType operType;
 	
 	/**
 	 * 操作描述

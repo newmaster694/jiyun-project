@@ -2,6 +2,7 @@ package com.jiyun.logistics.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.logistics.domain.enums.RouteStopStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -58,5 +59,5 @@ public class RouteStop {
 	/**
 	 * 0待配送 1已到达 2已签收 3异常
 	 */
-	private Byte status;
+	private RouteStopStatus status;
 }

@@ -10,6 +10,7 @@ import com.jiyun.admin.domain.dto.TriggerWorkOrderDTO;
 import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.domain.entity.WorkOrder;
 import com.jiyun.admin.domain.entity.WorkRule;
+import com.jiyun.admin.domain.enums.WorkOrderStatus;
 import com.jiyun.admin.service.IWorkOrderService;
 import com.jiyun.admin.service.IWorkOrderTriggerService;
 import com.jiyun.admin.service.IWorkRuleService;
@@ -91,7 +92,7 @@ public class WorkOrderTriggerServiceImpl implements IWorkOrderTriggerService {
 		//统计每个候选人手上未完结（状态 0-3）的工单量，选最闲的
 		LambdaQueryWrapper<WorkOrder> loadWrapper = new LambdaQueryWrapper<>();
 		loadWrapper.in(WorkOrder::getAssigneeId, userIds)
-				.lt(WorkOrder::getStatus, (byte) 4);
+				.lt(WorkOrder::getStatus, WorkOrderStatus.FINISHED.getCode());
 		
 		Map<Long, Long> loadMap = workOrderMapper.selectList(loadWrapper).stream()
 				.collect(Collectors.groupingBy(WorkOrder::getAssigneeId, Collectors.counting()));

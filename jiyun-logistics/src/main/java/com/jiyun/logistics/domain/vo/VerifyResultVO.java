@@ -1,5 +1,6 @@
 package com.jiyun.logistics.domain.vo;
 
+import com.jiyun.logistics.domain.enums.VerifyResult;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -11,8 +12,14 @@ import java.time.LocalDateTime;
 @Data
 @AllArgsConstructor
 public class VerifyResultVO {
-	private Byte result;
-	private String resultDesc;
+	private VerifyResult result;
 	private String waybillNo;
 	private LocalDateTime expireTime;
+
+	/**
+	 * 验证结果中文描述
+	 */
+	public String getResultDesc() {
+		return result == null ? null : result.getDesc();
+	}
 }

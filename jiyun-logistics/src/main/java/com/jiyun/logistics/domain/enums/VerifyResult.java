@@ -1,5 +1,7 @@
 package com.jiyun.logistics.domain.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -14,6 +16,8 @@ public enum VerifyResult {
 	FAKE((byte) 2, "假(解密失败/不匹配)"),
 	EXPIRED((byte) 3, "已过期");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
 }

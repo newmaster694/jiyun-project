@@ -1,10 +1,9 @@
 package com.jiyun.order.domain.enums;
 
-import com.jiyun.common.exception.ServiceException;
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-
-import java.util.Arrays;
 
 /**
  * 订单状态（order.status）
@@ -22,15 +21,10 @@ public enum OrderStatus {
 	SIGNED((byte) 6, "已签收"),
 	CANCELED((byte) 7, "已取消");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
-	
-	public static OrderStatus of(Byte code) {
-		return Arrays.stream(values())
-				.filter(item -> item.code == code)
-				.findFirst()
-				.orElseThrow(() -> new ServiceException("未知的订单状态：" + code));
-	}
 	
 	/**
 	 * 是否为终态（已签收/已取消）

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.warehouse.domain.enums.LocationStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -56,7 +57,7 @@ public class Location {
 	/**
 	 * 0空闲 1占用 2锁定 3禁用
 	 */
-	private Byte status;
+	private LocationStatus status;
 	
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;

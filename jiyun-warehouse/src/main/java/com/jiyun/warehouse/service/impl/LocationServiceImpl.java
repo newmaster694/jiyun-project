@@ -37,7 +37,7 @@ public class LocationServiceImpl extends ServiceImpl<LocationMapper, Location> i
 		
 		Location location = BeanUtil.copyProperties(locationDTO, Location.class);
 		location.setUsed(BigDecimal.ZERO);
-		location.setStatus(locationDTO.status() == null ? LocationStatus.FREE.getCode() : locationDTO.status());
+		location.setStatus(locationDTO.status() == null ? LocationStatus.FREE : LocationStatus.of(locationDTO.status()));
 		location.setDeleted(false);
 		
 		this.save(location);
@@ -53,6 +53,7 @@ public class LocationServiceImpl extends ServiceImpl<LocationMapper, Location> i
 		Location location = BeanUtil.copyProperties(locationDTO, Location.class);
 		//已用容量由库存变动维护，不接受前端直接修改
 		location.setUsed(null);
+		location.setStatus(locationDTO.status() == null ? null : LocationStatus.of(locationDTO.status()));
 		
 		this.updateById(location);
 	}
@@ -91,10 +92,7 @@ public class LocationServiceImpl extends ServiceImpl<LocationMapper, Location> i
 	@Override
 	public void changeStatus(Long id, Byte status) {
 		Location location = getExisting(id);
-		//通过枚举校验状态合法性
-		LocationStatus.of(status);
-		
-		location.setStatus(status);
+		location.setStatus(LocationStatus.of(status));
 		this.updateById(location);
 	}
 	

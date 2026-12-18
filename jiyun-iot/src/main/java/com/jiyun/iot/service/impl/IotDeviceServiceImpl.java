@@ -30,13 +30,12 @@ public class IotDeviceServiceImpl implements IIotDeviceService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void createDevice(DeviceDTO deviceDTO) {
+		IotDevice device = BeanUtil.copyProperties(deviceDTO, IotDevice.class, "deviceType", "runStatus");
 		//通过枚举校验设备类型合法性
-		DeviceType.of(deviceDTO.deviceType());
-		
-		IotDevice device = BeanUtil.copyProperties(deviceDTO, IotDevice.class);
+		device.setDeviceType(DeviceType.of(deviceDTO.deviceType()));
 		device.setOnlineStatus((byte) 0);
 		device.setRunStatus(deviceDTO.runStatus() == null
-				? DeviceRunStatus.NORMAL.getCode()
+				? DeviceRunStatus.NORMAL
 				: checkRunStatus(deviceDTO.runStatus()));
 		device.setDeleted(false);
 		
@@ -47,9 +46,11 @@ public class IotDeviceServiceImpl implements IIotDeviceService {
 	@Override
 	public void updateDevice(DeviceDTO deviceDTO) {
 		getExisting(deviceDTO.id());
-		DeviceType.of(deviceDTO.deviceType());
 		
-		IotDevice device = BeanUtil.copyProperties(deviceDTO, IotDevice.class);
+		IotDevice device = BeanUtil.copyProperties(deviceDTO, IotDevice.class, "deviceType", "runStatus");
+		//通过枚举校验设备类型合法性
+		device.setDeviceType(DeviceType.of(deviceDTO.deviceType()));
+		device.setRunStatus(deviceDTO.runStatus() == null ? null : checkRunStatus(deviceDTO.runStatus()));
 		//在线状态由心跳维护，不接受前端直接修改
 		device.setOnlineStatus(null);
 		device.setLastOnlineAt(null);
@@ -129,7 +130,7 @@ public class IotDeviceServiceImpl implements IIotDeviceService {
 		return device;
 	}
 	
-	private Byte checkRunStatus(Byte runStatus) {
-		return DeviceRunStatus.of(runStatus).getCode();
+	private DeviceRunStatus checkRunStatus(Byte runStatus) {
+		return DeviceRunStatus.of(runStatus);
 	}
 }

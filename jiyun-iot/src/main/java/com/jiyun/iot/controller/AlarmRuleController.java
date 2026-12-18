@@ -51,9 +51,9 @@ public class AlarmRuleController {
 	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createRule(@RequestBody @Validated(RequestGroup.Insert.class) AlarmRuleDTO alarmRuleDTO) {
-		AlarmRule rule = BeanUtil.copyProperties(alarmRuleDTO, AlarmRule.class);
-		AlarmSourceType.of(rule.getSourceType());
-		AlarmLevel.of(rule.getAlarmLevel());
+		AlarmRule rule = BeanUtil.copyProperties(alarmRuleDTO, AlarmRule.class, "sourceType", "alarmLevel");
+		rule.setSourceType(AlarmSourceType.of(alarmRuleDTO.sourceType()));
+		rule.setAlarmLevel(AlarmLevel.of(alarmRuleDTO.alarmLevel()));
 		
 		rule.setDurationSec(alarmRuleDTO.durationSec() == null ? 0 : alarmRuleDTO.durationSec());
 		rule.setEnabled(alarmRuleDTO.enabled() == null || alarmRuleDTO.enabled());
@@ -69,9 +69,9 @@ public class AlarmRuleController {
 	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateRule(@RequestBody @Validated(RequestGroup.Update.class) AlarmRuleDTO alarmRuleDTO) {
-		AlarmRule rule = BeanUtil.copyProperties(alarmRuleDTO, AlarmRule.class);
-		AlarmSourceType.of(rule.getSourceType());
-		AlarmLevel.of(rule.getAlarmLevel());
+		AlarmRule rule = BeanUtil.copyProperties(alarmRuleDTO, AlarmRule.class, "sourceType", "alarmLevel");
+		rule.setSourceType(AlarmSourceType.of(alarmRuleDTO.sourceType()));
+		rule.setAlarmLevel(AlarmLevel.of(alarmRuleDTO.alarmLevel()));
 		
 		alarmRuleService.updateById(rule);
 		return Result.success("更新成功");

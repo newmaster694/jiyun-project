@@ -39,7 +39,7 @@ public class OrderStatusSyncer {
 	
 	public void syncFromParcels(Long orderId) {
 		Order order = orderMapper.selectById(orderId);
-		if (order == null || OrderStatus.of(order.getStatus()).isFinal()) {
+		if (order == null || order.getStatus().isFinal()) {
 			return;
 		}
 		
@@ -51,15 +51,15 @@ public class OrderStatusSyncer {
 		}
 		
 		boolean anyWeighed = parcels.stream()
-				.anyMatch(p -> p.getStatus() >= ParcelStatus.WEIGH_DONE.getCode());
+				.anyMatch(p -> p.getStatus().getCode() >= ParcelStatus.WEIGH_DONE.getCode());
 		boolean anySorting = parcels.stream()
-				.anyMatch(p -> p.getStatus() >= ParcelStatus.PENDING_SORT.getCode());
+				.anyMatch(p -> p.getStatus().getCode() >= ParcelStatus.PENDING_SORT.getCode());
 		boolean allDispatched = parcels.stream()
-				.allMatch(p -> p.getStatus() >= ParcelStatus.DISPATCHED.getCode());
+				.allMatch(p -> p.getStatus().getCode() >= ParcelStatus.DISPATCHED.getCode());
 		boolean allInTransit = parcels.stream()
-				.allMatch(p -> p.getStatus() >= ParcelStatus.IN_TRANSIT.getCode());
+				.allMatch(p -> p.getStatus().getCode() >= ParcelStatus.IN_TRANSIT.getCode());
 		boolean allSigned = parcels.stream()
-				.allMatch(p -> p.getStatus() == ParcelStatus.SIGNED.getCode());
+				.allMatch(p -> p.getStatus() == ParcelStatus.SIGNED);
 		
 		tryAdvance(order, OrderAction.WAREHOUSE, anyWeighed);
 		tryAdvance(order, OrderAction.SORT_START, anySorting);
@@ -75,21 +75,21 @@ public class OrderStatusSyncer {
 		if (!condition) {
 			return;
 		}
-		OrderStatus current = OrderStatus.of(order.getStatus());
+		OrderStatus current = order.getStatus();
 		if (!action.canTransition(current)) {
 			return;
 		}
 		
 		LambdaUpdateWrapper<Order> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(Order::getId, order.getId())
-				.eq(Order::getStatus, current.getCode())
-				.set(Order::getStatus, action.getTo().getCode());
+				.eq(Order::getStatus, current)
+				.set(Order::getStatus, action.getTo());
 		if (action == OrderAction.SIGN) {
 			updateWrapper.set(Order::getSignTime, LocalDateTime.now());
 		}
 		
 		if (orderMapper.update(null, updateWrapper) > 0) {
-			order.setStatus(action.getTo().getCode());
+			order.setStatus(action.getTo());
 			log.info("订单[{}]经包裹联动推进为[{}]", order.getOrderNo(), action.getTo().getDesc());
 		}
 	}

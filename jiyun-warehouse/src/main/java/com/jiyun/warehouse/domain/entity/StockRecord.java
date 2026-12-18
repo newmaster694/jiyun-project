@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.warehouse.domain.enums.StockRecordType;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -34,7 +35,7 @@ public class StockRecord {
 	/**
 	 * 1入库 2出库 3移库 4盘点调整
 	 */
-	private Byte type;
+	private StockRecordType type;
 	
 	/**
 	 * 数量(出入库为正数,方向由type决定)

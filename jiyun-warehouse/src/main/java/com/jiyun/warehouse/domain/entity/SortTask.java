@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.warehouse.domain.enums.SortTaskStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -55,7 +56,7 @@ public class SortTask {
 	/**
 	 * 0排队中 1已下发 2执行中 3成功 4卡货 5人工介入 6取消
 	 */
-	private Byte status;
+	private SortTaskStatus status;
 	
 	/**
 	 * 指令下发时间

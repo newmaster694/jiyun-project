@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.logistics.domain.enums.RiderWorkStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -53,7 +54,7 @@ public class Rider {
 	/**
 	 * 0空闲 1配送中 2休息
 	 */
-	private Byte workStatus;
+	private RiderWorkStatus workStatus;
 	
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;

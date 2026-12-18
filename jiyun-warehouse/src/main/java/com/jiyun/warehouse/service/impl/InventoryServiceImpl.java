@@ -317,7 +317,7 @@ public class InventoryServiceImpl implements IInventoryService {
 		if (location == null) {
 			return "第" + rowNo + "行：库位不存在（ID=" + row.getLocationId() + "）";
 		}
-		if (location.getStatus() == LocationStatus.DISABLED.getCode()) {
+		if (location.getStatus() == LocationStatus.DISABLED) {
 			return "第" + rowNo + "行：库位 " + location.getLocationCode() + " 已禁用";
 		}
 		
@@ -378,7 +378,7 @@ public class InventoryServiceImpl implements IInventoryService {
 		record.setLocationId(inventory.getLocationId());
 		record.setSkuCode(inventory.getSkuCode());
 		record.setParcelId(parcelId);
-		record.setType(type.getCode());
+		record.setType(type);
 		record.setQuantity(quantity);
 		record.setBeforeQty(beforeQty);
 		record.setAfterQty(afterQty);
@@ -404,10 +404,10 @@ public class InventoryServiceImpl implements IInventoryService {
 		BigDecimal newUsed = used.add(weightDelta).max(BigDecimal.ZERO);
 		
 		location.setUsed(newUsed);
-		if (location.getStatus() == LocationStatus.FREE.getCode() || location.getStatus() == LocationStatus.OCCUPIED.getCode()) {
+		if (location.getStatus() == LocationStatus.FREE || location.getStatus() == LocationStatus.OCCUPIED) {
 			location.setStatus(newUsed.compareTo(BigDecimal.ZERO) > 0
-					? LocationStatus.OCCUPIED.getCode()
-					: LocationStatus.FREE.getCode());
+					? LocationStatus.OCCUPIED
+					: LocationStatus.FREE);
 		}
 		
 		wmsLocationMapper.updateById(location);
@@ -443,7 +443,7 @@ public class InventoryServiceImpl implements IInventoryService {
 		if (location == null) {
 			throw new ServiceException("库位不存在或者已被删除");
 		}
-		if (location.getStatus() == LocationStatus.DISABLED.getCode()) {
+		if (location.getStatus() == LocationStatus.DISABLED) {
 			throw new ServiceException("库位 " + location.getLocationCode() + " 已禁用，无法操作");
 		}
 		return location;

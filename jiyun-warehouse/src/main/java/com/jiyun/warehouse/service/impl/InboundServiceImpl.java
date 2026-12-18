@@ -69,7 +69,7 @@ public class InboundServiceImpl implements IInboundService {
 			applyMatchResult(record, parcelId, orderId, declaredWeight);
 		} else {
 			//自动匹配未命中，置为未匹配等待人工处理
-			record.setMatchStatus(InboundMatchStatus.UNMATCHED.getCode());
+			record.setMatchStatus(InboundMatchStatus.UNMATCHED);
 		}
 		
 		wmsInboundRecordMapper.insert(record);
@@ -86,13 +86,13 @@ public class InboundServiceImpl implements IInboundService {
 	public void manualMatch(Long id, InboundMatchDTO inboundMatchDTO) {
 		InboundRecord record = getExisting(id);
 		
-		if (record.getMatchStatus() == InboundMatchStatus.MATCHED.getCode()) {
+		if (record.getMatchStatus() == InboundMatchStatus.MATCHED) {
 			throw new ServiceException("该记录已匹配成功，不允许重复匹配");
 		}
 		
 		if (inboundMatchDTO.parcelId() == null) {
 			//人工确认系统内无此标签
-			record.setMatchStatus(InboundMatchStatus.TAG_NOT_FOUND.getCode());
+			record.setMatchStatus(InboundMatchStatus.TAG_NOT_FOUND);
 			record.setParcelId(null);
 			record.setOrderId(null);
 			record.setWeightDeviation(null);
@@ -169,7 +169,7 @@ public class InboundServiceImpl implements IInboundService {
 		if (declaredWeight == null || declaredWeight.compareTo(BigDecimal.ZERO) <= 0) {
 			//没有申报重量无法校验偏差，直接视为匹配成功
 			record.setWeightDeviation(null);
-			record.setMatchStatus(InboundMatchStatus.MATCHED.getCode());
+			record.setMatchStatus(InboundMatchStatus.MATCHED);
 			return;
 		}
 		
@@ -181,8 +181,8 @@ public class InboundServiceImpl implements IInboundService {
 		
 		boolean abnormal = deviation.abs().compareTo(DEVIATION_THRESHOLD) > 0;
 		record.setMatchStatus(abnormal
-				? InboundMatchStatus.WEIGHT_ABNORMAL.getCode()
-				: InboundMatchStatus.MATCHED.getCode());
+				? InboundMatchStatus.WEIGHT_ABNORMAL
+				: InboundMatchStatus.MATCHED);
 	}
 	
 	private InboundRecord getExisting(Long id) {
@@ -194,8 +194,6 @@ public class InboundServiceImpl implements IInboundService {
 	}
 	
 	private InboundRecordVO toVO(InboundRecord record) {
-		InboundRecordVO vo = BeanUtil.copyProperties(record, InboundRecordVO.class);
-		vo.setMatchStatusDesc(InboundMatchStatus.of(record.getMatchStatus()).getDesc());
-		return vo;
+		return BeanUtil.copyProperties(record, InboundRecordVO.class);
 	}
 }

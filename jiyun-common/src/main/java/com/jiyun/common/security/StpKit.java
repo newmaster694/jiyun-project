@@ -1,5 +1,6 @@
 package com.jiyun.common.security;
 
+import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.stp.StpLogic;
 
 /**
@@ -24,6 +25,21 @@ public final class StpKit {
 	 * 这里刻意不复用原生 StpUtil，避免它的 loginType=login 与本体系混淆。
 	 */
 	public static final StpLogic SYS_USER = new StpLogic(SYS_USER_TYPE);
+
+	/**
+	 * 把 {@link #SYS_USER} 注册进 SaManager 的体系表，重复调用无副作用。
+	 * <p>
+	 * 必须显式调用一次，不能依赖「访问过 SYS_USER 字段就算注册好了」：注解里的
+	 * {@code type = SYS_USER_TYPE} 是编译期字符串常量，会被内联进注解，读它不会触发本类的静态初始化，
+	 * 而 Sa-Token 的注解鉴权走的是 {@code SaManager.getStpLogic(type, false)}——按字符串查表、
+	 * 查不到直接抛「未能获取对应StpLogic」，不会替你补建。
+	 * <p>
+	 * 这里刻意不把 StpLogic 声明成 Spring Bean 借容器加载：SaBeanInject 会把容器里的 StpLogic
+	 * 注入成 StpUtil 的全局体系，等于把原生 login 体系换成 sys_user。
+	 */
+	public static void register() {
+		SaManager.putStpLogic(SYS_USER);
+	}
 
 	private StpKit() {
 	}

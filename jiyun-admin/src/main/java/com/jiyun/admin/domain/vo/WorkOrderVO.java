@@ -1,5 +1,6 @@
 package com.jiyun.admin.domain.vo;
 
+import com.jiyun.admin.domain.enums.WorkOrderStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -11,11 +12,7 @@ public class WorkOrderVO {
 	private Byte woType;
 	private String title;
 	private Byte priority;
-	private Byte status;
-	/**
-	 * 状态中文描述
-	 */
-	private String statusDesc;
+	private WorkOrderStatus status;
 	private Long assigneeId;
 	private String assigneeName;
 	private String creatorName;
@@ -23,4 +20,11 @@ public class WorkOrderVO {
 	private LocalDateTime deadline;
 	private LocalDateTime finishedAt;
 	private LocalDateTime createAt;
+
+	/**
+	 * 状态中文描述
+	 */
+	public String getStatusDesc() {
+		return status == null ? null : status.getDesc();
+	}
 }

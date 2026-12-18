@@ -1,5 +1,6 @@
 package com.jiyun.logistics.domain.vo;
 
+import com.jiyun.logistics.domain.enums.RouteStopStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -17,9 +18,12 @@ public class RouteStopVO {
 	private BigDecimal distance;
 	private LocalDateTime eta;
 	private LocalDateTime actualArriveAt;
-	private Byte status;
+	private RouteStopStatus status;
+
 	/**
 	 * 状态中文描述
 	 */
-	private String statusDesc;
+	public String getStatusDesc() {
+		return status == null ? null : status.getDesc();
+	}
 }

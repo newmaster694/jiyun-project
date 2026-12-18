@@ -1,5 +1,6 @@
 package com.jiyun.warehouse.domain.vo;
 
+import com.jiyun.warehouse.domain.enums.SortTaskStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -14,15 +15,18 @@ public class SortTaskVO {
 	private String channelName;
 	private String cmdTopic;
 	private String cmdPayload;
-	private Byte status;
-	/**
-	 * 状态中文描述
-	 */
-	private String statusDesc;
+	private SortTaskStatus status;
 	private LocalDateTime issuedAt;
 	private LocalDateTime finishedAt;
 	private String resultTopic;
 	private String failReason;
 	private Long interveneUserId;
 	private LocalDateTime createTime;
+
+	/**
+	 * 状态中文描述
+	 */
+	public String getStatusDesc() {
+		return status == null ? null : status.getDesc();
+	}
 }

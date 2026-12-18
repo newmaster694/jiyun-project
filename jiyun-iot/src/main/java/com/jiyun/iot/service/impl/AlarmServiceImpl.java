@@ -65,11 +65,11 @@ public class AlarmServiceImpl implements IAlarmService {
 		record.setBizId(bizId);
 		record.setAlarmContent(buildContent(rule, metricValue));
 		record.setMetricValue(metricValue);
-		record.setStatus(AlarmStatus.PENDING.getCode());
+		record.setStatus(AlarmStatus.PENDING);
 		alarmRecordMapper.insert(record);
 		
 		//环境类温度告警联动开排风扇（任务书 2.1-(3)）；烟雾声光报警由 BUZZER 通知渠道下发
-		if (rule.getSourceType() == AlarmSourceType.ENV.getCode() && "temperature".equals(rule.getMetric())) {
+		if (rule.getSourceType() == AlarmSourceType.ENV && "temperature".equals(rule.getMetric())) {
 			envControlService.executeControl(deviceId, bizId, ControlType.FAN_ON, record.getAlarmContent());
 		}
 		
@@ -77,7 +77,7 @@ public class AlarmServiceImpl implements IAlarmService {
 		alarmNotifyService.dispatch(record, rule);
 		
 		//紧急告警升级为异常工单（任务书 2.8-(1)），admin 服务不可用时不阻断告警主流程
-		if (rule.getAlarmLevel() == AlarmLevel.URGENT.getCode()) {
+		if (rule.getAlarmLevel() == AlarmLevel.URGENT) {
 			escalateToWorkOrder(record, rule, metricValue);
 		}
 		return record;
@@ -88,15 +88,15 @@ public class AlarmServiceImpl implements IAlarmService {
 	public void handle(AlarmHandleDTO alarmHandleDTO) {
 		AlarmRecord record = getExisting(alarmHandleDTO.alarmId());
 		
-		AlarmStatus current = AlarmStatus.of(record.getStatus());
+		AlarmStatus current = record.getStatus();
 		AlarmStatus target = AlarmStatus.of(alarmHandleDTO.status());
 		current.checkTransition(target);
 		
 		//CAS 更新防并发重复处理
 		LambdaUpdateWrapper<AlarmRecord> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(AlarmRecord::getId, record.getId())
-				.eq(AlarmRecord::getStatus, current.getCode())
-				.set(AlarmRecord::getStatus, target.getCode())
+				.eq(AlarmRecord::getStatus, current)
+				.set(AlarmRecord::getStatus, target)
 				.set(AlarmRecord::getHandledUserId, currentUserId())
 				.set(AlarmRecord::getHandledAt, LocalDateTime.now())
 				.set(AlarmRecord::getHandleRemark, alarmHandleDTO.remark());
@@ -107,7 +107,7 @@ public class AlarmServiceImpl implements IAlarmService {
 		
 		//环境告警处理完成后自动下发解除报警
 		if (target == AlarmStatus.HANDLED
-				&& record.getSourceType() == AlarmSourceType.ENV.getCode()
+				&& record.getSourceType() == AlarmSourceType.ENV
 				&& record.getDeviceId() != null) {
 			envControlService.executeControl(record.getDeviceId(), null, ControlType.ALARM_OFF, "告警已处理，解除现场报警");
 		}
@@ -145,7 +145,7 @@ public class AlarmServiceImpl implements IAlarmService {
 					record.getBizId(),
 					record.getId(),
 					record.getWarehouseId(),
-					StrUtil.maxLength("[" + AlarmLevel.of(rule.getAlarmLevel()).getDesc() + "] " + rule.getRuleName(), 190),
+					StrUtil.maxLength("[" + rule.getAlarmLevel().getDesc() + "] " + rule.getRuleName(), 190),
 					record.getAlarmContent(),
 					facts);
 			
@@ -164,8 +164,7 @@ public class AlarmServiceImpl implements IAlarmService {
 	/**
 	 * 告警源到 admin 工单业务类型的映射
 	 */
-	private String bizTypeOf(Byte sourceType) {
-		AlarmSourceType source = AlarmSourceType.of(sourceType);
+	private String bizTypeOf(AlarmSourceType source) {
 		return switch (source) {
 			case ENV, DEVICE_OFFLINE -> "DEVICE";
 			case WEIGHT, SORT -> "PARCEL";
@@ -222,8 +221,6 @@ public class AlarmServiceImpl implements IAlarmService {
 			AlarmRecordVO vo = BeanUtil.copyProperties(record, AlarmRecordVO.class);
 			vo.setRuleName(ruleNames.get(record.getRuleId()));
 			vo.setDeviceName(record.getDeviceId() == null ? null : deviceNames.get(record.getDeviceId()));
-			vo.setStatusDesc(AlarmStatus.of(record.getStatus()).getDesc());
-			vo.setAlarmLevelDesc(AlarmLevel.of(record.getAlarmLevel()).getDesc());
 			return vo;
 		}).toList();
 	}

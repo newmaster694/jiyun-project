@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.warehouse.domain.enums.InboundMatchStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -52,7 +53,7 @@ public class InboundRecord {
 	/**
 	 * 0未匹配 1匹配成功 2重量异常 3无此标签
 	 */
-	private Byte matchStatus;
+	private InboundMatchStatus matchStatus;
 	
 	/**
 	 * 与申报重量偏差%

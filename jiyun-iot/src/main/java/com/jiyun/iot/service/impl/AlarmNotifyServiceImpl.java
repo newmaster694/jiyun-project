@@ -12,7 +12,6 @@ import com.jiyun.iot.dao.AlarmNotifyMapper;
 import com.jiyun.iot.domain.entity.AlarmNotify;
 import com.jiyun.iot.domain.entity.AlarmRecord;
 import com.jiyun.iot.domain.entity.AlarmRule;
-import com.jiyun.iot.domain.enums.AlarmLevel;
 import com.jiyun.iot.domain.enums.ControlType;
 import com.jiyun.iot.domain.enums.NotifyChannel;
 import com.jiyun.iot.service.IAlarmNotifyService;
@@ -42,7 +41,7 @@ public class AlarmNotifyServiceImpl implements IAlarmNotifyService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void dispatch(AlarmRecord record, AlarmRule rule) {
-		String title = "【" + AlarmLevel.of(record.getAlarmLevel()).getDesc() + "】" + rule.getRuleName();
+		String title = "【" + record.getAlarmLevel().getDesc() + "】" + rule.getRuleName();
 		String content = StrUtil.maxLength(record.getAlarmContent(), 990);
 		
 		for (String rawChannel : rule.getNotifyChannels().split(",")) {
@@ -84,7 +83,7 @@ public class AlarmNotifyServiceImpl implements IAlarmNotifyService {
 		long userId = StpKit.SYS_USER.getLoginIdAsLong();
 		
 		LambdaQueryWrapper<AlarmNotify> queryWrapper = new LambdaQueryWrapper<>();
-		queryWrapper.eq(AlarmNotify::getChannel, NotifyChannel.SITE.name())
+		queryWrapper.eq(AlarmNotify::getChannel, NotifyChannel.SITE)
 				//站内信包含定向消息与广播消息（receiver_id 为空）
 				.and(w -> w.isNull(AlarmNotify::getReceiverId).or().eq(AlarmNotify::getReceiverId, userId))
 				.eq(readFlag != null, AlarmNotify::getReadFlag, readFlag)
@@ -101,7 +100,7 @@ public class AlarmNotifyServiceImpl implements IAlarmNotifyService {
 		if (notify == null) {
 			throw new ServiceException("通知不存在");
 		}
-		if (!NotifyChannel.SITE.name().equals(notify.getChannel())) {
+		if (notify.getChannel() != NotifyChannel.SITE) {
 			throw new ServiceException("仅站内信支持标记已读");
 		}
 		
@@ -120,7 +119,7 @@ public class AlarmNotifyServiceImpl implements IAlarmNotifyService {
 		long userId = StpKit.SYS_USER.getLoginIdAsLong();
 		
 		LambdaUpdateWrapper<AlarmNotify> updateWrapper = new LambdaUpdateWrapper<>();
-		updateWrapper.eq(AlarmNotify::getChannel, NotifyChannel.SITE.name())
+		updateWrapper.eq(AlarmNotify::getChannel, NotifyChannel.SITE)
 				.eq(AlarmNotify::getReadFlag, (byte) 0)
 				.and(w -> w.isNull(AlarmNotify::getReceiverId).or().eq(AlarmNotify::getReceiverId, userId))
 				.set(AlarmNotify::getReadFlag, (byte) 1);
@@ -132,7 +131,7 @@ public class AlarmNotifyServiceImpl implements IAlarmNotifyService {
 	                        String title, String content, byte sendStatus) {
 		AlarmNotify notify = new AlarmNotify();
 		notify.setAlarmId(record.getId());
-		notify.setChannel(channel.name());
+		notify.setChannel(channel);
 		notify.setReceiverId(receiverId);
 		notify.setReceiverAddr(receiverAddr);
 		notify.setTitle(title);

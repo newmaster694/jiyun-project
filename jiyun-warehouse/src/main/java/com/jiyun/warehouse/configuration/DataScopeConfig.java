@@ -25,12 +25,8 @@ public class DataScopeConfig {
 				.put("wms_stock_record", DataScopeRule.rule().warehouse("warehouse_id"))
 				.put("wms_inbound_record", DataScopeRule.rule().warehouse("warehouse_id"))
 				.put("wms_sort_channel", DataScopeRule.rule().warehouse("warehouse_id"))
-				.put("wms_sort_task", DataScopeRule.rule()
-						.warehouse("warehouse_id")
-						.self("intervene_user_id"))
-				.put("wms_performance", DataScopeRule.rule()
-						.warehouse("warehouse_id")
-						.self("user_id"))
+				.put("wms_sort_task", DataScopeRule.rule().warehouse("warehouse_id").self("intervene_user_id"))
+				.put("wms_performance", DataScopeRule.rule().warehouse("warehouse_id").self("user_id"))
 				.build();
 	}
 }

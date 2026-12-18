@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.jiyun.admin.domain.enums.WorkOrderStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -77,7 +78,7 @@ public class WorkOrder {
     /**
      * 流程状态 0待分配 1待处理 2处理中 3待复核 4已完成 5已关闭 6已驳回
      */
-    private Byte status;
+    private WorkOrderStatus status;
 
     /**
      * 处理人

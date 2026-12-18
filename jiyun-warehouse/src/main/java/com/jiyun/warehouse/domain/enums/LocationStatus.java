@@ -1,5 +1,7 @@
 package com.jiyun.warehouse.domain.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import com.jiyun.common.exception.ServiceException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,8 @@ public enum LocationStatus {
 	LOCKED((byte) 2, "锁定"),
 	DISABLED((byte) 3, "禁用");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
 	

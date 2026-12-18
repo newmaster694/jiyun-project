@@ -64,7 +64,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		task.setChannelNo(sortTaskCreateDTO.channelNo());
 		task.setCmdTopic("sort/cmd/" + sortTaskCreateDTO.deviceId());
 		task.setResultTopic("sort/result/" + sortTaskCreateDTO.deviceId());
-		task.setStatus(SortTaskStatus.QUEUED.getCode());
+		task.setStatus(SortTaskStatus.QUEUED);
 		
 		wmsSortTaskMapper.insert(task);
 		
@@ -187,10 +187,10 @@ public class SortTaskServiceImpl implements ISortTaskService {
 	 * 执行一次状态流转：枚举校验合法性 → CAS 更新（防并发互相覆盖）
 	 */
 	private void transition(SortTask task, SortTaskAction action, String remark, Consumer<SortTask> mutator) {
-		Byte fromStatus = task.getStatus();
-		SortTaskStatus to = action.transition(SortTaskStatus.of(fromStatus));
+		SortTaskStatus fromStatus = task.getStatus();
+		SortTaskStatus to = action.transition(fromStatus);
 		
-		task.setStatus(to.getCode());
+		task.setStatus(to);
 		if (mutator != null) {
 			mutator.accept(task);
 		}
@@ -279,7 +279,6 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		
 		return list.stream().map(task -> {
 			SortTaskVO vo = BeanUtil.copyProperties(task, SortTaskVO.class);
-			vo.setStatusDesc(SortTaskStatus.of(task.getStatus()).getDesc());
 			vo.setChannelName(channelNames.get(task.getDeviceId() + ":" + task.getChannelNo()));
 			return vo;
 		}).toList();

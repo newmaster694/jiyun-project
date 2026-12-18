@@ -96,11 +96,11 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 		plan.setWarehouseId(routePlanCreateDTO.warehouseId());
 		plan.setRiderId(routePlanCreateDTO.riderId());
 		plan.setVehicleId(routePlanCreateDTO.vehicleId());
-		plan.setAlgorithm(algorithm.name());
+		plan.setAlgorithm(algorithm);
 		plan.setTriggerSource(routePlanCreateDTO.triggerSource() == null ? (byte) 2 : routePlanCreateDTO.triggerSource());
 		plan.setDeviceId(routePlanCreateDTO.deviceId());
 		plan.setTotalWeight(totalWeight);
-		plan.setStatus(RoutePlanStatus.GENERATED.getCode());
+		plan.setStatus(RoutePlanStatus.GENERATED);
 		
 		double totalKm = RouteOptimizer.routeLength(order, matrix);
 		plan.setTotalDistance(GeoUtils.round(totalKm));
@@ -125,7 +125,7 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 			stop.setLatitude(item.latitude());
 			stop.setDistance(GeoUtils.round(segmentKm));
 			stop.setEta(eta);
-			stop.setStatus(RouteStopStatus.PENDING.getCode());
+			stop.setStatus(RouteStopStatus.PENDING);
 			lgtRouteStopMapper.insert(stop);
 		}
 		
@@ -136,7 +136,7 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 	@Override
 	public void assign(AssignRouteDTO assignRouteDTO) {
 		RoutePlan plan = getExisting(assignRouteDTO.planId());
-		if (plan.getStatus() != RoutePlanStatus.GENERATED.getCode()) {
+		if (plan.getStatus() != RoutePlanStatus.GENERATED) {
 			throw new ServiceException("方案已开始配送或已终结，不能改派");
 		}
 		
@@ -145,7 +145,7 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 		
 		LambdaUpdateWrapper<RoutePlan> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(RoutePlan::getId, plan.getId())
-				.eq(RoutePlan::getStatus, RoutePlanStatus.GENERATED.getCode())
+				.eq(RoutePlan::getStatus, RoutePlanStatus.GENERATED)
 				.set(assignRouteDTO.riderId() != null, RoutePlan::getRiderId, assignRouteDTO.riderId())
 				.set(assignRouteDTO.vehicleId() != null, RoutePlan::getVehicleId, assignRouteDTO.vehicleId());
 		
@@ -158,7 +158,7 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 	@Override
 	public void reorderStops(ReorderStopsDTO reorderStopsDTO) {
 		RoutePlan plan = getExisting(reorderStopsDTO.planId());
-		if (plan.getStatus() != RoutePlanStatus.GENERATED.getCode()) {
+		if (plan.getStatus() != RoutePlanStatus.GENERATED) {
 			throw new ServiceException("方案已开始配送或已终结，不能重排途经点");
 		}
 		
@@ -209,16 +209,16 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 		if (plan.getRiderId() == null) {
 			throw new ServiceException("请先指派骑手再发车");
 		}
-		if (plan.getStatus() != RoutePlanStatus.GENERATED.getCode()) {
+		if (plan.getStatus() != RoutePlanStatus.GENERATED) {
 			throw new ServiceException("只有未发车的方案可以发车，当前状态["
-					+ RoutePlanStatus.of(plan.getStatus()).getDesc() + "]");
+					+ plan.getStatus().getDesc() + "]");
 		}
 		
 		//CAS：已生成 → 配送中
 		LambdaUpdateWrapper<RoutePlan> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(RoutePlan::getId, plan.getId())
-				.eq(RoutePlan::getStatus, RoutePlanStatus.GENERATED.getCode())
-				.set(RoutePlan::getStatus, RoutePlanStatus.DELIVERING.getCode())
+				.eq(RoutePlan::getStatus, RoutePlanStatus.GENERATED)
+				.set(RoutePlan::getStatus, RoutePlanStatus.DELIVERING)
 				.set(RoutePlan::getStartedAt, LocalDateTime.now());
 		if (lgtRoutePlanMapper.update(null, updateWrapper) == 0) {
 			throw new ServiceException("方案状态已被其他操作变更，请刷新后重试");
@@ -227,7 +227,7 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 		//骑手置为配送中
 		Rider rider = lgtRiderMapper.selectById(plan.getRiderId());
 		if (rider != null) {
-			rider.setWorkStatus(RiderWorkStatus.DELIVERING.getCode());
+			rider.setWorkStatus(RiderWorkStatus.DELIVERING);
 			lgtRiderMapper.updateById(rider);
 		}
 		
@@ -242,14 +242,14 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 	@Override
 	public void cancel(Long planId) {
 		RoutePlan plan = getExisting(planId);
-		if (plan.getStatus() != RoutePlanStatus.GENERATED.getCode()) {
+		if (plan.getStatus() != RoutePlanStatus.GENERATED) {
 			throw new ServiceException("只有未发车的方案可以取消");
 		}
 		
 		LambdaUpdateWrapper<RoutePlan> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(RoutePlan::getId, plan.getId())
-				.eq(RoutePlan::getStatus, RoutePlanStatus.GENERATED.getCode())
-				.set(RoutePlan::getStatus, RoutePlanStatus.CANCELED.getCode());
+				.eq(RoutePlan::getStatus, RoutePlanStatus.GENERATED)
+				.set(RoutePlan::getStatus, RoutePlanStatus.CANCELED);
 		if (lgtRoutePlanMapper.update(null, updateWrapper) == 0) {
 			throw new ServiceException("方案状态已被其他操作变更，请刷新后重试");
 		}
@@ -362,9 +362,9 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 		if (rider == null) {
 			throw new ServiceException("指派骑手不存在或者已被删除");
 		}
-		if (rider.getWorkStatus() != RiderWorkStatus.FREE.getCode()) {
+		if (rider.getWorkStatus() != RiderWorkStatus.FREE) {
 			throw new ServiceException("骑手 " + rider.getRiderName() + " 当前状态为["
-					+ RiderWorkStatus.of(rider.getWorkStatus()).getDesc() + "]，不可指派");
+					+ rider.getWorkStatus().getDesc() + "]，不可指派");
 		}
 	}
 	
@@ -388,7 +388,6 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 	private List<RouteStopVO> listStopVOs(Long planId) {
 		return selectStops(planId).stream().map(stop -> {
 			RouteStopVO vo = BeanUtil.copyProperties(stop, RouteStopVO.class);
-			vo.setStatusDesc(RouteStopStatus.of(stop.getStatus()).getDesc());
 			return vo;
 		}).toList();
 	}
@@ -420,7 +419,6 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 		List<RoutePlanVO> result = new ArrayList<>(list.size());
 		for (RoutePlan plan : list) {
 			RoutePlanVO vo = BeanUtil.copyProperties(plan, RoutePlanVO.class);
-			vo.setStatusDesc(RoutePlanStatus.of(plan.getStatus()).getDesc());
 			vo.setRiderName(plan.getRiderId() == null ? null : riderNames.get(plan.getRiderId()));
 			vo.setVehiclePlateNo(plan.getVehicleId() == null ? null : plateNos.get(plan.getVehicleId()));
 			vo.setStopCount(stopCounts.getOrDefault(plan.getId(), 0L));

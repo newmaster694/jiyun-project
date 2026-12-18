@@ -1,5 +1,7 @@
 package com.jiyun.iot.domain.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import com.jiyun.common.exception.ServiceException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,8 @@ public enum DeviceRunStatus {
 	FAULT((byte) 2, "故障"),
 	MAINTENANCE((byte) 3, "维护");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
 	

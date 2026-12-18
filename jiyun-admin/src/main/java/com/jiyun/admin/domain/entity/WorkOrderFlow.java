@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.jiyun.admin.domain.enums.WorkOrderAction;
+import com.jiyun.admin.domain.enums.WorkOrderStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -23,17 +25,17 @@ public class WorkOrderFlow {
     /**
      * 动作 CREATE/ASSIGN/PROCESS/SUBMIT/REVIEW_PASS/REVIEW_REJECT/CLOSE
      */
-    private String action;
+    private WorkOrderAction action;
 
     /**
      * 原状态
      */
-    private Byte fromStatus;
+    private WorkOrderStatus fromStatus;
 
     /**
      * 新状态
      */
-    private Byte toStatus;
+    private WorkOrderStatus toStatus;
 
     /**
      * 操作人

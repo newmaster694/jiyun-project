@@ -5,6 +5,9 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.jiyun.iot.domain.enums.AlarmLevel;
+import com.jiyun.iot.domain.enums.AlarmSourceType;
+import com.jiyun.iot.domain.enums.AlarmStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -28,12 +31,12 @@ public class AlarmRecord {
 	/**
 	 * 级别(冗余)
 	 */
-	private Byte alarmLevel;
+	private AlarmLevel alarmLevel;
 	
 	/**
 	 * 告警源(冗余)
 	 */
-	private Byte sourceType;
+	private AlarmSourceType sourceType;
 	
 	/**
 	 * 相关设备
@@ -63,7 +66,7 @@ public class AlarmRecord {
 	/**
 	 * 0未处理 1处理中 2已处理 3已忽略
 	 */
-	private Byte status;
+	private AlarmStatus status;
 	
 	/**
 	 * 处理人

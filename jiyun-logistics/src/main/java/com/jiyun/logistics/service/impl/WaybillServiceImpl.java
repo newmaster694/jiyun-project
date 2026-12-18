@@ -176,12 +176,12 @@ public class WaybillServiceImpl implements IWaybillService {
 		WaybillVerify verify = new WaybillVerify();
 		verify.setWaybillId(waybill == null ? 0L : waybill.getId());
 		verify.setVerifyCode(StrUtil.maxLength(code, 190));
-		verify.setVerifyResult(result.getCode());
+		verify.setVerifyResult(result);
 		verify.setVerifyIp(verifyIp);
 		verify.setVerifySource(StrUtil.blankToDefault(waybillVerifyDTO.source(), "UNKNOWN"));
 		lgtWaybillVerifyMapper.insert(verify);
 		
-		return new VerifyResultVO(result.getCode(), result.getDesc(),
+		return new VerifyResultVO(result,
 				result == VerifyResult.REAL ? waybill.getWaybillNo() : null,
 				result == VerifyResult.REAL ? waybill.getExpireTime() : null);
 	}

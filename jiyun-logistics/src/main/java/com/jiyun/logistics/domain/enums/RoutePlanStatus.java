@@ -1,10 +1,11 @@
 package com.jiyun.logistics.domain.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import com.jiyun.common.exception.ServiceException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,15 +31,10 @@ public enum RoutePlanStatus {
 			FINISHED, Set.of(),
 			CANCELED, Set.of());
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
-	
-	public static RoutePlanStatus of(Byte code) {
-		return Arrays.stream(values())
-				.filter(item -> item.code == code)
-				.findFirst()
-				.orElseThrow(() -> new ServiceException("未知的配送方案状态：" + code));
-	}
 	
 	public void checkTransition(RoutePlanStatus target) {
 		if (!TRANSITIONS.get(this).contains(target)) {

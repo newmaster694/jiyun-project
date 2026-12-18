@@ -94,7 +94,7 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 		WorkOrder workOrder = BeanUtil.copyProperties(createWorkOrderDTO, WorkOrder.class);
 		
 		workOrder.setOrderNo(workOrderNoGenerator.next());
-		workOrder.setStatus(WorkOrderStatus.PENDING_ASSIGN.getCode());
+		workOrder.setStatus(WorkOrderStatus.PENDING_ASSIGN);
 		workOrder.setPriority(createWorkOrderDTO.priority() == null ? (byte) 2 : createWorkOrderDTO.priority());
 		workOrder.setAssigneeId(null);
 		workOrder.setCustomerId(customerId);
@@ -183,7 +183,6 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 		WorkOrder workOrder = getExisting(id);
 		
 		WorkOrderDetailsVO details = BeanUtil.copyProperties(workOrder, WorkOrderDetailsVO.class);
-		details.setStatusDesc(WorkOrderStatus.of(workOrder.getStatus()).getDesc());
 		
 		Map<Long, String> nameMap = resolveUserNames(List.of(workOrder));
 		details.setAssigneeName(workOrder.getAssigneeId() == null ? null : nameMap.get(workOrder.getAssigneeId()));
@@ -252,10 +251,10 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 	 */
 	private void transition(Long woId, WorkOrderAction action, String remark, Consumer<WorkOrder> mutator) {
 		WorkOrder workOrder = getExisting(woId);
-		Byte fromStatus = workOrder.getStatus();
+		WorkOrderStatus fromStatus = workOrder.getStatus();
 		
-		WorkOrderStatus to = action.transition(WorkOrderStatus.of(fromStatus));
-		workOrder.setStatus(to.getCode());
+		WorkOrderStatus to = action.transition(fromStatus);
+		workOrder.setStatus(to);
 		
 		if (mutator != null) {
 			mutator.accept(workOrder);
@@ -271,10 +270,10 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 			throw new ServiceException("处理人不存在或者已被删除");
 		}
 		
-		Byte fromStatus = workOrder.getStatus();
-		WorkOrderStatus to = WorkOrderAction.ASSIGN.transition(WorkOrderStatus.of(fromStatus));
+		WorkOrderStatus fromStatus = workOrder.getStatus();
+		WorkOrderStatus to = WorkOrderAction.ASSIGN.transition(fromStatus);
 		
-		workOrder.setStatus(to.getCode());
+		workOrder.setStatus(to);
 		workOrder.setAssigneeId(assigneeId);
 		workOrder.setAssignedAt(LocalDateTime.now());
 		if (deadline != null) {
@@ -290,7 +289,7 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 	 * CAS 式更新工单：where 条件带上流转前的原状态，
 	 * 影响行数为 0 说明状态已被并发操作修改，抛异常回滚整个事务，避免互相覆盖
 	 */
-	private void casUpdate(WorkOrder workOrder, Byte fromStatus) {
+	private void casUpdate(WorkOrder workOrder, WorkOrderStatus fromStatus) {
 		LambdaUpdateWrapper<WorkOrder> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(WorkOrder::getId, workOrder.getId())
 				.eq(WorkOrder::getStatus, fromStatus);
@@ -300,12 +299,12 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 		}
 	}
 	
-	private void recordFlow(WorkOrder workOrder, WorkOrderAction action, Byte fromStatus, String remark) {
+	private void recordFlow(WorkOrder workOrder, WorkOrderAction action, WorkOrderStatus fromStatus, String remark) {
 		Long operatorId = currentUserId();
 		
 		WorkOrderFlow flow = new WorkOrderFlow();
 		flow.setWoId(workOrder.getId());
-		flow.setAction(action.name());
+		flow.setAction(action);
 		flow.setFromStatus(fromStatus);
 		flow.setToStatus(workOrder.getStatus());
 		flow.setOperatorId(operatorId);
@@ -359,7 +358,6 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 		
 		return list.stream().map(workOrder -> {
 			WorkOrderVO vo = BeanUtil.copyProperties(workOrder, WorkOrderVO.class);
-			vo.setStatusDesc(WorkOrderStatus.of(workOrder.getStatus()).getDesc());
 			vo.setAssigneeName(workOrder.getAssigneeId() == null ? null : nameMap.get(workOrder.getAssigneeId()));
 			vo.setCreatorName(creatorName(workOrder, nameMap));
 			return vo;

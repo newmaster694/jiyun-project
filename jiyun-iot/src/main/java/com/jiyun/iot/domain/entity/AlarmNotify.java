@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.jiyun.iot.domain.enums.NotifyChannel;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -27,7 +28,7 @@ public class AlarmNotify {
 	/**
 	 * SITE/EMAIL/SMS/BUZZER
 	 */
-	private String channel;
+	private NotifyChannel channel;
 	
 	/**
 	 * 接收用户(站内信)

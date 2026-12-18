@@ -45,7 +45,7 @@ public class OperLogAspect {
 		SysOperLog entity = new SysOperLog();
 		
 		entity.setModule(operLog.module());
-		entity.setOperType(operLog.type().name());
+		entity.setOperType(operLog.type());
 		entity.setOperContent(StrUtil.blankToDefault(operLog.content(), operLog.type().name()));
 		entity.setMethod(joinPoint.getSignature().getDeclaringTypeName() + "." + joinPoint.getSignature().getName());
 		

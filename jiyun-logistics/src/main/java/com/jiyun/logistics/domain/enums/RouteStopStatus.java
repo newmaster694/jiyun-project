@@ -1,10 +1,9 @@
 package com.jiyun.logistics.domain.enums;
 
-import com.jiyun.common.exception.ServiceException;
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-
-import java.util.Arrays;
 
 /**
  * 途经点状态（lgt_route_stop.status）
@@ -18,15 +17,10 @@ public enum RouteStopStatus {
 	SIGNED((byte) 2, "已签收"),
 	ABNORMAL((byte) 3, "异常");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
-	
-	public static RouteStopStatus of(Byte code) {
-		return Arrays.stream(values())
-				.filter(item -> item.code == code)
-				.findFirst()
-				.orElseThrow(() -> new ServiceException("未知的途经点状态：" + code));
-	}
 	
 	/**
 	 * 是否为终态（已签收/异常）

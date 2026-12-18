@@ -1,5 +1,7 @@
 package com.jiyun.warehouse.domain.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -15,6 +17,8 @@ public enum StockRecordType {
 	TRANSFER((byte) 3, "移库", 0),
 	ADJUST((byte) 4, "盘点调整", 0);
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
 	

@@ -70,13 +70,13 @@ public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
 		if (rule == null) {
 			return null;
 		}
-
+		
 		//取不到用户 id，说明当前线程没有登录态：定时任务、MQTT 消费、设备回调、Same-Token 服务间调用都属于「系统身份」，本就不该按某个人的范围裁数据，直接放行
 		Long userId = JiyunSessions.currentUserId();
 		if (userId == null) {
 			return null;
 		}
-
+		
 		//走到这里说明用户已登录，但没有快照
 		UserScope scope = JiyunSessions.currentUserScope();
 		if (scope == null) {
@@ -84,13 +84,12 @@ public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
 			log.warn("用户 {} 的会话缺少数据范围快照，mapper={}", userId, mappedStatementId);
 			throw new ReLoginException(STALE_SESSION_HINT);
 		}
-
-		//纯客户身份优先：只能看到自己名下的单据。该表没有 customer 列时不在这里放行，
-		//继续走下面的数据范围分支——客户的角色默认是 SELF，无 self 列的表会被 1 = 0 拒绝
+		
+		//纯客户身份优先：只能看到自己名下的单据。该表没有 customer 列时不在这里放行，继续走下面的数据范围分支——客户的角色默认是 SELF，无 self 列的表会被 1 = 0 拒绝
 		if (scope.isCustomerOnly() && rule.customerColumn() != null) {
 			return eq(table, rule.customerColumn(), userId);
 		}
-
+		
 		//ALL：全部数据可见
 		if (scope.dataScope() == DataScope.ALL) {
 			return null;
@@ -106,9 +105,7 @@ public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
 	}
 	
 	/**
-	 * 仓库范围：表里没声明隔离列就不裁（如按主键查单条的辅助表）；
-	 * 声明了列但员工没绑仓库 → 用 1 = 0 拒绝，而不是放开成全量，
-	 * 否则「忘记分配仓库」会变成一个静默的越权口子。
+	 * 仓库范围：表里没声明隔离列就不裁（如按主键查单条的辅助表）；声明了列但员工没绑仓库 → 用 1 = 0 拒绝，而不是放开成全量，否则「忘记分配仓库」会变成一个静默的越权口子。
 	 */
 	private Expression warehouseExpression(Table table, DataScopeRule rule, UserScope scope) {
 		if (rule.warehouseColumn() == null) {
@@ -121,8 +118,7 @@ public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
 	}
 	
 	/**
-	 * 本人范围：assignee_id = me OR creator_id = me 这类多列或匹配。
-	 * 表没声明 self 列时无列可匹配，同样按拒绝处理（放开等于把 ALL 漏给 SELF 角色）。
+	 * 本人范围：assignee_id = me OR creator_id = me 这类多列或匹配。表没声明 self 列时无列可匹配，同样按拒绝处理（放开等于把 ALL 漏给 SELF 角色）。
 	 */
 	private Expression selfExpression(Table table, DataScopeRule rule, Long userId) {
 		if (rule.selfColumns().isEmpty()) {
@@ -138,8 +134,7 @@ public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
 	}
 	
 	/**
-	 * 用别名限定列名，避免多表 join 时列名歧义；无别名时退回原表名
-	 * （保留反引号，否则 order 这类保留字表名会拼出非法 SQL）。
+	 * 用别名限定列名，避免多表 join 时列名歧义；无别名时退回原表名（保留反引号，否则 order 这类保留字表名会拼出非法 SQL）。
 	 */
 	private String qualifier(Table table) {
 		if (table.getAlias() != null && table.getAlias().getName() != null) {
@@ -153,8 +148,7 @@ public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
 	}
 	
 	/**
-	 * 恒假条件 {@code 1 = 0}：用来「查不到任何行」而不是抛异常，
-	 * 让未绑仓库、无 self 列这类场景表现为空列表而非接口报错。
+	 * 恒假条件 {@code 1 = 0}：用来「查不到任何行」而不是抛异常，让未绑仓库、无 self 列这类场景表现为空列表而非接口报错。
 	 */
 	private Expression deny() {
 		return new EqualsTo(new LongValue(1), new LongValue(0));

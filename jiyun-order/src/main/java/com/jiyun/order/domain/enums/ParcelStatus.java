@@ -1,10 +1,9 @@
 package com.jiyun.order.domain.enums;
 
-import com.jiyun.common.exception.ServiceException;
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-
-import java.util.Arrays;
 
 /**
  * 包裹状态（oms_parcel.status）
@@ -23,13 +22,8 @@ public enum ParcelStatus {
 	IN_TRANSIT((byte) 7, "运输中"),
 	SIGNED((byte) 8, "已签收");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
-	
-	public static ParcelStatus of(Byte code) {
-		return Arrays.stream(values())
-				.filter(item -> item.code == code)
-				.findFirst()
-				.orElseThrow(() -> new ServiceException("未知的包裹状态：" + code));
-	}
 }

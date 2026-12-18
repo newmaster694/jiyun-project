@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.logistics.domain.enums.VerifyResult;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -27,7 +28,7 @@ public class WaybillVerify {
 	/**
 	 * 1真 2假(解密失败/不匹配) 3已过期
 	 */
-	private Byte verifyResult;
+	private VerifyResult verifyResult;
 	
 	/**
 	 * 验证来源IP

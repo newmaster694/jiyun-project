@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.order.domain.enums.ParcelStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -66,7 +67,7 @@ public class Parcel {
 	/**
 	 * 0待入库 1已入库 2称重完成 3待分拣 4分拣中 5已分拣 6已出库 7运输中 8已签收
 	 */
-	private Byte status;
+	private ParcelStatus status;
 	
 	/**
 	 * 当前库位

@@ -1,5 +1,7 @@
 package com.jiyun.logistics.domain.vo;
 
+import com.jiyun.logistics.domain.enums.RouteAlgorithm;
+import com.jiyun.logistics.domain.enums.RoutePlanStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -14,17 +16,13 @@ public class RoutePlanVO {
 	private String riderName;
 	private Long vehicleId;
 	private String vehiclePlateNo;
-	private String algorithm;
+	private RouteAlgorithm algorithm;
 	private Byte triggerSource;
 	private Long deviceId;
 	private BigDecimal totalDistance;
 	private Integer totalDuration;
 	private BigDecimal totalWeight;
-	private Byte status;
-	/**
-	 * 状态中文描述
-	 */
-	private String statusDesc;
+	private RoutePlanStatus status;
 	/**
 	 * 途经点数量
 	 */
@@ -32,4 +30,11 @@ public class RoutePlanVO {
 	private LocalDateTime startedAt;
 	private LocalDateTime finishedAt;
 	private LocalDateTime createTime;
+
+	/**
+	 * 状态中文描述
+	 */
+	public String getStatusDesc() {
+		return status == null ? null : status.getDesc();
+	}
 }

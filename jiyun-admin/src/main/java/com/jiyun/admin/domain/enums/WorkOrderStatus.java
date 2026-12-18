@@ -1,5 +1,7 @@
 package com.jiyun.admin.domain.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import com.jiyun.common.exception.ServiceException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,8 @@ public enum WorkOrderStatus {
 	CLOSED((byte) 5, "已关闭"),
 	REJECTED((byte) 6, "已驳回");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
 	

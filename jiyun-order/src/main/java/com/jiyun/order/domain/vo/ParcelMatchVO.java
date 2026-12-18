@@ -1,5 +1,6 @@
 package com.jiyun.order.domain.vo;
 
+import com.jiyun.order.domain.enums.ParcelStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -19,5 +20,5 @@ public class ParcelMatchVO {
 	 * 申报重量，warehouse 据此计算偏差
 	 */
 	private BigDecimal declaredWeight;
-	private Byte status;
+	private ParcelStatus status;
 }

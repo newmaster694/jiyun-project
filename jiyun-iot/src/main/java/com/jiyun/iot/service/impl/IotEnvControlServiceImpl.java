@@ -48,7 +48,7 @@ public class IotEnvControlServiceImpl implements IIotEnvControlService {
 		IotEnvControlLog controlLog = new IotEnvControlLog();
 		controlLog.setDeviceId(deviceId);
 		controlLog.setEnvDataId(envDataId);
-		controlLog.setControlType(controlType.getCode());
+		controlLog.setControlType(controlType);
 		controlLog.setTriggerReason(triggerReason);
 		controlLog.setResult(published);
 		iotEnvControlLogMapper.insert(controlLog);

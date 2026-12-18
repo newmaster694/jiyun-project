@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.logistics.domain.enums.TrackNode;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -30,7 +31,7 @@ public class Track {
 	/**
 	 * 节点 INBOUND/WEIGH/SORT/OUTBOUND/TRANSPORT/SIGN
 	 */
-	private String node;
+	private TrackNode node;
 	
 	/**
 	 * 节点描述

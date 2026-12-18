@@ -51,10 +51,10 @@ public class RiderController {
 	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createRider(@RequestBody @Validated(RequestGroup.Insert.class) RiderDTO riderDTO) {
-		Rider rider = BeanUtil.copyProperties(riderDTO, Rider.class);
+		Rider rider = BeanUtil.copyProperties(riderDTO, Rider.class, "workStatus");
 		rider.setWorkStatus(riderDTO.workStatus() == null
-				? RiderWorkStatus.FREE.getCode()
-				: RiderWorkStatus.of(riderDTO.workStatus()).getCode());
+				? RiderWorkStatus.FREE
+				: RiderWorkStatus.of(riderDTO.workStatus()));
 		rider.setDeleted(false);
 		riderService.save(rider);
 		return Result.success("添加成功");
@@ -66,7 +66,9 @@ public class RiderController {
 	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateRider(@RequestBody @Validated(RequestGroup.Update.class) RiderDTO riderDTO) {
-		Rider rider = BeanUtil.copyProperties(riderDTO, Rider.class);
+		//workStatus 入参是数字码，Hutool 会按枚举 ordinal 转换，与 code 不等价，必须显式映射
+		Rider rider = BeanUtil.copyProperties(riderDTO, Rider.class, "workStatus");
+		rider.setWorkStatus(riderDTO.workStatus() == null ? null : RiderWorkStatus.of(riderDTO.workStatus()));
 		riderService.updateById(rider);
 		return Result.success("更新成功");
 	}

@@ -15,12 +15,18 @@ public class AlarmRecordVO extends AlarmRecord {
 	 * 相关设备名称
 	 */
 	private String deviceName;
+	
 	/**
 	 * 状态中文描述
 	 */
-	private String statusDesc;
+	public String getStatusDesc() {
+		return getStatus() == null ? null : getStatus().getDesc();
+	}
+	
 	/**
 	 * 级别中文描述
 	 */
-	private String alarmLevelDesc;
+	public String getAlarmLevelDesc() {
+		return getAlarmLevel() == null ? null : getAlarmLevel().getDesc();
+	}
 }

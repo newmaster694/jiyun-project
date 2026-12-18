@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.jiyun.iot.domain.enums.ControlType;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -29,7 +30,7 @@ public class IotEnvControlLog {
 	/**
 	 * 1开排风扇 2关排风扇 3声光报警 4解除报警
 	 */
-	private Byte controlType;
+	private ControlType controlType;
 	
 	/**
 	 * 触发原因 如 温度>40℃

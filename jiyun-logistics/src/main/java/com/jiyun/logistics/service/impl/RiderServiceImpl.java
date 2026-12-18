@@ -50,7 +50,7 @@ public class RiderServiceImpl extends ServiceImpl<LgtRiderMapper, Rider> impleme
 			throw new ServiceException("骑手不存在或者已被删除");
 		}
 		
-		rider.setWorkStatus(RiderWorkStatus.of(workStatus).getCode());
+		rider.setWorkStatus(RiderWorkStatus.of(workStatus));
 		this.updateById(rider);
 	}
 }

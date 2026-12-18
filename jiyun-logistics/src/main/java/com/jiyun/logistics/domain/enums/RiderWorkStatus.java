@@ -1,5 +1,7 @@
 package com.jiyun.logistics.domain.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import com.jiyun.common.exception.ServiceException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,8 @@ public enum RiderWorkStatus {
 	DELIVERING((byte) 1, "配送中"),
 	RESTING((byte) 2, "休息");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
 	

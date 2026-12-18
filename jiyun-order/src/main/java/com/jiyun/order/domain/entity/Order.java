@@ -1,6 +1,7 @@
 package com.jiyun.order.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.jiyun.order.domain.enums.OrderStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -69,7 +70,7 @@ public class Order {
 	/**
 	 * 状态机 0待审核 1已审核 2已入库 3分拣中 4已出库 5运输中 6已签收 7已取消
 	 */
-	private Byte status;
+	private OrderStatus status;
 	
 	/**
 	 * 审核人

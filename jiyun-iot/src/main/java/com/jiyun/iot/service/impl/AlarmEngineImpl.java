@@ -42,7 +42,7 @@ public class AlarmEngineImpl implements IAlarmEngine {
 		
 		LambdaQueryWrapper<AlarmRule> ruleWrapper = new LambdaQueryWrapper<>();
 		ruleWrapper.eq(AlarmRule::getEnabled, true)
-				.eq(AlarmRule::getSourceType, source.getCode())
+				.eq(AlarmRule::getSourceType, source)
 				//规则限定设备时只对该设备生效，未限定则全部设备共用
 				.and(w -> w.isNull(AlarmRule::getDeviceId).or().eq(deviceId != null, AlarmRule::getDeviceId, deviceId));
 		List<AlarmRule> rules = alarmRuleMapper.selectList(ruleWrapper);
@@ -124,7 +124,7 @@ public class AlarmEngineImpl implements IAlarmEngine {
 	private boolean hasUnhandledAlarm(AlarmRule rule, Long deviceId) {
 		LambdaQueryWrapper<AlarmRecord> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper.eq(AlarmRecord::getRuleId, rule.getId())
-				.eq(AlarmRecord::getStatus, AlarmStatus.PENDING.getCode());
+				.eq(AlarmRecord::getStatus, AlarmStatus.PENDING);
 		if (deviceId != null) {
 			queryWrapper.eq(AlarmRecord::getDeviceId, deviceId);
 		} else {

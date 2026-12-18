@@ -1,5 +1,7 @@
 package com.jiyun.iot.domain.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -15,6 +17,8 @@ public enum ControlType {
 	ALARM_ON((byte) 3, "声光报警"),
 	ALARM_OFF((byte) 4, "解除报警");
 	
+	@EnumValue
+	@JsonValue
 	private final byte code;
 	private final String desc;
 }

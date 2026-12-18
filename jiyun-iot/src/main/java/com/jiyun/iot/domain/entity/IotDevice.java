@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.jiyun.common.annotation.Unique;
+import com.jiyun.iot.domain.enums.DeviceRunStatus;
+import com.jiyun.iot.domain.enums.DeviceType;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -34,7 +36,7 @@ public class IotDevice {
 	/**
 	 * 类型 1环境监测 2称重RFID 3分拣执行 4路径按键 5串口终端 6OLED面单
 	 */
-	private Byte deviceType;
+	private DeviceType deviceType;
 	
 	/**
 	 * 所属仓库ID
@@ -79,7 +81,7 @@ public class IotDevice {
 	/**
 	 * 运行状态 1正常 2故障 3维护
 	 */
-	private Byte runStatus;
+	private DeviceRunStatus runStatus;
 	
 	private String remark;
 	

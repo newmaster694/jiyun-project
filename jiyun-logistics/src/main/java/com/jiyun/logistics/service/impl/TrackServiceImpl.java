@@ -29,7 +29,7 @@ public class TrackServiceImpl implements ITrackService {
 		Track track = new Track();
 		track.setParcelId(trackReportDTO.parcelId());
 		track.setOrderId(trackReportDTO.orderId());
-		track.setNode(node.name());
+		track.setNode(node);
 		track.setNodeDesc(StrUtil.blankToDefault(trackReportDTO.nodeDesc(), node.getDesc()));
 		track.setWarehouseId(trackReportDTO.warehouseId());
 		track.setDeviceId(trackReportDTO.deviceId());

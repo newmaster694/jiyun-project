@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.jiyun.iot.domain.enums.AlarmLevel;
+import com.jiyun.iot.domain.enums.AlarmSourceType;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -28,7 +30,7 @@ public class AlarmRule {
 	/**
 	 * 告警源 1环境 2称重 3分拣 4库存 5设备离线 6绩效
 	 */
-	private Byte sourceType;
+	private AlarmSourceType sourceType;
 	
 	/**
 	 * 监测指标 temperature/smoke/weight_deviation/stock_qty...
@@ -53,7 +55,7 @@ public class AlarmRule {
 	/**
 	 * 级别 1紧急 2重要 3提示
 	 */
-	private Byte alarmLevel;
+	private AlarmLevel alarmLevel;
 	
 	/**
 	 * 通知渠道,逗号分隔 SITE/EMAIL/SMS/BUZZER

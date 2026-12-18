@@ -17,7 +17,6 @@ import com.jiyun.order.domain.dto.ParcelWeighDTO;
 import com.jiyun.order.domain.dto.QueryParcelDTO;
 import com.jiyun.order.domain.entity.Parcel;
 import com.jiyun.order.domain.entity.Order;
-import com.jiyun.order.domain.enums.OrderStatus;
 import com.jiyun.order.domain.enums.ParcelAction;
 import com.jiyun.order.domain.enums.ParcelStatus;
 import com.jiyun.order.domain.vo.ParcelBriefVO;
@@ -57,7 +56,7 @@ public class ParcelServiceImpl implements IParcelService {
 	@Override
 	public Long createParcel(ParcelDTO parcelDTO) {
 		Order order = getExistingOrder(parcelDTO.orderId());
-		if (OrderStatus.of(order.getStatus()).isFinal()) {
+		if (order.getStatus().isFinal()) {
 			throw new ServiceException("订单已签收或已取消，不能再添加包裹");
 		}
 		checkRfidUnique(parcelDTO.rfidTag(), null);
@@ -65,7 +64,7 @@ public class ParcelServiceImpl implements IParcelService {
 		Parcel parcel = BeanUtil.copyProperties(parcelDTO, Parcel.class);
 		parcel.setId(null);
 		parcel.setParcelNo(redisSeqNoGenerator.next("PK"));
-		parcel.setStatus(ParcelStatus.PENDING_INBOUND.getCode());
+		parcel.setStatus(ParcelStatus.PENDING_INBOUND);
 		parcel.setWeightAbnormal(false);
 		// 包裹的仓库归属跟随订单，不能由前端传，否则能伪造出跨仓库可见的行
 		parcel.setWarehouseId(order.getWarehouseId());
@@ -79,7 +78,7 @@ public class ParcelServiceImpl implements IParcelService {
 	@Override
 	public void updateParcel(ParcelDTO parcelDTO) {
 		Parcel parcel = getExisting(parcelDTO.id());
-		if (parcel.getStatus() != ParcelStatus.PENDING_INBOUND.getCode()) {
+		if (parcel.getStatus() != ParcelStatus.PENDING_INBOUND) {
 			throw new ServiceException("包裹已进入仓内流程，基础资料不可修改");
 		}
 		checkRfidUnique(parcelDTO.rfidTag(), parcel.getId());
@@ -170,11 +169,11 @@ public class ParcelServiceImpl implements IParcelService {
 			updateWrapper.set(Parcel::getLocationId, parcelWeighDTO.locationId());
 		}
 		
-		ParcelStatus current = ParcelStatus.of(parcel.getStatus());
+		ParcelStatus current = parcel.getStatus();
 		if (ParcelAction.WEIGH.canTransition(current)) {
 			//首次称重：CAS 推进到"称重完成"
-			updateWrapper.eq(Parcel::getStatus, current.getCode())
-					.set(Parcel::getStatus, ParcelAction.WEIGH.getTo().getCode());
+			updateWrapper.eq(Parcel::getStatus, current)
+					.set(Parcel::getStatus, ParcelAction.WEIGH.getTo());
 			if (omsParcelMapper.update(null, updateWrapper) == 0) {
 				throw new ServiceException("包裹状态已被其他操作变更，请刷新后重试");
 			}
@@ -194,13 +193,13 @@ public class ParcelServiceImpl implements IParcelService {
 		Parcel parcel = getExisting(parcelAdvanceDTO.parcelId());
 		
 		ParcelAction action = ParcelAction.of(parcelAdvanceDTO.action());
-		ParcelStatus current = ParcelStatus.of(parcel.getStatus());
+		ParcelStatus current = parcel.getStatus();
 		ParcelStatus target = action.transition(current);
 		
 		LambdaUpdateWrapper<Parcel> updateWrapper = new LambdaUpdateWrapper<>();
 		updateWrapper.eq(Parcel::getId, parcel.getId())
-				.eq(Parcel::getStatus, current.getCode())
-				.set(Parcel::getStatus, target.getCode());
+				.eq(Parcel::getStatus, current)
+				.set(Parcel::getStatus, target);
 		if (parcelAdvanceDTO.locationId() != null) {
 			updateWrapper.set(Parcel::getLocationId, parcelAdvanceDTO.locationId());
 		}
@@ -290,9 +289,7 @@ public class ParcelServiceImpl implements IParcelService {
 	}
 	
 	private ParcelVO toVO(Parcel parcel) {
-		ParcelVO vo = BeanUtil.copyProperties(parcel, ParcelVO.class);
-		vo.setStatusDesc(ParcelStatus.of(parcel.getStatus()).getDesc());
-		return vo;
+		return BeanUtil.copyProperties(parcel, ParcelVO.class);
 	}
 	
 	@Override

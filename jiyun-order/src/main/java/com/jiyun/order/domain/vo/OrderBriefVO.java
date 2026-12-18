@@ -1,5 +1,7 @@
 package com.jiyun.order.domain.vo;
 
+import com.jiyun.order.domain.enums.OrderStatus;
+
 /**
  * 订单归属简报（服务间内部接口用）。
  * <p>
@@ -11,5 +13,5 @@ public record OrderBriefVO(Long id,
                            String orderNo,
                            Long customerId,
                            Long warehouseId,
-                           Byte status) {
+                           OrderStatus status) {
 }

@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.jiyun.logistics.domain.enums.RouteAlgorithm;
+import com.jiyun.logistics.domain.enums.RoutePlanStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -41,7 +43,7 @@ public class RoutePlan {
 	/**
 	 * 算法 GREEDY/NN/GA/ACO/MAP_API
 	 */
-	private String algorithm;
+	private RouteAlgorithm algorithm;
 	
 	/**
 	 * 触发来源 1硬件按键(MQTT order/new) 2后台手动
@@ -71,7 +73,7 @@ public class RoutePlan {
 	/**
 	 * 0已生成 1配送中 2已完成 3已取消
 	 */
-	private Byte status;
+	private RoutePlanStatus status;
 	
 	private LocalDateTime startedAt;
 	

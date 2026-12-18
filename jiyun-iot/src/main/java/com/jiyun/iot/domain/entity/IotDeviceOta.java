@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.jiyun.iot.domain.enums.OtaStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -42,7 +43,7 @@ public class IotDeviceOta {
 	/**
 	 * 0待下发 1已下发 2升级中 3成功 4失败
 	 */
-	private Byte status;
+	private OtaStatus status;
 	
 	/**
 	 * 下发时间

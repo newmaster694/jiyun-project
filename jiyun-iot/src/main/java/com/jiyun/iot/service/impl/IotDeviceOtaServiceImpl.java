@@ -52,7 +52,7 @@ public class IotDeviceOtaServiceImpl implements IIotDeviceOtaService {
 		ota.setTargetVer(otaCreateDTO.targetVer());
 		ota.setFirmwareUrl(otaCreateDTO.firmwareUrl());
 		ota.setCmdTopic(MqttTopics.otaCmd(otaCreateDTO.deviceId()));
-		ota.setStatus(OtaStatus.PENDING.getCode());
+		ota.setStatus(OtaStatus.PENDING);
 		ota.setOperatorId(currentUserId());
 		
 		iotDeviceOtaMapper.insert(ota);
@@ -63,7 +63,7 @@ public class IotDeviceOtaServiceImpl implements IIotDeviceOtaService {
 	@Override
 	public void issueOta(Long id) {
 		IotDeviceOta ota = getExisting(id);
-		if (ota.getStatus() != OtaStatus.PENDING.getCode()) {
+		if (ota.getStatus() != OtaStatus.PENDING) {
 			throw new ServiceException("只有待下发状态的升级任务可以下发");
 		}
 		
@@ -76,7 +76,7 @@ public class IotDeviceOtaServiceImpl implements IIotDeviceOtaService {
 			throw new ServiceException("MQTT 通道未启用，无法下发升级指令");
 		}
 		
-		ota.setStatus(OtaStatus.ISSUED.getCode());
+		ota.setStatus(OtaStatus.ISSUED);
 		ota.setIssuedAt(LocalDateTime.now());
 		iotDeviceOtaMapper.updateById(ota);
 	}
@@ -86,13 +86,13 @@ public class IotDeviceOtaServiceImpl implements IIotDeviceOtaService {
 	public void report(OtaReportDTO otaReportDTO) {
 		IotDeviceOta ota = getExisting(otaReportDTO.otaId());
 		
-		OtaStatus current = OtaStatus.of(ota.getStatus());
+		OtaStatus current = ota.getStatus();
 		OtaStatus target = OtaStatus.of(otaReportDTO.status());
 		if (!REPORTABLE_FROM.contains(current)) {
 			throw new ServiceException("当前OTA状态[" + current.getDesc() + "]不接受进度回报");
 		}
 		
-		ota.setStatus(target.getCode());
+		ota.setStatus(target);
 		if (target == OtaStatus.SUCCESS || target == OtaStatus.FAILED) {
 			ota.setFinishedAt(LocalDateTime.now());
 		}
