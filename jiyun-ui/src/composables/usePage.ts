@@ -20,9 +20,10 @@ export function usePage<T, Q extends Record<string, unknown>>(
     loading.value = true
     try {
       const res = await fetcher(query)
-      records.value = res.records
+      // 空页时后端可能不返回 records 键，兜底成 [] 保证下游 watch/表格拿到的一直是数组
+      records.value = res.records ?? []
       // 后端 Long 统一序列化为 string，total 运行时可能是字符串
-      total.value = Number(res.total)
+      total.value = Number(res.total) || 0
     } finally {
       loading.value = false
     }
