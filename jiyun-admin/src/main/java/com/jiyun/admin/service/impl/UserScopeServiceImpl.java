@@ -28,14 +28,11 @@ public class UserScopeServiceImpl implements IUserScopeService {
 		SysUser user = sysUserMapper.selectById(userId);
 		List<SysRole> roles = sysRoleMapper.selectListByUserId(userId);
 		
-		List<String> roleCodes = roles.stream()
-				.map(SysRole::getRoleCode)
-				.filter(Objects::nonNull)
+		List<String> roleCodes = roles.stream().map(SysRole::getRoleCode).filter(Objects::nonNull)
 				.toList();
 		
 		// 多角色取范围最大的，避免「仓管员 + 管理员」被降级成只看自己仓库；一个角色都没挂时落到最保守的 SELF
-		DataScope dataScope = roles.stream()
-				.map(role -> DataScope.parse(role.getDataScope()))
+		DataScope dataScope = roles.stream().map(role -> DataScope.parse(role.getDataScope()))
 				.reduce(DataScope.SELF, DataScope::widest);
 		
 		return new UserScope(roleCodes, dataScope, user == null ? null : user.getWarehouseId());

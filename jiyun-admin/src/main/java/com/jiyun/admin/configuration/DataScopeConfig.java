@@ -18,10 +18,7 @@ public class DataScopeConfig {
 	public DataScopeRules adminDataScopeRules() {
 		return DataScopeRules.builder()
 				// warehouse_id 为空的历史/总部级工单，对 WAREHOUSE 范围员工天然不可见
-				.put("work_order", DataScopeRule.rule()
-						.warehouse("warehouse_id")
-						.customer("customer_id")
-						.self("assignee_id", "creator_id"))
+				.put("work_order", DataScopeRule.rule().warehouse("warehouse_id").customer("customer_id").self("assignee_id", "creator_id"))
 				.put("sys_oper_log", DataScopeRule.rule().self("user_id"))
 				.build();
 	}
