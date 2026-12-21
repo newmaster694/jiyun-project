@@ -23,8 +23,7 @@ public final class DataScopeRule {
 	}
 	
 	/**
-	 * 员工 WAREHOUSE 范围下按该列过滤。列名可传主键（如 wms_warehouse 用 id），
-	 * 表示"这张表的一行就是一个仓库"。
+	 * 员工 WAREHOUSE 范围下按该列过滤。列名可传主键（如 wms_warehouse 用 id），表示"这张表的一行就是一个仓库"。
 	 */
 	public DataScopeRule warehouse(String column) {
 		this.warehouseColumn = column;
@@ -32,8 +31,7 @@ public final class DataScopeRule {
 	}
 	
 	/**
-	 * 纯客户账号（只挂「客户」角色）下按该列过滤，通常是 customer_id，
-	 * 列值就是 sys_user.id。
+	 * 纯客户账号（只挂「客户」角色）下按该列过滤，通常是 customer_id，列值就是 sys_user.id。
 	 */
 	public DataScopeRule customer(String column) {
 		this.customerColumn = column;

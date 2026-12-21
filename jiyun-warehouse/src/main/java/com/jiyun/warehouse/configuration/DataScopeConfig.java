@@ -19,14 +19,14 @@ public class DataScopeConfig {
 	@Bean
 	public DataScopeRules warehouseDataScopeRules() {
 		return DataScopeRules.builder()
-				.put("wms_warehouse", DataScopeRule.rule().warehouse("id"))
-				.put("wms_location", DataScopeRule.rule().warehouse("warehouse_id"))
-				.put("wms_inventory", DataScopeRule.rule().warehouse("warehouse_id"))
-				.put("wms_stock_record", DataScopeRule.rule().warehouse("warehouse_id"))
-				.put("wms_inbound_record", DataScopeRule.rule().warehouse("warehouse_id"))
-				.put("wms_sort_channel", DataScopeRule.rule().warehouse("warehouse_id"))
-				.put("wms_sort_task", DataScopeRule.rule().warehouse("warehouse_id").self("intervene_user_id"))
-				.put("wms_performance", DataScopeRule.rule().warehouse("warehouse_id").self("user_id"))
+				.put("warehouse", DataScopeRule.rule().warehouse("id"))
+				.put("location", DataScopeRule.rule().warehouse("warehouse_id"))
+				.put("inventory", DataScopeRule.rule().warehouse("warehouse_id"))
+				.put("stock_record", DataScopeRule.rule().warehouse("warehouse_id"))
+				.put("inbound_record", DataScopeRule.rule().warehouse("warehouse_id"))
+				.put("sort_channel", DataScopeRule.rule().warehouse("warehouse_id"))
+				.put("sort_task", DataScopeRule.rule().warehouse("warehouse_id").self("intervene_user_id"))
+				.put("performance", DataScopeRule.rule().warehouse("warehouse_id").self("user_id"))
 				.build();
 	}
 }
