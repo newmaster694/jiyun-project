@@ -3,7 +3,7 @@ package com.jiyun.common.datapermission;
 import com.baomidou.mybatisplus.extension.plugins.handler.MultiDataPermissionHandler;
 import com.jiyun.common.exception.ReLoginException;
 import com.jiyun.common.security.DataScope;
-import com.jiyun.common.security.JiyunSessions;
+import com.jiyun.common.security.UserContext;
 import com.jiyun.common.security.UserScope;
 import lombok.extern.slf4j.Slf4j;
 import net.sf.jsqlparser.expression.Expression;
@@ -60,10 +60,6 @@ public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
 	 */
 	@Override
 	public Expression getSqlSegment(Table table, Expression where, String mappedStatementId) {
-		// 本服务没注册任何隔离规则 → 不处理。正常情况下插件此时根本不会挂载（见JiyunMybatisPlusAutoConfiguration），留着只是防御空规则被手工挂载的场景
-		if (rules.isEmpty()) {
-			return null;
-		}
 		
 		//表未在各服务 DataScopeConfig 里显式注册 → 不过滤。主数据（角色、绩效规则、工单规则）走这条分支，否则仓管员连自己的角色都查不出来
 		DataScopeRule rule = rules.find(table.getName());
@@ -71,16 +67,16 @@ public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
 			return null;
 		}
 		
-		//取不到用户 id，说明当前线程没有登录态：定时任务、MQTT 消费、设备回调、Same-Token 服务间调用都属于「系统身份」，本就不该按某个人的范围裁数据，直接放行
-		Long userId = JiyunSessions.currentUserId();
+		//取不到用户 id，说明当前线程没有登录态：定时任务、MQTT 消费设备回调、Same-Token 服务间调用都属于「系统身份」，本就不该按某个人的范围裁数据，直接放行
+		Long userId = UserContext.currentUserId();
 		if (userId == null) {
 			return null;
 		}
 		
-		//走到这里说明用户已登录，但没有快照
-		UserScope scope = JiyunSessions.currentUserScope();
-		if (scope == null) {
-			// 升级前签发的 token 没有快照；静默放行等于绕过数据权限，静默拒绝又难以排查，所以直接报错引导重新登录
+		//走到这里说明用户已登录
+		UserScope scope = UserContext.currentUserScope();
+		
+		if (scope == null) { //拿不到权限快照
 			log.warn("用户 {} 的会话缺少数据范围快照，mapper={}", userId, mappedStatementId);
 			throw new ReLoginException(STALE_SESSION_HINT);
 		}

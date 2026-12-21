@@ -10,10 +10,7 @@ import cn.dev33.satoken.session.SaSession;
  * 设备回调等非请求线程没有上下文，直接调 StpKit 会抛异常；这些线程属于系统身份，
  * 不应受数据权限约束。
  */
-public final class JiyunSessions {
-	
-	private JiyunSessions() {
-	}
+public final class UserContext {
 	
 	/**
 	 * 当前线程没有可读取 token 的 Sa-Token 上下文（非 HTTP 请求线程，或上下文尚未初始化）。
@@ -25,8 +22,7 @@ public final class JiyunSessions {
 		try {
 			return !SaManager.getSaTokenContext().isValid();
 		} catch (Exception e) {
-			// 上下文对象本身拿不到（非 Web 线程、异步线程池），同样按「无上下文」处理
-			return true;
+			return true; // 上下文对象本身拿不到（非 Web 线程、异步线程池），同样按「无上下文」处理
 		}
 	}
 	

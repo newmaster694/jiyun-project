@@ -24,20 +24,17 @@ import org.springframework.context.annotation.Bean;
 public class JiyunMybatisPlusAutoConfiguration {
 	
 	@Bean
-	@ConditionalOnMissingBean(MybatisPlusInterceptor.class)
-	public MybatisPlusInterceptor mybatisPlusInterceptor(ObjectProvider<DataScopeRules> dataScopeRules) {
+	@ConditionalOnMissingBean(MybatisPlusInterceptor.class)//缺这个 Bean 才注册
+	public MybatisPlusInterceptor mybatisPlusInterceptor(ObjectProvider<DataScopeRules> dataScopeRules) {//用 ObjectProvider 而不是直接注入，是为了让没有数据权限的服务不必声明这个 Bean。
 		MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
 		
-		// DataScopeRules 由各服务的 DataScopeConfig 提供（一个服务一个 Bean）；
-		// 用 ObjectProvider 而不是直接注入，是为了让没有数据权限的服务不必声明这个 Bean。
-		// 数据权限必须排在分页之前：分页插件会先用原始 SQL 生成 count 语句，
-		// 条件追加在它之后就会漏掉 count，导致总数能查到、列表却是空的。
-		// 未注册任何隔离规则的服务不挂载此插件，避免无谓的 SQL 解析开销。
+		// DataScopeRules 由各服务的 DataScopeConfig 提供（一个服务一个 Bean）
 		DataScopeRules rules = dataScopeRules.getIfAvailable(DataScopeRules::empty);
-		if (rules != null && !rules.isEmpty()) {
+		if (!rules.isEmpty()) { // 未注册任何隔离规则的服务不挂载此插件，避免无谓的 SQL 解析开销。
 			interceptor.addInnerInterceptor(new DataPermissionInterceptor(new JiyunDataPermissionHandler(rules)));
 		}
 		
+		//数据权限必须排在分页之前：分页插件会先用原始 SQL 生成 count 语句，条件追加在它之后就会漏掉 count，导致总数能查到、列表却是空的。
 		interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
 		interceptor.addInnerInterceptor(new OptimisticLockerInnerInterceptor());
 		return interceptor;

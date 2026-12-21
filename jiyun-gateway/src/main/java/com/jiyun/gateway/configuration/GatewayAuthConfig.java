@@ -6,7 +6,7 @@ import cn.dev33.satoken.exception.NotRoleException;
 import cn.dev33.satoken.reactor.filter.SaReactorFilter;
 import cn.dev33.satoken.router.SaRouter;
 import com.jiyun.common.model.Result;
-import com.jiyun.common.security.JiyunSessions;
+import com.jiyun.common.security.UserContext;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.security.UserScope;
@@ -116,7 +116,7 @@ public class GatewayAuthConfig {
 	 * 不能当成「没有任何角色」静默放行或静默拒绝。
 	 */
 	private UserScope requireScope() {
-		UserScope scope = JiyunSessions.currentUserScope();
+		UserScope scope = UserContext.currentUserScope();
 		if (scope == null) {
 			throw new NotLoginException("", NotLoginException.INVALID_TOKEN, "登录凭证缺少角色信息，请重新登录");
 		}

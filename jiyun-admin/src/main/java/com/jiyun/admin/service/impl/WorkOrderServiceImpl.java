@@ -29,7 +29,7 @@ import com.jiyun.admin.service.IWorkOrderService;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.UserScope;
-import com.jiyun.common.security.JiyunSessions;
+import com.jiyun.common.security.UserContext;
 import com.jiyun.common.security.StpKit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -337,7 +337,7 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 	 * 当前建单用户所属仓库，无会话快照时返回 null
 	 */
 	private Long currentWarehouseId() {
-		UserScope scope = JiyunSessions.currentUserScope();
+		UserScope scope = UserContext.currentUserScope();
 		return scope == null ? null : scope.warehouseId();
 	}
 	

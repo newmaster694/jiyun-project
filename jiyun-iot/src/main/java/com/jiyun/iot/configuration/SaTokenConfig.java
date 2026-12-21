@@ -9,9 +9,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * 服务级鉴权已收缩为"内部接口守卫"：
- * 用户流量与设备回调的鉴权/放行由 jiyun-gateway 统一负责，
- * 这里仅保护服务间接口——绕过网关直连本服务端口时，必须携带 Same-Token。
+ * 服务级鉴权已收缩为"内部接口守卫"：用户流量与设备回调的鉴权/放行由 jiyun-gateway 统一负责，这里仅保护服务间接口——绕过网关直连本服务端口时，必须携带 Same-Token。
  */
 @Configuration
 public class SaTokenConfig implements WebMvcConfigurer {

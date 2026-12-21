@@ -19,9 +19,7 @@ public class DataScopeConfig {
 		return DataScopeRules.builder()
 				.put("iot_device", DataScopeRule.rule().warehouse("warehouse_id"))
 				.put("iot_env_data", DataScopeRule.rule().warehouse("warehouse_id"))
-				.put("alarm_record", DataScopeRule.rule()
-						.warehouse("warehouse_id")
-						.self("handled_user_id"))
+				.put("alarm_record", DataScopeRule.rule().warehouse("warehouse_id").self("handled_user_id"))
 				.put("alarm_notify", DataScopeRule.rule().self("receiver_id"))
 				.build();
 	}

@@ -107,7 +107,7 @@ flowchart TD
 
 员工和客户都是 `sys_user` 的账号、共用同一套会话，所以网关不再按 token 类型分流，而是按会话快照里的
 角色裁路由：客户端路由要求持有 `customer` 角色，其余路由拒绝「只挂了 customer 角色」的纯客户账号。
-角色判定用 `JiyunSessions.currentUserScope()` 读共享 Redis 里的快照，网关自身不连 `jiyun-system` 库。
+角色判定用 `UserContext.currentUserScope()` 读共享 Redis 里的快照，网关自身不连 `jiyun-system` 库。
 
 白名单清单（`GatewayAuthConfig.WHITE_LIST`）：
 
