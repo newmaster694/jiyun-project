@@ -1,7 +1,7 @@
 package com.jiyun.admin.configuration;
 
 import com.jiyun.common.datapermission.DataScopeRule;
-import com.jiyun.common.datapermission.DataScopeRules;
+import com.jiyun.common.datapermission.DataScopeRuleMap;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -15,8 +15,8 @@ import org.springframework.context.annotation.Configuration;
 public class DataScopeConfig {
 	
 	@Bean
-	public DataScopeRules adminDataScopeRules() {
-		return DataScopeRules.builder()
+	public DataScopeRuleMap adminDataScopeRules() {
+		return DataScopeRuleMap.builder()
 				// warehouse_id 为空的历史/总部级工单，对 WAREHOUSE 范围员工天然不可见
 				.put("work_order", DataScopeRule.rule().warehouse("warehouse_id").customer("customer_id").self("assignee_id", "creator_id"))
 				.put("sys_oper_log", DataScopeRule.rule().self("user_id"))

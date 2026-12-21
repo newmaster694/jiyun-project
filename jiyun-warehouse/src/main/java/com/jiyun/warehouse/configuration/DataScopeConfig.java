@@ -1,7 +1,7 @@
 package com.jiyun.warehouse.configuration;
 
 import com.jiyun.common.datapermission.DataScopeRule;
-import com.jiyun.common.datapermission.DataScopeRules;
+import com.jiyun.common.datapermission.DataScopeRuleMap;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,8 +17,8 @@ import org.springframework.context.annotation.Configuration;
 public class DataScopeConfig {
 	
 	@Bean
-	public DataScopeRules warehouseDataScopeRules() {
-		return DataScopeRules.builder()
+	public DataScopeRuleMap warehouseDataScopeRules() {
+		return DataScopeRuleMap.builder()
 				.put("warehouse", DataScopeRule.rule().warehouse("id"))
 				.put("location", DataScopeRule.rule().warehouse("warehouse_id"))
 				.put("inventory", DataScopeRule.rule().warehouse("warehouse_id"))

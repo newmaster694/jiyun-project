@@ -1,7 +1,7 @@
 package com.jiyun.iot.configuration;
 
 import com.jiyun.common.datapermission.DataScopeRule;
-import com.jiyun.common.datapermission.DataScopeRules;
+import com.jiyun.common.datapermission.DataScopeRuleMap;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -15,8 +15,8 @@ import org.springframework.context.annotation.Configuration;
 public class DataScopeConfig {
 	
 	@Bean
-	public DataScopeRules iotDataScopeRules() {
-		return DataScopeRules.builder()
+	public DataScopeRuleMap iotDataScopeRules() {
+		return DataScopeRuleMap.builder()
 				.put("iot_device", DataScopeRule.rule().warehouse("warehouse_id"))
 				.put("iot_env_data", DataScopeRule.rule().warehouse("warehouse_id"))
 				.put("alarm_record", DataScopeRule.rule().warehouse("warehouse_id").self("handled_user_id"))

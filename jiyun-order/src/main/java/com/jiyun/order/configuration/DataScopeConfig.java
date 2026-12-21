@@ -1,7 +1,7 @@
 package com.jiyun.order.configuration;
 
 import com.jiyun.common.datapermission.DataScopeRule;
-import com.jiyun.common.datapermission.DataScopeRules;
+import com.jiyun.common.datapermission.DataScopeRuleMap;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,8 +16,8 @@ import org.springframework.context.annotation.Configuration;
 public class DataScopeConfig {
 	
 	@Bean
-	public DataScopeRules orderDataScopeRules() {
-		return DataScopeRules.builder()
+	public DataScopeRuleMap orderDataScopeRules() {
+		return DataScopeRuleMap.builder()
 				.put("order", DataScopeRule.rule()
 						.warehouse("warehouse_id")
 						.customer("customer_id")

@@ -44,9 +44,9 @@ public class JiyunDataPermissionHandler implements MultiDataPermissionHandler {
 	
 	private static final String STALE_SESSION_HINT = "登录凭证缺少数据范围信息，请重新登录";
 	
-	private final DataScopeRules rules;
+	private final DataScopeRuleMap rules;
 	
-	public JiyunDataPermissionHandler(DataScopeRules rules) {
+	public JiyunDataPermissionHandler(DataScopeRuleMap rules) {
 		this.rules = rules;
 	}
 	

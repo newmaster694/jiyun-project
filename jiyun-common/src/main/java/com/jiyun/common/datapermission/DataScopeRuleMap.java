@@ -15,11 +15,11 @@ import java.util.Map;
  * </ol>
  * 表名没出现在这张 map 里 = 该服务不做行级隔离，与「注册了但条件是空」是两回事。
  */
-public final class DataScopeRules {
+public final class DataScopeRuleMap {
 	
 	private final Map<String, DataScopeRule> byTable;
 	
-	private DataScopeRules(Map<String, DataScopeRule> byTable) {
+	private DataScopeRuleMap(Map<String, DataScopeRule> byTable) {
 		this.byTable = byTable;
 	}
 	
@@ -30,8 +30,8 @@ public final class DataScopeRules {
 	/**
 	 * 空规则：用于没有数据权限需求的服务，{@code isEmpty()} 为真时插件干脆不挂载。
 	 */
-	public static DataScopeRules empty() {
-		return new DataScopeRules(Map.of());
+	public static DataScopeRuleMap empty() {
+		return new DataScopeRuleMap(Map.of());
 	}
 	
 	/**
@@ -76,7 +76,7 @@ public final class DataScopeRules {
 		/**
 		 * 合并其它来源的规则集，供需要跨模块拼装规则的场景使用。
 		 */
-		public Builder putAll(DataScopeRules other) {
+		public Builder putAll(DataScopeRuleMap other) {
 			byTable.putAll(other.byTable);
 			return this;
 		}
@@ -84,8 +84,8 @@ public final class DataScopeRules {
 		/**
 		 * 冻结为不可变 Map：规则在运行期只读，避免请求线程里被改出动静。
 		 */
-		public DataScopeRules build() {
-			return new DataScopeRules(Map.copyOf(byTable));
+		public DataScopeRuleMap build() {
+			return new DataScopeRuleMap(Map.copyOf(byTable));
 		}
 	}
 }

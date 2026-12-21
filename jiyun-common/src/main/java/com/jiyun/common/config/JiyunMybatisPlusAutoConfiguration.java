@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.DataPermissionInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.OptimisticLockerInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
-import com.jiyun.common.datapermission.DataScopeRules;
+import com.jiyun.common.datapermission.DataScopeRuleMap;
 import com.jiyun.common.datapermission.JiyunDataPermissionHandler;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -25,11 +25,11 @@ public class JiyunMybatisPlusAutoConfiguration {
 	
 	@Bean
 	@ConditionalOnMissingBean(MybatisPlusInterceptor.class)//缺这个 Bean 才注册
-	public MybatisPlusInterceptor mybatisPlusInterceptor(ObjectProvider<DataScopeRules> dataScopeRules) {//用 ObjectProvider 而不是直接注入，是为了让没有数据权限的服务不必声明这个 Bean。
+	public MybatisPlusInterceptor mybatisPlusInterceptor(ObjectProvider<DataScopeRuleMap> dataScopeRules) {//用 ObjectProvider 而不是直接注入，是为了让没有数据权限的服务不必声明这个 Bean。
 		MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
 		
-		// DataScopeRules 由各服务的 DataScopeConfig 提供（一个服务一个 Bean）
-		DataScopeRules rules = dataScopeRules.getIfAvailable(DataScopeRules::empty);
+		// DataScopeRuleMap 由各服务的 DataScopeConfig 提供（一个服务一个 Bean）
+		DataScopeRuleMap rules = dataScopeRules.getIfAvailable(DataScopeRuleMap::empty);
 		if (!rules.isEmpty()) { // 未注册任何隔离规则的服务不挂载此插件，避免无谓的 SQL 解析开销。
 			interceptor.addInnerInterceptor(new DataPermissionInterceptor(new JiyunDataPermissionHandler(rules)));
 		}
