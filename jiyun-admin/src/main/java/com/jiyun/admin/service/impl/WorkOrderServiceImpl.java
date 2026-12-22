@@ -5,7 +5,6 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.jiyun.admin.utils.WorkOrderNoGenerator;
 import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.dao.WorkOrderFlowMapper;
 import com.jiyun.admin.dao.WorkOrderMapper;
@@ -26,11 +25,13 @@ import com.jiyun.admin.domain.vo.WorkOrderDetailsVO;
 import com.jiyun.admin.domain.vo.WorkOrderStatsVO;
 import com.jiyun.admin.domain.vo.WorkOrderVO;
 import com.jiyun.admin.service.IWorkOrderService;
+import com.jiyun.common.contant.RedisContant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.UserScope;
 import com.jiyun.common.security.UserContext;
 import com.jiyun.common.security.StpKit;
+import com.jiyun.common.utils.RedisIDWorker;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,7 +63,8 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 	private final WorkOrderFlowMapper workOrderFlowMapper;
 	private final WorkRuleMapper workRuleMapper;
 	private final SysUserMapper sysUserMapper;
-	private final WorkOrderNoGenerator workOrderNoGenerator;
+	
+	private final RedisIDWorker redisIDWorker;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override
@@ -93,7 +95,7 @@ public class WorkOrderServiceImpl implements IWorkOrderService {
 	private Long insertWorkOrder(CreateWorkOrderDTO createWorkOrderDTO, Long customerId, String createRemark) {
 		WorkOrder workOrder = BeanUtil.copyProperties(createWorkOrderDTO, WorkOrder.class);
 		
-		workOrder.setOrderNo(workOrderNoGenerator.next());
+		workOrder.setOrderNo(Long.toString(redisIDWorker.nextId(RedisContant.WORK_ORDER_PREFIX)));
 		workOrder.setStatus(WorkOrderStatus.PENDING_ASSIGN);
 		workOrder.setPriority(createWorkOrderDTO.priority() == null ? (byte) 2 : createWorkOrderDTO.priority());
 		workOrder.setAssigneeId(null);

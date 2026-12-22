@@ -7,8 +7,10 @@ import cn.hutool.crypto.symmetric.AES;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.jiyun.common.contant.RedisContant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
+import com.jiyun.common.utils.RedisIDWorker;
 import com.jiyun.logistics.configuration.WaybillProperties;
 import com.jiyun.logistics.dao.LgtWaybillMapper;
 import com.jiyun.logistics.dao.LgtWaybillVerifyMapper;
@@ -24,7 +26,6 @@ import com.jiyun.logistics.domain.vo.WaybillPrintVO;
 import com.jiyun.logistics.feign.FeignResult;
 import com.jiyun.logistics.feign.IotCommandClient;
 import com.jiyun.logistics.service.IWaybillService;
-import com.jiyun.logistics.utils.RedisSeqNoGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,21 +40,19 @@ public class WaybillServiceImpl implements IWaybillService {
 	
 	private final LgtWaybillMapper lgtWaybillMapper;
 	private final LgtWaybillVerifyMapper lgtWaybillVerifyMapper;
-	private final RedisSeqNoGenerator redisSeqNoGenerator;
+	private final RedisIDWorker redisIDWorker;
 	private final IotCommandClient iotCommandClient;
 	private final AES qrCrypto;
 	private final WaybillProperties waybillProperties;
 	
-	public WaybillServiceImpl(LgtWaybillMapper lgtWaybillMapper,
-	                          LgtWaybillVerifyMapper lgtWaybillVerifyMapper,
-	                          RedisSeqNoGenerator redisSeqNoGenerator,
-	                          IotCommandClient iotCommandClient,
-	                          WaybillProperties waybillProperties) {
+	public WaybillServiceImpl(LgtWaybillMapper lgtWaybillMapper, LgtWaybillVerifyMapper lgtWaybillVerifyMapper, RedisIDWorker redisIDWorker,
+	                          IotCommandClient iotCommandClient, WaybillProperties waybillProperties) {
 		this.lgtWaybillMapper = lgtWaybillMapper;
 		this.lgtWaybillVerifyMapper = lgtWaybillVerifyMapper;
-		this.redisSeqNoGenerator = redisSeqNoGenerator;
+		this.redisIDWorker = redisIDWorker;
 		this.iotCommandClient = iotCommandClient;
 		this.waybillProperties = waybillProperties;
+		
 		//二维码内容 = AES(包裹ID:生成时间戳)，无密钥无法伪造合法码
 		this.qrCrypto = new AES(waybillProperties.aesKey().getBytes(StandardCharsets.UTF_8));
 	}
@@ -69,7 +68,7 @@ public class WaybillServiceImpl implements IWaybillService {
 		}
 		
 		Waybill waybill = new Waybill();
-		waybill.setWaybillNo(redisSeqNoGenerator.next("WB"));
+		waybill.setWaybillNo(String.valueOf(redisIDWorker.nextId(RedisContant.LGT_PREFIX + ":" + "WB")));
 		waybill.setParcelId(waybillCreateDTO.parcelId());
 		waybill.setOrderId(waybillCreateDTO.orderId());
 		waybill.setQrContent(qrCrypto.encryptBase64(

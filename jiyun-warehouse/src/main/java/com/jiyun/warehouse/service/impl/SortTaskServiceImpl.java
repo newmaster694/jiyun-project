@@ -6,9 +6,11 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.jiyun.common.contant.RedisContant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.StpKit;
+import com.jiyun.common.utils.RedisIDWorker;
 import com.jiyun.warehouse.dao.SortChannelMapper;
 import com.jiyun.warehouse.dao.SortTaskMapper;
 import com.jiyun.warehouse.domain.dto.HandleSortTaskDTO;
@@ -24,7 +26,6 @@ import com.jiyun.warehouse.feign.IotCommandClient;
 import com.jiyun.warehouse.feign.OrderParcelClient;
 import com.jiyun.warehouse.service.IPerformanceService;
 import com.jiyun.warehouse.service.ISortTaskService;
-import com.jiyun.warehouse.utils.RedisSeqNoGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,7 +46,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 	
 	private final SortTaskMapper wmsSortTaskMapper;
 	private final SortChannelMapper wmsSortChannelMapper;
-	private final RedisSeqNoGenerator redisSeqNoGenerator;
+	private final RedisIDWorker redisIDWorker;
 	private final IPerformanceService wmsPerformanceService;
 	private final IotCommandClient iotCommandClient;
 	private final OrderParcelClient orderParcelClient;
@@ -56,9 +57,10 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		SortChannel channel = getAvailableChannel(sortTaskCreateDTO.deviceId(), sortTaskCreateDTO.channelNo());
 		
 		SortTask task = new SortTask();
-		task.setTaskNo(redisSeqNoGenerator.next("ST"));
+		task.setTaskNo(String.valueOf(redisIDWorker.nextId(RedisContant.WMS_PREFIX + ":" + "ST")));
 		task.setParcelId(sortTaskCreateDTO.parcelId());
 		task.setDeviceId(sortTaskCreateDTO.deviceId());
+		
 		// 通道已经带上了仓库归属，直接继承，省掉一次跨服务查询
 		task.setWarehouseId(channel.getWarehouseId());
 		task.setChannelNo(sortTaskCreateDTO.channelNo());

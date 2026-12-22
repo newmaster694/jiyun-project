@@ -5,18 +5,16 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.jiyun.common.contant.RedisContant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.StpKit;
+import com.jiyun.common.utils.RedisIDWorker;
 import com.jiyun.order.dao.OmsParcelMapper;
 import com.jiyun.order.dao.OrderMapper;
-import com.jiyun.order.domain.dto.ParcelAdvanceDTO;
-import com.jiyun.order.domain.dto.ParcelBindRfidDTO;
-import com.jiyun.order.domain.dto.ParcelDTO;
-import com.jiyun.order.domain.dto.ParcelWeighDTO;
-import com.jiyun.order.domain.dto.QueryParcelDTO;
-import com.jiyun.order.domain.entity.Parcel;
+import com.jiyun.order.domain.dto.*;
 import com.jiyun.order.domain.entity.Order;
+import com.jiyun.order.domain.entity.Parcel;
 import com.jiyun.order.domain.enums.ParcelAction;
 import com.jiyun.order.domain.enums.ParcelStatus;
 import com.jiyun.order.domain.vo.ParcelBriefVO;
@@ -25,7 +23,6 @@ import com.jiyun.order.domain.vo.ParcelVO;
 import com.jiyun.order.feign.LogisticsTrackClient;
 import com.jiyun.order.service.IParcelService;
 import com.jiyun.order.service.OrderStatusSyncer;
-import com.jiyun.order.utils.RedisSeqNoGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -48,7 +45,9 @@ public class ParcelServiceImpl implements IParcelService {
 	
 	private final OmsParcelMapper omsParcelMapper;
 	private final OrderMapper orderMapper;
-	private final RedisSeqNoGenerator redisSeqNoGenerator;
+	
+	private final RedisIDWorker redisIDWorker;
+	
 	private final OrderStatusSyncer orderStatusSyncer;
 	private final LogisticsTrackClient logisticsTrackClient;
 	
@@ -63,7 +62,7 @@ public class ParcelServiceImpl implements IParcelService {
 		
 		Parcel parcel = BeanUtil.copyProperties(parcelDTO, Parcel.class);
 		parcel.setId(null);
-		parcel.setParcelNo(redisSeqNoGenerator.next("PK"));
+		parcel.setParcelNo(String.valueOf(redisIDWorker.nextId(RedisContant.ORDER_PREFIX + ":" + "PK")));
 		parcel.setStatus(ParcelStatus.PENDING_INBOUND);
 		parcel.setWeightAbnormal(false);
 		// 包裹的仓库归属跟随订单，不能由前端传，否则能伪造出跨仓库可见的行

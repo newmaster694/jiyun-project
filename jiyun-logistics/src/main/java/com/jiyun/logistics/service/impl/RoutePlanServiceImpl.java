@@ -5,17 +5,15 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.jiyun.common.contant.RedisContant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
+import com.jiyun.common.utils.RedisIDWorker;
 import com.jiyun.logistics.dao.LgtRiderMapper;
 import com.jiyun.logistics.dao.LgtRoutePlanMapper;
 import com.jiyun.logistics.dao.LgtRouteStopMapper;
 import com.jiyun.logistics.dao.LgtVehicleMapper;
-import com.jiyun.logistics.domain.dto.AssignRouteDTO;
-import com.jiyun.logistics.domain.dto.QueryRoutePlanDTO;
-import com.jiyun.logistics.domain.dto.ReorderStopsDTO;
-import com.jiyun.logistics.domain.dto.RoutePlanCreateDTO;
-import com.jiyun.logistics.domain.dto.RouteStopItemDTO;
+import com.jiyun.logistics.domain.dto.*;
 import com.jiyun.logistics.domain.entity.Rider;
 import com.jiyun.logistics.domain.entity.RoutePlan;
 import com.jiyun.logistics.domain.entity.RouteStop;
@@ -32,7 +30,6 @@ import com.jiyun.logistics.feign.OrderParcelClient;
 import com.jiyun.logistics.route.RouteOptimizer;
 import com.jiyun.logistics.service.IRoutePlanService;
 import com.jiyun.logistics.utils.GeoUtils;
-import com.jiyun.logistics.utils.RedisSeqNoGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,11 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -62,7 +55,8 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 	private final LgtRouteStopMapper lgtRouteStopMapper;
 	private final LgtRiderMapper lgtRiderMapper;
 	private final LgtVehicleMapper lgtVehicleMapper;
-	private final RedisSeqNoGenerator redisSeqNoGenerator;
+	
+	private final RedisIDWorker redisIDWorker;
 	private final OrderParcelClient orderParcelClient;
 	
 	/**
@@ -92,7 +86,7 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 		int[] order = optimizerFor(algorithm.name()).optimize(matrix);
 		
 		RoutePlan plan = new RoutePlan();
-		plan.setPlanNo(redisSeqNoGenerator.next("RP"));
+		plan.setPlanNo(String.valueOf(redisIDWorker.nextId(RedisContant.LGT_PREFIX + ":" + "RP")));
 		plan.setWarehouseId(routePlanCreateDTO.warehouseId());
 		plan.setRiderId(routePlanCreateDTO.riderId());
 		plan.setVehicleId(routePlanCreateDTO.vehicleId());
@@ -386,10 +380,8 @@ public class RoutePlanServiceImpl implements IRoutePlanService {
 	}
 	
 	private List<RouteStopVO> listStopVOs(Long planId) {
-		return selectStops(planId).stream().map(stop -> {
-			RouteStopVO vo = BeanUtil.copyProperties(stop, RouteStopVO.class);
-			return vo;
-		}).toList();
+		return selectStops(planId).stream()
+				.map(stop -> BeanUtil.copyProperties(stop, RouteStopVO.class)).toList();
 	}
 	
 	private List<RoutePlanVO> toVOList(List<RoutePlan> list) {

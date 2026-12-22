@@ -49,8 +49,7 @@ public record UserScope(List<String> roleCodes, DataScope dataScope, Long wareho
 		if (scope == null) {
 			return null;
 		}
-		return new UserScope(readRoleCodes(session), DataScope.parse(String.valueOf(scope)),
-				readWarehouseId(session));
+		return new UserScope(readRoleCodes(session), DataScope.parse(String.valueOf(scope)), readWarehouseId(session));
 	}
 	
 	private static List<String> readRoleCodes(SaSession session) {

@@ -4,12 +4,14 @@ import cn.dev33.satoken.stp.StpInterface;
 import com.jiyun.common.exception.GlobalExceptionHandler;
 import com.jiyun.common.security.SessionStpInterface;
 import com.jiyun.common.security.StpKit;
+import com.jiyun.common.utils.RedisIDWorker;
 import jakarta.annotation.PostConstruct;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
  * Servlet Web 公共配置自动装配：sys_user 会话体系注册、全局异常处理器、会话式角色提供者。
@@ -49,5 +51,11 @@ public class JiyunWebAutoConfiguration {
 	@ConditionalOnMissingBean(StpInterface.class)
 	public StpInterface stpInterface() {
 		return new SessionStpInterface();
+	}
+	
+	@Bean
+	@ConditionalOnClass(StringRedisTemplate.class)
+	public RedisIDWorker redisIDWorker(StringRedisTemplate stringRedisTemplate) {
+		return new RedisIDWorker(stringRedisTemplate);
 	}
 }

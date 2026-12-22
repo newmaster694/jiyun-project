@@ -6,21 +6,17 @@ import com.alibaba.excel.EasyExcel;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.jiyun.common.contant.RedisContant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
+import com.jiyun.common.utils.RedisIDWorker;
 import com.jiyun.order.dao.OmsParcelMapper;
 import com.jiyun.order.dao.OrderMapper;
-import com.jiyun.order.domain.dto.AuditOrderDTO;
-import com.jiyun.order.domain.dto.ComplaintDTO;
-import com.jiyun.order.domain.dto.CustomerOrderDTO;
-import com.jiyun.order.domain.dto.OrderDTO;
-import com.jiyun.order.domain.dto.OrderImportDTO;
-import com.jiyun.order.domain.dto.OrderItemDTO;
-import com.jiyun.order.domain.dto.QueryOrderDTO;
-import com.jiyun.order.domain.entity.Parcel;
+import com.jiyun.order.domain.dto.*;
 import com.jiyun.order.domain.entity.Order;
+import com.jiyun.order.domain.entity.Parcel;
 import com.jiyun.order.domain.enums.OrderAction;
 import com.jiyun.order.domain.enums.OrderStatus;
 import com.jiyun.order.domain.enums.ParcelStatus;
@@ -34,7 +30,6 @@ import com.jiyun.order.feign.FeignResult;
 import com.jiyun.order.feign.WarehouseClient;
 import com.jiyun.order.service.IOrderService;
 import com.jiyun.order.service.IParcelService;
-import com.jiyun.order.utils.RedisSeqNoGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,11 +38,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -60,7 +51,9 @@ public class OrderServiceImpl implements IOrderService {
 	private final OrderMapper orderMapper;
 	private final OmsParcelMapper omsParcelMapper;
 	private final IParcelService parcelService;
-	private final RedisSeqNoGenerator redisSeqNoGenerator;
+	
+	private final RedisIDWorker redisIDWorker;
+	
 	private final AdminWorkOrderClient adminWorkOrderClient;
 	private final AdminUserClient adminUserClient;
 	private final WarehouseClient warehouseClient;
@@ -294,7 +287,7 @@ public class OrderServiceImpl implements IOrderService {
 	 * 订单落库 + 随单包裹建档的公共入口
 	 */
 	private void insertNewOrder(Order order, List<OrderItemDTO> items) {
-		order.setOrderNo(redisSeqNoGenerator.next("OD"));
+		order.setOrderNo(String.valueOf(redisIDWorker.nextId(RedisContant.ORDER_PREFIX + ":" + "OD")));
 		order.setStatus(OrderStatus.PENDING_AUDIT);
 		order.setTotalAmount(order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount());
 		order.setDeleted(false);
@@ -303,7 +296,7 @@ public class OrderServiceImpl implements IOrderService {
 		if (items != null) {
 			for (OrderItemDTO item : items) {
 				Parcel parcel = new Parcel();
-				parcel.setParcelNo(redisSeqNoGenerator.next("PK"));
+				parcel.setParcelNo(String.valueOf(redisIDWorker.nextId(RedisContant.ORDER_PREFIX + ":" + "PK")));
 				parcel.setOrderId(order.getId());
 				parcel.setRfidTag(StrUtil.blankToDefault(item.rfidTag(), null));
 				parcel.setDeclaredWeight(item.declaredWeight());
