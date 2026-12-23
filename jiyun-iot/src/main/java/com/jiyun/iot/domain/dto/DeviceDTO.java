@@ -1,13 +1,15 @@
 package com.jiyun.iot.domain.dto;
 
 import com.jiyun.common.annotation.CheckUnique;
+import com.jiyun.common.annotation.Unique;
 import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.iot.domain.entity.IotDevice;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-@CheckUnique(entity = IotDevice.class, groups = {RequestGroup.Insert.class, RequestGroup.Update.class})
+@CheckUnique(entity = IotDevice.class, groups = {RequestGroup.Insert.class, RequestGroup.Update.class},
+		unique = @Unique(column = "deviceCode", msg = "设备编号已存在"))
 public record DeviceDTO(Long id,
                         @NotBlank(message = "设备编号不能为空", groups = {RequestGroup.Insert.class, RequestGroup.Update.class})
                         @Size(max = 50, message = "设备编号最大支持50个字符", groups = {RequestGroup.Insert.class, RequestGroup.Update.class}) String deviceCode,

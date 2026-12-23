@@ -18,6 +18,9 @@ public @interface CheckUnique {
 	/** 被校验对象的主键属性名，更新时用于排除自身；新增时该值为 null 则不排除 */
 	String idField() default "id";
 	
+	/** 需要判重的字段列表，逐条对应 entity 里的唯一列 */
+	Unique[] unique();
+	
 	String message() default "";
 	
 	Class<?>[] groups() default {};

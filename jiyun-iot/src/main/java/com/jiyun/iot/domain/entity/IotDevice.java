@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.jiyun.common.annotation.Unique;
 import com.jiyun.iot.domain.enums.DeviceRunStatus;
 import com.jiyun.iot.domain.enums.DeviceType;
 import lombok.Data;
@@ -25,7 +24,6 @@ public class IotDevice {
 	/**
 	 * 设备编号 如 DEV-001
 	 */
-	@Unique(msg = "设备编号已存在")
 	private String deviceCode;
 	
 	/**

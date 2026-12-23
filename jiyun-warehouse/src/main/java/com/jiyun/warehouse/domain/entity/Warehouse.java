@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.jiyun.common.annotation.Unique;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -22,7 +21,6 @@ public class Warehouse {
 	/**
 	 * 仓库编码
 	 */
-	@Unique(msg = "仓库编码已存在")
 	private String warehouseCode;
 	
 	/**

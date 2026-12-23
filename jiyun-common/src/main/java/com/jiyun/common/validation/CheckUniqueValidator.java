@@ -46,28 +46,26 @@ public class CheckUniqueValidator implements ConstraintValidator<CheckUnique, Ob
 		//取主键列
 		this.keyColumn = tableInfo.getKeyColumn();
 		
-		//构建 属性名->列名 映射表 （例：idCard -> id_card）
-		Map<String, String> propColumn = tableInfo.getFieldList().stream()
+		//构建 属性名->列名（例：idCard -> id_card）和 列名->属性名 两张映射表
+		Map<String, String> columnOfProperty = tableInfo.getFieldList().stream()
 				.collect(Collectors.toMap(TableFieldInfo::getProperty, TableFieldInfo::getColumn));
+		
+		Map<String, String> propertyOfColumn = tableInfo.getFieldList().stream()
+				.collect(Collectors.toMap(TableFieldInfo::getColumn, TableFieldInfo::getProperty));
 		
 		List<Rule> list = new ArrayList<>();
 		
-		//遍历所有实体字段
-		for (Field field : entityClass.getDeclaredFields()) {
-			Unique unique = field.getAnnotation(Unique.class); //查找字段是否带 Unique 注解
-			if (unique == null) {
-				continue;
+		//逐条翻译 @CheckUnique#unique() 里声明的判重规则
+		for (Unique unique : anno.unique()) {
+			String declared = unique.column();
+			
+			//规则里写属性名或列名都认：查值要用属性名（反射读 DTO），拼 SQL 要用列名
+			String property = columnOfProperty.containsKey(declared) ? declared : propertyOfColumn.get(declared);
+			if (property == null) {
+				throw new IllegalArgumentException("实体" + entityClass.getSimpleName() + " 没有 " + declared + " 这个属性或列");
 			}
 			
-			//判断属性是否可以映射到列
-			String property = field.getName();
-			String column = propColumn.get(property);
-			if (column == null) {
-				throw new IllegalArgumentException("实体" + entityClass.getSimpleName() + " 的属性 " + property + " 未映射到数据库列");
-			}
-			String message = unique.msg();
-			
-			list.add(new Rule(property, column, message)); //判断成功，可以加入列表
+			list.add(new Rule(property, columnOfProperty.get(property), unique.msg()));
 		}
 		
 		this.rules = list; //最后保存这个列表

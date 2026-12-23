@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 角色表
  */
-@CheckUnique(entity = SysRole.class)
+@CheckUnique(entity = SysRole.class, unique = @Unique(column = "roleCode", msg = "角色代码已被注册"))
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -29,7 +29,6 @@ public class SysRole {
     /**
      * 角色代码（例：admin）
      */
-    @Unique(msg = "角色代码已被注册")
     private String roleCode;
 
     /**
