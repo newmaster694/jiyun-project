@@ -1,5 +1,6 @@
 package com.jiyun.warehouse.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -8,6 +9,7 @@ import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.dao.WarehouseMapper;
 import com.jiyun.warehouse.domain.dto.QueryWarehouseDTO;
+import com.jiyun.warehouse.domain.dto.WarehouseDTO;
 import com.jiyun.warehouse.domain.entity.Warehouse;
 import com.jiyun.warehouse.feign.AdminUserClient;
 import com.jiyun.warehouse.feign.FeignResult;
@@ -22,6 +24,25 @@ import java.util.List;
 public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse> implements IWarehouseService {
 	
 	private final AdminUserClient adminUserClient;
+	
+	@Override
+	public void createWarehouse(WarehouseDTO warehouseDTO) {
+		checkWarehouseCodeUnique(warehouseDTO.warehouseCode(), null);
+		
+		Warehouse warehouse = BeanUtil.copyProperties(warehouseDTO, Warehouse.class);
+		warehouse.setStatus(warehouseDTO.status() == null ? (byte) 1 : warehouseDTO.status());
+		warehouse.setDeleted(false);
+		
+		this.save(warehouse);
+	}
+	
+	@Override
+	public void updateWarehouse(WarehouseDTO warehouseDTO) {
+		checkWarehouseCodeUnique(warehouseDTO.warehouseCode(), warehouseDTO.id());
+		
+		Warehouse warehouse = BeanUtil.copyProperties(warehouseDTO, Warehouse.class);
+		this.updateById(warehouse);
+	}
 	
 	@Override
 	public PageResult<Warehouse> getWarehousePage(Integer number, Integer limit, QueryWarehouseDTO condition) {
@@ -80,5 +101,18 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
 		
 		this.removeByIds(ids);
 		return result.data() == null ? 0 : result.data();
+	}
+	
+	/**
+	 * 校验仓库编码唯一，更新场景排除自身
+	 */
+	private void checkWarehouseCodeUnique(String warehouseCode, Long excludeId) {
+		LambdaQueryWrapper<Warehouse> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Warehouse::getWarehouseCode, warehouseCode)
+				.ne(excludeId != null, Warehouse::getId, excludeId);
+		
+		if (this.count(queryWrapper) > 0) {
+			throw new ServiceException("仓库编码已存在");
+		}
 	}
 }

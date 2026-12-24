@@ -1,11 +1,14 @@
 package com.jiyun.admin.service.impl;
 
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.jiyun.admin.dao.SysRoleMapper;
 import com.jiyun.admin.dao.SysUserRoleMapper;
 import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.service.IUserScopeService;
 import com.jiyun.admin.service.ISysRoleService;
+import com.jiyun.common.exception.ServiceException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +28,35 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 	@Override
 	public List<SysRole> getUserRoleById(Long id) {
 		return sysRoleMapper.selectListByUserId(id);
+	}
+	
+	@Override
+	public void createRole(SysRole sysRole) {
+		checkRoleCodeUnique(sysRole.getRoleCode(), null);
+		this.save(sysRole);
+	}
+	
+	@Override
+	public void updateRole(SysRole sysRole) {
+		checkRoleCodeUnique(sysRole.getRoleCode(), sysRole.getId());
+		this.updateById(sysRole);
+	}
+	
+	/**
+	 * 校验角色代码唯一，更新场景排除自身
+	 */
+	private void checkRoleCodeUnique(String roleCode, Long excludeId) {
+		if (StrUtil.isBlank(roleCode)) {
+			return;
+		}
+		
+		LambdaQueryWrapper<SysRole> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(SysRole::getRoleCode, roleCode)
+				.ne(excludeId != null, SysRole::getId, excludeId);
+		
+		if (this.count(queryWrapper) > 0) {
+			throw new ServiceException("角色代码已被注册");
+		}
 	}
 	
 	/**

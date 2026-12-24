@@ -3,11 +3,22 @@ package com.jiyun.warehouse.service;
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.domain.dto.QueryWarehouseDTO;
+import com.jiyun.warehouse.domain.dto.WarehouseDTO;
 import com.jiyun.warehouse.domain.entity.Warehouse;
 
 import java.util.List;
 
 public interface IWarehouseService extends IService<Warehouse> {
+	
+	/**
+	 * 添加仓库
+	 */
+	void createWarehouse(WarehouseDTO warehouseDTO);
+	
+	/**
+	 * 更新仓库
+	 */
+	void updateWarehouse(WarehouseDTO warehouseDTO);
 	
 	/**
 	 * 分页查询仓库

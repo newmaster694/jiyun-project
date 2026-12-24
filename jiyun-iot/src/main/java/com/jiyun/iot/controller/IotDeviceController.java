@@ -95,7 +95,7 @@ public class IotDeviceController {
 	}
 	
 	/**
-	 * 分页查询设备（任务书 2.1-(4)：设备在线状态与最后在线时间）
+	 * 分页查询设备：设备在线状态与最后在线时间）
 	 */
 	@GetMapping("/page")
 	public Result<PageResult<IotDevice>> getDevicePage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,

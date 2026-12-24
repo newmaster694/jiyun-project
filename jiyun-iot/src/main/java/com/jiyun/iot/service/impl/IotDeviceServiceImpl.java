@@ -30,13 +30,14 @@ public class IotDeviceServiceImpl implements IIotDeviceService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void createDevice(DeviceDTO deviceDTO) {
+		checkDeviceUnique(deviceDTO.deviceCode(), null);
+		
 		IotDevice device = BeanUtil.copyProperties(deviceDTO, IotDevice.class, "deviceType", "runStatus");
 		//通过枚举校验设备类型合法性
 		device.setDeviceType(DeviceType.of(deviceDTO.deviceType()));
+		
 		device.setOnlineStatus((byte) 0);
-		device.setRunStatus(deviceDTO.runStatus() == null
-				? DeviceRunStatus.NORMAL
-				: checkRunStatus(deviceDTO.runStatus()));
+		device.setRunStatus(deviceDTO.runStatus() == null ? DeviceRunStatus.NORMAL : checkRunStatus(deviceDTO.runStatus()));
 		device.setDeleted(false);
 		
 		iotDeviceMapper.insert(device);
@@ -46,11 +47,14 @@ public class IotDeviceServiceImpl implements IIotDeviceService {
 	@Override
 	public void updateDevice(DeviceDTO deviceDTO) {
 		getExisting(deviceDTO.id());
+		checkDeviceUnique(deviceDTO.deviceCode(), deviceDTO.id());
 		
 		IotDevice device = BeanUtil.copyProperties(deviceDTO, IotDevice.class, "deviceType", "runStatus");
+		
 		//通过枚举校验设备类型合法性
 		device.setDeviceType(DeviceType.of(deviceDTO.deviceType()));
 		device.setRunStatus(deviceDTO.runStatus() == null ? null : checkRunStatus(deviceDTO.runStatus()));
+		
 		//在线状态由心跳维护，不接受前端直接修改
 		device.setOnlineStatus(null);
 		device.setLastOnlineAt(null);
@@ -117,6 +121,20 @@ public class IotDeviceServiceImpl implements IIotDeviceService {
 		update.setOnlineStatus((byte) 1);
 		update.setLastOnlineAt(LocalDateTime.now());
 		iotDeviceMapper.updateById(update);
+	}
+	
+	/**
+	 * 校验设备编号唯一，更新场景排除自身
+	 */
+	private void checkDeviceUnique(String deviceCode, Long excludeId) {
+		LambdaQueryWrapper<IotDevice> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper
+				.eq(IotDevice::getDeviceCode, deviceCode)
+				.ne(excludeId != null, IotDevice::getId, excludeId);
+		
+		if (iotDeviceMapper.exists(queryWrapper)) {
+			throw new ServiceException("设备编号已存在，请重新输入");
+		}
 	}
 	
 	private IotDevice getExisting(Long id) {

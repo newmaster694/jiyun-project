@@ -2,7 +2,6 @@ package com.jiyun.logistics.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.jiyun.common.security.RoleCodes;
-import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
@@ -49,11 +48,7 @@ public class VehicleController {
 	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createVehicle(@RequestBody @Validated(RequestGroup.Insert.class) VehicleDTO vehicleDTO) {
-		Vehicle vehicle = BeanUtil.copyProperties(vehicleDTO, Vehicle.class);
-		vehicle.setVehicleType(vehicleDTO.vehicleType() == null ? (byte) 1 : vehicleDTO.vehicleType());
-		vehicle.setStatus(vehicleDTO.status() == null ? (byte) 1 : vehicleDTO.status());
-		vehicle.setDeleted(false);
-		vehicleService.save(vehicle);
+		vehicleService.createVehicle(vehicleDTO);
 		return Result.success("添加成功");
 	}
 	
@@ -63,8 +58,7 @@ public class VehicleController {
 	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateVehicle(@RequestBody @Validated(RequestGroup.Update.class) VehicleDTO vehicleDTO) {
-		Vehicle vehicle = BeanUtil.copyProperties(vehicleDTO, Vehicle.class);
-		vehicleService.updateById(vehicle);
+		vehicleService.updateVehicle(vehicleDTO);
 		return Result.success("更新成功");
 	}
 	

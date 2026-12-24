@@ -39,7 +39,7 @@ public class SysRoleController {
 	@OperLog(module = "系统角色", type = OperationType.CREATE, content = "添加角色")
 	@PostMapping
 	public Result<Void> createRole(@RequestBody @Validated SysRole sysRole) {
-		sysRoleService.save(sysRole);
+		sysRoleService.createRole(sysRole);
 		return Result.success("添加成功");
 	}
 	
@@ -52,7 +52,7 @@ public class SysRoleController {
 	@OperLog(module = "系统角色", type = OperationType.UPDATE, content = "更新角色")
 	@PutMapping
 	public Result<Void> updateRole(@RequestBody @Validated SysRole sysRole) {
-		sysRoleService.updateById(sysRole);
+		sysRoleService.updateRole(sysRole);
 		return Result.success("更新成功");
 	}
 	

@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.dao.SysUserRoleMapper;
@@ -50,6 +51,8 @@ public class SysUserServiceImpl implements ISysUserService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void addSysUser(SysUserDTO sysUserDTO) {
+		checkUserUnique(sysUserDTO, null);
+		
 		SysUser user = BeanUtil.copyProperties(sysUserDTO, SysUser.class);
 		
 		String passwordHash = BCrypt.hashpw(sysUserDTO.password(), BCrypt.gensalt(10));
@@ -99,6 +102,8 @@ public class SysUserServiceImpl implements ISysUserService {
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public void updateUser(SysUserDTO sysUserDTO) {
+		checkUserUnique(sysUserDTO, sysUserDTO.id());
+		
 		SysUser user = BeanUtil.copyProperties(sysUserDTO, SysUser.class);
 		sysUserMapper.updateById(user);
 		
@@ -315,5 +320,30 @@ public class SysUserServiceImpl implements ISysUserService {
 		LambdaQueryWrapper<SysRole> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper.eq(SysRole::getRoleCode, roleCode);
 		return sysRoleService.getOne(queryWrapper, false);
+	}
+	
+	/**
+	 * 校验用户名、身份证、手机号、邮箱是否已被占用，更新场景排除自身。
+	 * 客户账号没有身份证，仓库账号也常常不填手机邮箱，所以空值直接跳过。
+	 */
+	private void checkUserUnique(SysUserDTO sysUserDTO, Long excludeId) {
+		checkUnique(SysUser::getUsername, sysUserDTO.username(), "用户名已被注册", excludeId);
+		checkUnique(SysUser::getIdCard, sysUserDTO.idCard(), "身份证号已被注册", excludeId);
+		checkUnique(SysUser::getPhone, sysUserDTO.phone(), "手机号已被注册", excludeId);
+		checkUnique(SysUser::getEmail, sysUserDTO.email(), "邮箱号已被注册", excludeId);
+	}
+	
+	private void checkUnique(SFunction<SysUser, ?> column, String value, String message, Long excludeId) {
+		if (StrUtil.isBlank(value)) {
+			return;
+		}
+		
+		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(column, value)
+				.ne(excludeId != null, SysUser::getId, excludeId);
+		
+		if (sysUserMapper.exists(queryWrapper)) {
+			throw new ServiceException(message);
+		}
 	}
 }

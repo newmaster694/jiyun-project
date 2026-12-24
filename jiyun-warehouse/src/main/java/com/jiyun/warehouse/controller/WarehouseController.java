@@ -2,7 +2,6 @@ package com.jiyun.warehouse.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.jiyun.common.security.RoleCodes;
-import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.StpKit;
@@ -49,10 +48,7 @@ public class WarehouseController {
 	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createWarehouse(@RequestBody @Validated(RequestGroup.Insert.class) WarehouseDTO warehouseDTO) {
-		Warehouse warehouse = BeanUtil.copyProperties(warehouseDTO, Warehouse.class);
-		warehouse.setStatus(warehouseDTO.status() == null ? (byte) 1 : warehouseDTO.status());
-		warehouse.setDeleted(false);
-		wmsWarehouseService.save(warehouse);
+		wmsWarehouseService.createWarehouse(warehouseDTO);
 		return Result.success("添加成功");
 	}
 	
@@ -62,8 +58,7 @@ public class WarehouseController {
 	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateWarehouse(@RequestBody @Validated(RequestGroup.Update.class) WarehouseDTO warehouseDTO) {
-		Warehouse warehouse = BeanUtil.copyProperties(warehouseDTO, Warehouse.class);
-		wmsWarehouseService.updateById(warehouse);
+		wmsWarehouseService.updateWarehouse(warehouseDTO);
 		return Result.success("更新成功");
 	}
 	

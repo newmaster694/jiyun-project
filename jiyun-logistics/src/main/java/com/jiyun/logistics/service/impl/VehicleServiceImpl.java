@@ -1,5 +1,6 @@
 package com.jiyun.logistics.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -8,12 +9,33 @@ import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.logistics.dao.LgtVehicleMapper;
 import com.jiyun.logistics.domain.dto.QueryVehicleDTO;
+import com.jiyun.logistics.domain.dto.VehicleDTO;
 import com.jiyun.logistics.domain.entity.Vehicle;
 import com.jiyun.logistics.service.IVehicleService;
 import org.springframework.stereotype.Service;
 
 @Service
 public class VehicleServiceImpl extends ServiceImpl<LgtVehicleMapper, Vehicle> implements IVehicleService {
+	
+	@Override
+	public void createVehicle(VehicleDTO vehicleDTO) {
+		checkPlateNoUnique(vehicleDTO.plateNo(), null);
+		
+		Vehicle vehicle = BeanUtil.copyProperties(vehicleDTO, Vehicle.class);
+		vehicle.setVehicleType(vehicleDTO.vehicleType() == null ? (byte) 1 : vehicleDTO.vehicleType());
+		vehicle.setStatus(vehicleDTO.status() == null ? (byte) 1 : vehicleDTO.status());
+		vehicle.setDeleted(false);
+		
+		this.save(vehicle);
+	}
+	
+	@Override
+	public void updateVehicle(VehicleDTO vehicleDTO) {
+		checkPlateNoUnique(vehicleDTO.plateNo(), vehicleDTO.id());
+		
+		Vehicle vehicle = BeanUtil.copyProperties(vehicleDTO, Vehicle.class);
+		this.updateById(vehicle);
+	}
 	
 	@Override
 	public PageResult<Vehicle> getVehiclePage(Integer number, Integer limit, QueryVehicleDTO condition) {
@@ -41,5 +63,18 @@ public class VehicleServiceImpl extends ServiceImpl<LgtVehicleMapper, Vehicle> i
 		
 		vehicle.setStatus(status);
 		this.updateById(vehicle);
+	}
+	
+	/**
+	 * 校验车牌号唯一，更新场景排除自身
+	 */
+	private void checkPlateNoUnique(String plateNo, Long excludeId) {
+		LambdaQueryWrapper<Vehicle> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.eq(Vehicle::getPlateNo, plateNo)
+				.ne(excludeId != null, Vehicle::getId, excludeId);
+		
+		if (this.count(queryWrapper) > 0) {
+			throw new ServiceException("车牌号已存在");
+		}
 	}
 }

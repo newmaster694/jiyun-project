@@ -27,10 +27,6 @@ public class JiyunWebAutoConfiguration {
 	
 	/**
 	 * 容器启动阶段就把 sys_user 会话体系注册进 SaManager。
-	 * <p>
-	 * 各服务代码里 {@code StpKit.SYS_USER} 的引用都藏在方法体或 lambda 里，注解鉴权又早于它们执行，
-	 * 于是「这个接口能不能过」取决于本次进程此前有没有人恰好碰过 StpKit——必须在这里固定下来。
-	 * 注册语义见 {@link StpKit#register()}。
 	 */
 	@PostConstruct
 	public void registerStpLogic() {

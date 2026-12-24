@@ -35,7 +35,7 @@ SELECT COUNT(*) AS `to_migrate` FROM `customer` WHERE `is_delete` = 0;
 -- ============================================================================
 -- 2. sys_user：放宽只属于员工岗位的约束
 --    客户没有身份证，id_card 原来是 NOT NULL，不放宽就插不进去。
---    代码侧 SysUserDTO 也已取消身份证必填，唯一性仍由 @Unique 校验保证
+--    代码侧 SysUserDTO 也已取消身份证必填，唯一性仍由 SysUserServiceImpl 的判重逻辑保证
 --    （库里 id_card 上没有唯一索引，多个 NULL 不冲突）。
 -- ============================================================================
 ALTER TABLE `sys_user`
