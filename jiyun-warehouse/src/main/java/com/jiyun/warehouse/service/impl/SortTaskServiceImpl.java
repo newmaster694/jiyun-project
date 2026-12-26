@@ -6,7 +6,7 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.jiyun.common.contant.RedisContant;
+import com.jiyun.common.constants.RedisConstant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.StpKit;
@@ -57,7 +57,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		SortChannel channel = getAvailableChannel(sortTaskCreateDTO.deviceId(), sortTaskCreateDTO.channelNo());
 		
 		SortTask task = new SortTask();
-		task.setTaskNo(String.valueOf(redisIDWorker.nextId(RedisContant.WMS_PREFIX + ":" + "ST")));
+		task.setTaskNo(String.valueOf(redisIDWorker.nextId(RedisConstant.WMS_PREFIX + ":" + "ST")));
 		task.setParcelId(sortTaskCreateDTO.parcelId());
 		task.setDeviceId(sortTaskCreateDTO.deviceId());
 		

@@ -6,7 +6,7 @@ import com.alibaba.excel.EasyExcel;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.jiyun.common.contant.RedisContant;
+import com.jiyun.common.constants.RedisConstant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.RoleCodes;
@@ -287,7 +287,7 @@ public class OrderServiceImpl implements IOrderService {
 	 * 订单落库 + 随单包裹建档的公共入口
 	 */
 	private void insertNewOrder(Order order, List<OrderItemDTO> items) {
-		order.setOrderNo(String.valueOf(redisIDWorker.nextId(RedisContant.ORDER_PREFIX + ":" + "OD")));
+		order.setOrderNo(String.valueOf(redisIDWorker.nextId(RedisConstant.ORDER_PREFIX + ":" + "OD")));
 		order.setStatus(OrderStatus.PENDING_AUDIT);
 		order.setTotalAmount(order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount());
 		order.setDeleted(false);
@@ -296,7 +296,7 @@ public class OrderServiceImpl implements IOrderService {
 		if (items != null) {
 			for (OrderItemDTO item : items) {
 				Parcel parcel = new Parcel();
-				parcel.setParcelNo(String.valueOf(redisIDWorker.nextId(RedisContant.ORDER_PREFIX + ":" + "PK")));
+				parcel.setParcelNo(String.valueOf(redisIDWorker.nextId(RedisConstant.ORDER_PREFIX + ":" + "PK")));
 				parcel.setOrderId(order.getId());
 				parcel.setRfidTag(StrUtil.blankToDefault(item.rfidTag(), null));
 				parcel.setDeclaredWeight(item.declaredWeight());

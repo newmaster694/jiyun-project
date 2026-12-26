@@ -19,7 +19,7 @@ import com.jiyun.admin.domain.enums.WorkOrderStatus;
 import com.jiyun.admin.domain.vo.WorkOrderDetailsVO;
 import com.jiyun.admin.domain.vo.WorkOrderStatsVO;
 import com.jiyun.admin.domain.vo.WorkOrderVO;
-import com.jiyun.common.contant.RedisContant;
+import com.jiyun.common.constants.RedisConstant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.UserContext;
@@ -82,7 +82,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
 	private Long insertWorkOrder(CreateWorkOrderDTO createWorkOrderDTO, Long customerId, String createRemark) {
 		WorkOrder workOrder = BeanUtil.copyProperties(createWorkOrderDTO, WorkOrder.class);
 		
-		workOrder.setOrderNo(Long.toString(redisIDWorker.nextId(RedisContant.WORK_ORDER_PREFIX)));
+		workOrder.setOrderNo(Long.toString(redisIDWorker.nextId(RedisConstant.WORK_ORDER_PREFIX)));
 		workOrder.setStatus(WorkOrderStatus.PENDING_ASSIGN);
 		workOrder.setPriority(createWorkOrderDTO.priority() == null ? (byte) 2 : createWorkOrderDTO.priority());
 		workOrder.setAssigneeId(null);

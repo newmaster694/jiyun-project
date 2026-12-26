@@ -7,7 +7,7 @@ import cn.hutool.crypto.symmetric.AES;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.jiyun.common.contant.RedisContant;
+import com.jiyun.common.constants.RedisConstant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.utils.RedisIDWorker;
@@ -67,7 +67,7 @@ public class WaybillServiceImpl implements WaybillService {
 		}
 		
 		Waybill waybill = new Waybill();
-		waybill.setWaybillNo(String.valueOf(redisIDWorker.nextId(RedisContant.LGT_PREFIX + ":" + "WB")));
+		waybill.setWaybillNo(String.valueOf(redisIDWorker.nextId(RedisConstant.LGT_PREFIX + ":" + "WB")));
 		waybill.setParcelId(waybillCreateDTO.parcelId());
 		waybill.setOrderId(waybillCreateDTO.orderId());
 		waybill.setQrContent(qrCrypto.encryptBase64(

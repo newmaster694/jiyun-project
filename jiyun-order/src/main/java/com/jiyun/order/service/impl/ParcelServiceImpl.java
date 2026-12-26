@@ -5,7 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.jiyun.common.contant.RedisContant;
+import com.jiyun.common.constants.RedisConstant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.security.StpKit;
@@ -62,7 +62,7 @@ public class ParcelServiceImpl implements IParcelService {
 		
 		Parcel parcel = BeanUtil.copyProperties(parcelDTO, Parcel.class);
 		parcel.setId(null);
-		parcel.setParcelNo(String.valueOf(redisIDWorker.nextId(RedisContant.ORDER_PREFIX + ":" + "PK")));
+		parcel.setParcelNo(String.valueOf(redisIDWorker.nextId(RedisConstant.ORDER_PREFIX + ":" + "PK")));
 		parcel.setStatus(ParcelStatus.PENDING_INBOUND);
 		parcel.setWeightAbnormal(false);
 		// 包裹的仓库归属跟随订单，不能由前端传，否则能伪造出跨仓库可见的行

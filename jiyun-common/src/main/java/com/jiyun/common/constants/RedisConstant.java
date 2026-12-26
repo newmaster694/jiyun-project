@@ -1,9 +1,9 @@
-package com.jiyun.common.contant;
+package com.jiyun.common.constants;
 
 /**
  * Redis 常量类
  */
-public class RedisContant {
+public class RedisConstant {
 	/**
 	 * 号码生成前缀
 	 */

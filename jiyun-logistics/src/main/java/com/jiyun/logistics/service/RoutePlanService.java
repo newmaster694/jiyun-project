@@ -9,7 +9,7 @@ import com.jiyun.logistics.domain.vo.RoutePlanDetailsVO;
 import com.jiyun.logistics.domain.vo.RoutePlanVO;
 
 /**
- * 配送路线规划与派单调度（任务书 2.7）
+ * 配送路线规划与派单调度
  */
 public interface RoutePlanService {
 	

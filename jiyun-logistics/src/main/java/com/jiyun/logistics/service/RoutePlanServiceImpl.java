@@ -5,7 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.jiyun.common.contant.RedisContant;
+import com.jiyun.common.constants.RedisConstant;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.utils.RedisIDWorker;
@@ -90,7 +90,7 @@ public class RoutePlanServiceImpl implements RoutePlanService {
 		int[] order = optimizerFor(algorithm.name()).optimize(matrix);
 		
 		RoutePlan plan = new RoutePlan();
-		plan.setPlanNo(String.valueOf(redisIDWorker.nextId(RedisContant.LGT_PREFIX + ":" + "RP")));
+		plan.setPlanNo(String.valueOf(redisIDWorker.nextId(RedisConstant.LGT_PREFIX + ":" + "RP")));
 		plan.setWarehouseId(routePlanCreateDTO.warehouseId());
 		plan.setRiderId(routePlanCreateDTO.riderId());
 		plan.setVehicleId(routePlanCreateDTO.vehicleId());

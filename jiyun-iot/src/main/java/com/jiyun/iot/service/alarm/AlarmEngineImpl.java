@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static com.jiyun.common.contant.RedisContant.ALARM_PENDING_KEY_PREFIX;
+import static com.jiyun.common.constants.RedisConstant.ALARM_PENDING_KEY_PREFIX;
 
 @Slf4j
 @Service

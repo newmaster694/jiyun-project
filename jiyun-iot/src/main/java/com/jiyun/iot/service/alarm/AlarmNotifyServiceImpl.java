@@ -22,8 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-import static com.jiyun.common.contant.CommonContant.SEND_FAILED;
-import static com.jiyun.common.contant.CommonContant.SEND_SUCCESS;
+import static com.jiyun.common.constants.CommonConstant.SEND_FAILED;
+import static com.jiyun.common.constants.CommonConstant.SEND_SUCCESS;
 
 @Slf4j
 @Service
