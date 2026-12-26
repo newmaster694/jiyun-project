@@ -14,7 +14,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * Feign 调用凭证配置：转发当前请求的用户 token（如有）并附加 Same-Token
  */
 @Configuration
-@EnableConfigurationProperties(WaybillProperties.class)
+@EnableConfigurationProperties({WaybillProperties.class, BaiduMapProperties.class})
 public class FeignConfig {
 	
 	@Bean

@@ -17,7 +17,7 @@ public enum RouteAlgorithm {
 	NN("最近邻启发式", true),
 	GA("遗传算法", true),
 	ACO("蚁群算法", false),
-	MAP_API("地图API", false);
+	MAP_API("地图API", true);
 	
 	private final String desc;
 	

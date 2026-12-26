@@ -27,6 +27,7 @@ import com.jiyun.logistics.domain.vo.RoutePlanVO;
 import com.jiyun.logistics.domain.vo.RouteStopVO;
 import com.jiyun.logistics.feign.FeignResult;
 import com.jiyun.logistics.feign.OrderParcelClient;
+import com.jiyun.logistics.route.BaiduDirectionClient;
 import com.jiyun.logistics.route.RouteOptimizer;
 import com.jiyun.logistics.utils.GeoUtils;
 import jakarta.annotation.Resource;
@@ -61,6 +62,8 @@ public class RoutePlanServiceImpl implements RoutePlanService {
 	private RedisIDWorker redisIDWorker;
 	@Resource
 	private OrderParcelClient orderParcelClient;
+	@Resource
+	private BaiduDirectionClient baiduDirectionClient;
 	
 	/**
 	 * Spring 自动收集全部 RouteOptimizer 实现，按算法名路由（策略模式）
@@ -72,9 +75,9 @@ public class RoutePlanServiceImpl implements RoutePlanService {
 	@Override
 	public Long createPlan(RoutePlanCreateDTO routePlanCreateDTO) {
 		RouteAlgorithm algorithm = RouteAlgorithm.of(
-				StrUtil.blankToDefault(routePlanCreateDTO.algorithm(), RouteAlgorithm.NN.name()).toUpperCase());
+				StrUtil.blankToDefault(routePlanCreateDTO.algorithm(), RouteAlgorithm.MAP_API.name()).toUpperCase());
 		if (!algorithm.isImplemented()) {
-			throw new ServiceException("算法[" + algorithm.getDesc() + "]尚未实现，当前支持 GREEDY/NN/GA");
+			throw new ServiceException("算法[" + algorithm.getDesc() + "]尚未实现，当前支持 GREEDY/NN/GA/MAP_API");
 		}
 		
 		List<RouteStopItemDTO> items = routePlanCreateDTO.stops();
@@ -86,7 +89,7 @@ public class RoutePlanServiceImpl implements RoutePlanService {
 		checkRiderFree(routePlanCreateDTO.riderId());
 		
 		//构建距离矩阵：下标0=出发仓库，1..n=配送点
-		double[][] matrix = buildDistanceMatrix(routePlanCreateDTO, items);
+		double[][] matrix = buildDistanceMatrix(routePlanCreateDTO, items, algorithm);
 		int[] order = optimizerFor(algorithm.name()).optimize(matrix);
 		
 		RoutePlan plan = new RoutePlan();
@@ -175,7 +178,7 @@ public class RoutePlanServiceImpl implements RoutePlanService {
 		
 		for (int seq = 0; seq < reorderStopsDTO.stopIds().size(); seq++) {
 			RouteStop stop = stopById.get(reorderStopsDTO.stopIds().get(seq));
-			double segmentKm = GeoUtils.distanceKm(prevLng, prevLat,
+			double segmentKm = segmentDistance(plan.getAlgorithm(), prevLng, prevLat,
 					stop.getLongitude().doubleValue(), stop.getLatitude().doubleValue());
 			totalKm += segmentKm;
 			eta = eta.plusMinutes(Math.round(segmentKm / AVG_SPEED_KMH * 60) + SERVICE_MINUTES);
@@ -190,7 +193,7 @@ public class RoutePlanServiceImpl implements RoutePlanService {
 		}
 		
 		//闭环：返回仓库的里程也计入总里程
-		totalKm += GeoUtils.distanceKm(prevLng, prevLat,
+		totalKm += segmentDistance(plan.getAlgorithm(), prevLng, prevLat,
 				reorderStopsDTO.warehouseLng().doubleValue(), reorderStopsDTO.warehouseLat().doubleValue());
 		
 		plan.setTotalDistance(GeoUtils.round(totalKm));
@@ -301,7 +304,7 @@ public class RoutePlanServiceImpl implements RoutePlanService {
 		}
 	}
 	
-	private double[][] buildDistanceMatrix(RoutePlanCreateDTO dto, List<RouteStopItemDTO> items) {
+	private double[][] buildDistanceMatrix(RoutePlanCreateDTO dto, List<RouteStopItemDTO> items, RouteAlgorithm algorithm) {
 		int n = items.size();
 		double[][] matrix = new double[n + 1][n + 1];
 		
@@ -310,17 +313,30 @@ public class RoutePlanServiceImpl implements RoutePlanService {
 		
 		for (int i = 0; i < n; i++) {
 			RouteStopItemDTO a = items.get(i);
-			matrix[0][i + 1] = matrix[i + 1][0] = GeoUtils.distanceKm(depotLng, depotLat,
+			matrix[0][i + 1] = matrix[i + 1][0] = segmentDistance(algorithm, depotLng, depotLat,
 					a.longitude().doubleValue(), a.latitude().doubleValue());
 			
 			for (int j = i + 1; j < n; j++) {
 				RouteStopItemDTO b = items.get(j);
-				matrix[i + 1][j + 1] = matrix[j + 1][i + 1] = GeoUtils.distanceKm(
+				matrix[i + 1][j + 1] = matrix[j + 1][i + 1] = segmentDistance(algorithm,
 						a.longitude().doubleValue(), a.latitude().doubleValue(),
 						b.longitude().doubleValue(), b.latitude().doubleValue());
 			}
 		}
 		return matrix;
+	}
+	
+	/**
+	 * MAP_API 优先取百度驾车路线规划的真实道路里程，ak 未配置或调用失败时降级为直线距离
+	 */
+	private double segmentDistance(RouteAlgorithm algorithm, double lng1, double lat1, double lng2, double lat2) {
+		if (algorithm == RouteAlgorithm.MAP_API) {
+			Double roadKm = baiduDirectionClient.drivingDistanceKm(lng1, lat1, lng2, lat2);
+			if (roadKm != null) {
+				return roadKm;
+			}
+		}
+		return GeoUtils.distanceKm(lng1, lat1, lng2, lat2);
 	}
 	
 	private RouteOptimizer optimizerFor(String algorithm) {
@@ -360,8 +376,7 @@ public class RoutePlanServiceImpl implements RoutePlanService {
 			throw new ServiceException("指派骑手不存在或者已被删除");
 		}
 		if (rider.getWorkStatus() != RiderWorkStatus.FREE) {
-			throw new ServiceException("骑手 " + rider.getRiderName() + " 当前状态为["
-					+ rider.getWorkStatus().getDesc() + "]，不可指派");
+			throw new ServiceException("骑手 " + rider.getRiderName() + " 当前状态为[" + rider.getWorkStatus().getDesc() + "]，不可指派");
 		}
 	}
 	
