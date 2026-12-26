@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service;
+package com.jiyun.warehouse.service.performance;
 
 import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.domain.dto.PerformanceRecordDTO;
@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * 仓储作业绩效服务（任务书 2.9）
  */
-public interface IPerformanceService {
+public interface PerformanceService {
 	
 	/**
 	 * 上报绩效活动增量（按 用户+当天+当前小时 原子累加，并重算准确率与综合得分）

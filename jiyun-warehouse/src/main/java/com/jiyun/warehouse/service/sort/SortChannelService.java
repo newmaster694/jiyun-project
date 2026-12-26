@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service;
+package com.jiyun.warehouse.service.sort;
 
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.warehouse.domain.dto.SortChannelDTO;
@@ -6,7 +6,7 @@ import com.jiyun.warehouse.domain.entity.SortChannel;
 
 import java.util.List;
 
-public interface ISortChannelService extends IService<SortChannel> {
+public interface SortChannelService extends IService<SortChannel> {
 	
 	/**
 	 * 新增分拣通道（校验 设备+通道号 唯一）

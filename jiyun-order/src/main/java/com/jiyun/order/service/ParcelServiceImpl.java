@@ -1,4 +1,4 @@
-package com.jiyun.order.service.impl;
+package com.jiyun.order.service;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
@@ -21,9 +21,7 @@ import com.jiyun.order.domain.vo.ParcelBriefVO;
 import com.jiyun.order.domain.vo.ParcelMatchVO;
 import com.jiyun.order.domain.vo.ParcelVO;
 import com.jiyun.order.feign.LogisticsTrackClient;
-import com.jiyun.order.service.IParcelService;
-import com.jiyun.order.service.OrderStatusSyncer;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,22 +32,24 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Slf4j
-@RequiredArgsConstructor
 @Service
-public class ParcelServiceImpl implements IParcelService {
+public class ParcelServiceImpl implements ParcelService {
 	
 	/**
-	 * 重量偏差告警阈值%（任务书 2.2-(3)：偏差超过5%标记异常）
+	 * 重量偏差告警阈值%，这里设置为 5%。
 	 */
 	private static final BigDecimal DEVIATION_THRESHOLD = new BigDecimal("5");
 	
-	private final OmsParcelMapper omsParcelMapper;
-	private final OrderMapper orderMapper;
-	
-	private final RedisIDWorker redisIDWorker;
-	
-	private final OrderStatusSyncer orderStatusSyncer;
-	private final LogisticsTrackClient logisticsTrackClient;
+	@Resource
+	private OmsParcelMapper omsParcelMapper;
+	@Resource
+	private OrderMapper orderMapper;
+	@Resource
+	private RedisIDWorker redisIDWorker;
+	@Resource
+	private OrderStatusSyncer orderStatusSyncer;
+	@Resource
+	private LogisticsTrackClient logisticsTrackClient;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override

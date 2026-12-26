@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service.impl;
+package com.jiyun.warehouse.service.sort;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -7,18 +7,17 @@ import com.jiyun.common.exception.ServiceException;
 import com.jiyun.warehouse.dao.SortChannelMapper;
 import com.jiyun.warehouse.domain.dto.SortChannelDTO;
 import com.jiyun.warehouse.domain.entity.SortChannel;
-import com.jiyun.warehouse.service.DeviceWarehouseResolver;
-import com.jiyun.warehouse.service.ISortChannelService;
-import lombok.RequiredArgsConstructor;
+import com.jiyun.warehouse.service.warehourse.DeviceWarehouseResolver;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-@RequiredArgsConstructor
 @Service
-public class SortChannelServiceImpl extends ServiceImpl<SortChannelMapper, SortChannel> implements ISortChannelService {
+public class SortChannelServiceImpl extends ServiceImpl<SortChannelMapper, SortChannel> implements SortChannelService {
 	
-	private final DeviceWarehouseResolver deviceWarehouseResolver;
+	@Resource
+	private DeviceWarehouseResolver deviceWarehouseResolver;
 	
 	@Override
 	public void createChannel(SortChannelDTO sortChannelDTO) {

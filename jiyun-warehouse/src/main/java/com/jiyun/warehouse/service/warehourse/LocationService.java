@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service;
+package com.jiyun.warehouse.service.warehourse;
 
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.common.model.PageResult;
@@ -6,7 +6,7 @@ import com.jiyun.warehouse.domain.dto.LocationDTO;
 import com.jiyun.warehouse.domain.dto.QueryLocationDTO;
 import com.jiyun.warehouse.domain.entity.Location;
 
-public interface ILocationService extends IService<Location> {
+public interface LocationService extends IService<Location> {
 	
 	/**
 	 * 新增库位（校验所属仓库存在、仓库内编码唯一）

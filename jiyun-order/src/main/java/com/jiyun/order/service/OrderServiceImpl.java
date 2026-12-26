@@ -1,4 +1,4 @@
-package com.jiyun.order.service.impl;
+package com.jiyun.order.service;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
@@ -28,9 +28,7 @@ import com.jiyun.order.feign.AdminUserClient;
 import com.jiyun.order.feign.AdminWorkOrderClient;
 import com.jiyun.order.feign.FeignResult;
 import com.jiyun.order.feign.WarehouseClient;
-import com.jiyun.order.service.IOrderService;
-import com.jiyun.order.service.IParcelService;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -42,21 +40,25 @@ import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-@RequiredArgsConstructor
 @Service
-public class OrderServiceImpl implements IOrderService {
+public class OrderServiceImpl implements OrderService {
 	
 	private static final Pattern PHONE_PATTERN = Pattern.compile("1[3-9]\\d{9}");
 	
-	private final OrderMapper orderMapper;
-	private final OmsParcelMapper omsParcelMapper;
-	private final IParcelService parcelService;
-	
-	private final RedisIDWorker redisIDWorker;
-	
-	private final AdminWorkOrderClient adminWorkOrderClient;
-	private final AdminUserClient adminUserClient;
-	private final WarehouseClient warehouseClient;
+	@Resource
+	private OrderMapper orderMapper;
+	@Resource
+	private OmsParcelMapper omsParcelMapper;
+	@Resource
+	private ParcelService parcelService;
+	@Resource
+	private RedisIDWorker redisIDWorker;
+	@Resource
+	private AdminWorkOrderClient adminWorkOrderClient;
+	@Resource
+	private AdminUserClient adminUserClient;
+	@Resource
+	private WarehouseClient warehouseClient;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override

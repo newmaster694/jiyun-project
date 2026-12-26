@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service.impl;
+package com.jiyun.warehouse.service.sort;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
@@ -24,9 +24,8 @@ import com.jiyun.warehouse.domain.vo.SortTaskVO;
 import com.jiyun.warehouse.feign.FeignResult;
 import com.jiyun.warehouse.feign.IotCommandClient;
 import com.jiyun.warehouse.feign.OrderParcelClient;
-import com.jiyun.warehouse.service.IPerformanceService;
-import com.jiyun.warehouse.service.ISortTaskService;
-import lombok.RequiredArgsConstructor;
+import com.jiyun.warehouse.service.performance.PerformanceService;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,16 +39,21 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Slf4j
-@RequiredArgsConstructor
 @Service
-public class SortTaskServiceImpl implements ISortTaskService {
+public class SortTaskServiceImpl implements SortTaskService {
 	
-	private final SortTaskMapper wmsSortTaskMapper;
-	private final SortChannelMapper wmsSortChannelMapper;
-	private final RedisIDWorker redisIDWorker;
-	private final IPerformanceService wmsPerformanceService;
-	private final IotCommandClient iotCommandClient;
-	private final OrderParcelClient orderParcelClient;
+	@Resource
+	private SortTaskMapper sortTaskMapper;
+	@Resource
+	private SortChannelMapper sortChannelMapper;
+	@Resource
+	private RedisIDWorker redisIDWorker;
+	@Resource
+	private PerformanceService performanceService;
+	@Resource
+	private IotCommandClient iotCommandClient;
+	@Resource
+	private OrderParcelClient orderParcelClient;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override
@@ -68,7 +72,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		task.setResultTopic("sort/result/" + sortTaskCreateDTO.deviceId());
 		task.setStatus(SortTaskStatus.QUEUED);
 		
-		wmsSortTaskMapper.insert(task);
+		sortTaskMapper.insert(task);
 		
 		//指令内容依赖落库后的任务id，创建后回填
 		Map<String, Object> payload = new HashMap<>();
@@ -80,7 +84,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		payload.put("action", "SORT");
 		
 		task.setCmdPayload(JSONUtil.toJsonStr(payload));
-		wmsSortTaskMapper.updateById(task);
+		sortTaskMapper.updateById(task);
 		
 		//联动订单服务：包裹进入分拣队列（称重完成 → 待分拣）
 		tryAdvanceParcel(task.getParcelId(), "TO_SORT", task.getChannelNo());
@@ -153,7 +157,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		});
 		
 		//人工介入完成分拣，计入介入人的分拣量与正确数（任务书 2.9-(1)）
-		wmsPerformanceService.incrementSort(operatorId, 1, 1);
+		performanceService.incrementSort(operatorId, 1, 1);
 	}
 	
 	@Transactional(rollbackFor = Exception.class)
@@ -175,7 +179,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 				.le(condition.endTime() != null, SortTask::getCreateTime, condition.endTime())
 				.orderByDesc(SortTask::getId);
 		
-		Page<SortTask> page = wmsSortTaskMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<SortTask> page = sortTaskMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		return new PageResult<>(toVOList(page.getRecords()), page.getTotal());
 	}
 	
@@ -207,7 +211,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		updateWrapper.eq(SortTask::getId, task.getId())
 				.eq(SortTask::getStatus, fromStatus);
 		
-		if (wmsSortTaskMapper.update(task, updateWrapper) == 0) {
+		if (sortTaskMapper.update(task, updateWrapper) == 0) {
 			throw new ServiceException("分拣任务状态已被其他操作变更，请刷新后重试");
 		}
 	}
@@ -216,7 +220,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		if (id == null) {
 			throw new ServiceException("任务id不能为空");
 		}
-		SortTask task = wmsSortTaskMapper.selectById(id);
+		SortTask task = sortTaskMapper.selectById(id);
 		if (task == null) {
 			throw new ServiceException("分拣任务不存在");
 		}
@@ -228,7 +232,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		queryWrapper.eq(SortChannel::getDeviceId, deviceId)
 				.eq(SortChannel::getChannelNo, channelNo);
 		
-		SortChannel channel = wmsSortChannelMapper.selectOne(queryWrapper);
+		SortChannel channel = sortChannelMapper.selectOne(queryWrapper);
 		if (channel == null) {
 			throw new ServiceException("设备 " + deviceId + " 的 " + channelNo + " 号通道不存在");
 		}
@@ -275,7 +279,7 @@ public class SortTaskServiceImpl implements ISortTaskService {
 		LambdaQueryWrapper<SortChannel> channelWrapper = new LambdaQueryWrapper<>();
 		channelWrapper.in(SortChannel::getDeviceId, deviceIds);
 		
-		Map<String, String> channelNames = wmsSortChannelMapper.selectList(channelWrapper).stream()
+		Map<String, String> channelNames = sortChannelMapper.selectList(channelWrapper).stream()
 				.collect(Collectors.toMap(c -> c.getDeviceId() + ":" + c.getChannelNo(),
 						SortChannel::getChannelName, (a, b) -> a));
 		

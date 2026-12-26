@@ -1,8 +1,8 @@
-package com.jiyun.warehouse.service;
+package com.jiyun.warehouse.service.warehourse;
 
 import com.jiyun.warehouse.feign.FeignResult;
 import com.jiyun.warehouse.feign.IotDeviceClient;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -13,11 +13,11 @@ import org.springframework.stereotype.Component;
  * 因为 iot 服务不可用就把设备上报的数据丢掉，代价远大于那条行暂时只有管理员可见。
  */
 @Slf4j
-@RequiredArgsConstructor
 @Component
 public class DeviceWarehouseResolver {
 	
-	private final IotDeviceClient iotDeviceClient;
+	@Resource
+	private IotDeviceClient iotDeviceClient;
 	
 	/**
 	 * @return 设备所属仓库id；设备未传、未绑仓库或 iot 服务不可用时返回 null

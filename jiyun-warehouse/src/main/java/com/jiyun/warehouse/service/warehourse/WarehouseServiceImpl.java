@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service.impl;
+package com.jiyun.warehouse.service.warehourse;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
@@ -13,17 +13,16 @@ import com.jiyun.warehouse.domain.dto.WarehouseDTO;
 import com.jiyun.warehouse.domain.entity.Warehouse;
 import com.jiyun.warehouse.feign.AdminUserClient;
 import com.jiyun.warehouse.feign.FeignResult;
-import com.jiyun.warehouse.service.IWarehouseService;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-@RequiredArgsConstructor
 @Service
-public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse> implements IWarehouseService {
+public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse> implements WarehouseService {
 	
-	private final AdminUserClient adminUserClient;
+	@Resource
+	private AdminUserClient adminUserClient;
 	
 	@Override
 	public void createWarehouse(WarehouseDTO warehouseDTO) {

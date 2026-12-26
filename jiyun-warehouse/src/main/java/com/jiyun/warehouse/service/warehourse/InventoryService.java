@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service;
+package com.jiyun.warehouse.service.warehourse;
 
 import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.domain.dto.InventoryDTO;
@@ -12,7 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-public interface IInventoryService {
+public interface InventoryService {
 	
 	/**
 	 * 库存建档（数量>0时记录期初入库流水并占用库位容量）

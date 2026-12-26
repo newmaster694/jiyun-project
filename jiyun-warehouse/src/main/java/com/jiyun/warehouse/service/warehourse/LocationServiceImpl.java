@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service.impl;
+package com.jiyun.warehouse.service.warehourse;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
@@ -15,7 +15,6 @@ import com.jiyun.warehouse.domain.dto.QueryLocationDTO;
 import com.jiyun.warehouse.domain.entity.Inventory;
 import com.jiyun.warehouse.domain.entity.Location;
 import com.jiyun.warehouse.domain.enums.LocationStatus;
-import com.jiyun.warehouse.service.ILocationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +23,7 @@ import java.math.BigDecimal;
 
 @RequiredArgsConstructor
 @Service
-public class LocationServiceImpl extends ServiceImpl<LocationMapper, Location> implements ILocationService {
+public class LocationServiceImpl extends ServiceImpl<LocationMapper, Location> implements LocationService {
 	
 	private final WarehouseMapper wmsWarehouseMapper;
 	private final InventoryMapper wmsInventoryMapper;

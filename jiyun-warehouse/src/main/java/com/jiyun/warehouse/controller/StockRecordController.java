@@ -4,11 +4,11 @@ import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.warehouse.domain.dto.QueryStockRecordDTO;
 import com.jiyun.warehouse.domain.entity.StockRecord;
-import com.jiyun.warehouse.service.IStockRecordService;
+import com.jiyun.warehouse.service.sort.StockRecordService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,12 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/wms/stock-record")
 public class StockRecordController {
 	
-	private final IStockRecordService wmsStockRecordService;
+	@Resource
+	private StockRecordService wmsStockRecordService;
 	
 	/**
 	 * 分页查询出入库流水

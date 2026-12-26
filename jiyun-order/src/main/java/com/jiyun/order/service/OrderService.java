@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * 订单全流程管理（任务书 2.4-(1)：下单、审核、入库、分拣、签收全状态流转）
  */
-public interface IOrderService {
+public interface OrderService {
 	
 	/**
 	 * 管理端创建订单（可携带包裹明细）

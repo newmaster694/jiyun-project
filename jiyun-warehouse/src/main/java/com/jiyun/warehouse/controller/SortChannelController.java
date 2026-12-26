@@ -2,28 +2,20 @@ package com.jiyun.warehouse.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.warehouse.domain.dto.SortChannelDTO;
 import com.jiyun.warehouse.domain.entity.SortChannel;
-import com.jiyun.warehouse.service.ISortChannelService;
+import com.jiyun.warehouse.service.sort.SortChannelService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -34,12 +26,12 @@ import java.util.List;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/wms/sort/channel")
 public class SortChannelController {
 	
-	private final ISortChannelService wmsSortChannelService;
+	@Resource
+	private SortChannelService wmsSortChannelService;
 	
 	/**
 	 * 添加分拣通道

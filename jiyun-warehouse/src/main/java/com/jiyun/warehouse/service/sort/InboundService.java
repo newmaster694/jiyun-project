@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service;
+package com.jiyun.warehouse.service.sort;
 
 import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.domain.dto.InboundMatchDTO;
@@ -6,7 +6,7 @@ import com.jiyun.warehouse.domain.dto.InboundReportDTO;
 import com.jiyun.warehouse.domain.dto.QueryInboundDTO;
 import com.jiyun.warehouse.domain.vo.InboundRecordVO;
 
-public interface IInboundService {
+public interface InboundService {
 	
 	/**
 	 * 设备上报入库质检数据（RFID+称重），自动校验重量偏差并标记状态

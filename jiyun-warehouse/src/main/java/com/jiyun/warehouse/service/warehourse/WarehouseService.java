@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service;
+package com.jiyun.warehouse.service.warehourse;
 
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.common.model.PageResult;
@@ -8,7 +8,7 @@ import com.jiyun.warehouse.domain.entity.Warehouse;
 
 import java.util.List;
 
-public interface IWarehouseService extends IService<Warehouse> {
+public interface WarehouseService extends IService<Warehouse> {
 	
 	/**
 	 * 添加仓库

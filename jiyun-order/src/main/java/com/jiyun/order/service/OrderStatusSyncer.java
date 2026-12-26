@@ -4,12 +4,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.jiyun.order.dao.OmsParcelMapper;
 import com.jiyun.order.dao.OrderMapper;
-import com.jiyun.order.domain.entity.Parcel;
 import com.jiyun.order.domain.entity.Order;
+import com.jiyun.order.domain.entity.Parcel;
 import com.jiyun.order.domain.enums.OrderAction;
 import com.jiyun.order.domain.enums.OrderStatus;
 import com.jiyun.order.domain.enums.ParcelStatus;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -30,12 +30,13 @@ import java.util.List;
  * 不满足前置状态时静默跳过（幂等，可重复调用）。
  */
 @Slf4j
-@RequiredArgsConstructor
 @Component
 public class OrderStatusSyncer {
 	
-	private final OrderMapper orderMapper;
-	private final OmsParcelMapper omsParcelMapper;
+	@Resource
+	private OrderMapper orderMapper;
+	@Resource
+	private OmsParcelMapper omsParcelMapper;
 	
 	public void syncFromParcels(Long orderId) {
 		Order order = orderMapper.selectById(orderId);

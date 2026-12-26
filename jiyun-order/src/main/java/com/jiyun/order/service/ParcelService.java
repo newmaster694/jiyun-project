@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * 包裹管理（任务书 2.2：RFID 绑定、称重校验；2.4：包裹全状态流转）
  */
-public interface IParcelService {
+public interface ParcelService {
 	
 	/**
 	 * 包裹建档（订单需存在且未终态）

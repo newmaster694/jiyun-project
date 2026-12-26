@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service.impl;
+package com.jiyun.warehouse.service.performance;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -7,13 +7,12 @@ import com.jiyun.common.exception.ServiceException;
 import com.jiyun.warehouse.dao.PerformanceRuleMapper;
 import com.jiyun.warehouse.domain.dto.PerformanceRuleDTO;
 import com.jiyun.warehouse.domain.entity.PerformanceRule;
-import com.jiyun.warehouse.service.IPerformanceRuleService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
-public class PerformanceRuleServiceImpl extends ServiceImpl<PerformanceRuleMapper, PerformanceRule> implements IPerformanceRuleService {
+public class PerformanceRuleServiceImpl extends ServiceImpl<PerformanceRuleMapper, PerformanceRule> implements PerformanceRuleService {
 	
 	@Override
 	public void createRule(PerformanceRuleDTO performanceRuleDTO) {

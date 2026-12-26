@@ -2,39 +2,27 @@ package com.jiyun.order.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import com.alibaba.excel.EasyExcel;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
-import com.jiyun.order.domain.dto.AuditOrderDTO;
-import com.jiyun.order.domain.dto.BriefIdsDTO;
-import com.jiyun.order.domain.dto.OrderDTO;
-import com.jiyun.order.domain.dto.OrderImportDTO;
-import com.jiyun.order.domain.dto.QueryOrderDTO;
+import com.jiyun.order.domain.dto.*;
 import com.jiyun.order.domain.vo.ImportResultVO;
 import com.jiyun.order.domain.vo.OrderBriefVO;
 import com.jiyun.order.domain.vo.OrderDetailsVO;
 import com.jiyun.order.domain.vo.OrderVO;
-import com.jiyun.order.service.IOrderService;
+import com.jiyun.order.service.OrderService;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -43,18 +31,18 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * 订单管理接口（管理端，任务书 2.4-(1)(2)）
+ * 订单管理接口
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/order")
 public class OrderController {
 	
-	private final IOrderService orderService;
+	@Resource
+	private OrderService orderService;
 	
 	/**
 	 * 创建订单（可携带包裹明细）

@@ -2,9 +2,9 @@ package com.jiyun.warehouse.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.warehouse.domain.dto.PerformanceRecordDTO;
 import com.jiyun.warehouse.domain.dto.QueryPerformanceDTO;
@@ -12,19 +12,14 @@ import com.jiyun.warehouse.domain.entity.Performance;
 import com.jiyun.warehouse.domain.vo.PerformanceAlertVO;
 import com.jiyun.warehouse.domain.vo.PerformanceRankVO;
 import com.jiyun.warehouse.domain.vo.PerformanceTrendVO;
-import com.jiyun.warehouse.service.IPerformanceService;
+import com.jiyun.warehouse.service.performance.PerformanceService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -36,12 +31,12 @@ import java.util.List;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/wms/performance")
 public class PerformanceController {
 	
-	private final IPerformanceService wmsPerformanceService;
+	@Resource
+	private PerformanceService wmsPerformanceService;
 	
 	/**
 	 * 上报绩效活动增量（拣货/分拣/入库计数）

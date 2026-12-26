@@ -2,40 +2,28 @@ package com.jiyun.order.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
-import com.jiyun.order.domain.dto.BriefIdsDTO;
-import com.jiyun.order.domain.dto.ParcelAdvanceDTO;
-import com.jiyun.order.domain.dto.ParcelBindRfidDTO;
-import com.jiyun.order.domain.dto.ParcelDTO;
-import com.jiyun.order.domain.dto.ParcelWeighDTO;
-import com.jiyun.order.domain.dto.QueryParcelDTO;
+import com.jiyun.order.domain.dto.*;
 import com.jiyun.order.domain.vo.ParcelBriefVO;
 import com.jiyun.order.domain.vo.ParcelMatchVO;
 import com.jiyun.order.domain.vo.ParcelVO;
-import com.jiyun.order.service.IParcelService;
+import com.jiyun.order.service.ParcelService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * 包裹管理接口（任务书 2.2：RFID 绑定与称重校验；2.4：包裹状态流转）
+ * 包裹管理接口
  * <p>
  * /internal/** 为服务间内部接口（warehouse 入库质检调用），Same-Token 鉴权
  *
@@ -43,12 +31,12 @@ import java.util.List;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/order/parcel")
 public class ParcelController {
 	
-	private final IParcelService parcelService;
+	@Resource
+	private ParcelService parcelService;
 	
 	/**
 	 * 包裹建档

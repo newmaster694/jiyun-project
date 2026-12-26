@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service.impl;
+package com.jiyun.warehouse.service.sort;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
@@ -15,9 +15,8 @@ import com.jiyun.warehouse.domain.enums.InboundMatchStatus;
 import com.jiyun.warehouse.domain.vo.InboundRecordVO;
 import com.jiyun.warehouse.feign.FeignResult;
 import com.jiyun.warehouse.feign.OrderParcelClient;
-import com.jiyun.warehouse.service.DeviceWarehouseResolver;
-import com.jiyun.warehouse.service.IInboundService;
-import lombok.RequiredArgsConstructor;
+import com.jiyun.warehouse.service.warehourse.DeviceWarehouseResolver;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,20 +27,20 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Slf4j
-@RequiredArgsConstructor
 @Service
-public class InboundServiceImpl implements IInboundService {
+public class InboundServiceImpl implements InboundService {
 	
 	/**
-	 * 重量偏差告警阈值%（任务书 2.2-(3)：偏差超过5%标记异常）
+	 * 重量偏差告警阈值%，偏差超过 5% 报异常
 	 */
 	private static final BigDecimal DEVIATION_THRESHOLD = new BigDecimal("5");
 	
-	private final InboundRecordMapper wmsInboundRecordMapper;
-	
-	private final OrderParcelClient orderParcelClient;
-	
-	private final DeviceWarehouseResolver deviceWarehouseResolver;
+	@Resource
+	private InboundRecordMapper inboundRecordMapper;
+	@Resource
+	private OrderParcelClient orderParcelClient;
+	@Resource
+	private DeviceWarehouseResolver deviceWarehouseResolver;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override
@@ -72,7 +71,7 @@ public class InboundServiceImpl implements IInboundService {
 			record.setMatchStatus(InboundMatchStatus.UNMATCHED);
 		}
 		
-		wmsInboundRecordMapper.insert(record);
+		inboundRecordMapper.insert(record);
 		
 		//匹配成功后把实测重量回写订单服务（偏差计算、异常标记、包裹状态推进）
 		if (record.getParcelId() != null) {
@@ -101,7 +100,7 @@ public class InboundServiceImpl implements IInboundService {
 					inboundMatchDTO.declaredWeight());
 		}
 		
-		wmsInboundRecordMapper.updateById(record);
+		inboundRecordMapper.updateById(record);
 		
 		//人工匹配成功后同样回写实测重量到订单服务
 		if (record.getParcelId() != null) {
@@ -148,7 +147,7 @@ public class InboundServiceImpl implements IInboundService {
 				.le(condition.endTime() != null, InboundRecord::getCreateTime, condition.endTime())
 				.orderByDesc(InboundRecord::getId);
 		
-		Page<InboundRecord> page = wmsInboundRecordMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<InboundRecord> page = inboundRecordMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		
 		List<InboundRecordVO> records = page.getRecords().stream().map(this::toVO).toList();
 		return new PageResult<>(records, page.getTotal());
@@ -186,7 +185,7 @@ public class InboundServiceImpl implements IInboundService {
 	}
 	
 	private InboundRecord getExisting(Long id) {
-		InboundRecord record = wmsInboundRecordMapper.selectById(id);
+		InboundRecord record = inboundRecordMapper.selectById(id);
 		if (record == null) {
 			throw new ServiceException("入库质检记录不存在");
 		}

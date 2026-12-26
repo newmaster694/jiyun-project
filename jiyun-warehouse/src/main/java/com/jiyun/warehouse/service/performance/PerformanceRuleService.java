@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service;
+package com.jiyun.warehouse.service.performance;
 
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.jiyun.warehouse.domain.dto.PerformanceRuleDTO;
@@ -6,7 +6,7 @@ import com.jiyun.warehouse.domain.entity.PerformanceRule;
 
 import java.util.List;
 
-public interface IPerformanceRuleService extends IService<PerformanceRule> {
+public interface PerformanceRuleService extends IService<PerformanceRule> {
 	
 	/**
 	 * 新增绩效阈值规则（校验指标合法且唯一）

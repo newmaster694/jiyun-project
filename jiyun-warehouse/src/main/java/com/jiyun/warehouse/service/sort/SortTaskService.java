@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service;
+package com.jiyun.warehouse.service.sort;
 
 import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.domain.dto.HandleSortTaskDTO;
@@ -6,7 +6,7 @@ import com.jiyun.warehouse.domain.dto.QuerySortTaskDTO;
 import com.jiyun.warehouse.domain.dto.SortTaskCreateDTO;
 import com.jiyun.warehouse.domain.vo.SortTaskVO;
 
-public interface ISortTaskService {
+public interface SortTaskService {
 	
 	/**
 	 * 创建分拣任务（校验通道可用，生成任务号与下发指令，状态=排队中）

@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service.impl;
+package com.jiyun.warehouse.service.sort;
 
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -7,15 +7,14 @@ import com.jiyun.common.model.PageResult;
 import com.jiyun.warehouse.dao.StockRecordMapper;
 import com.jiyun.warehouse.domain.dto.QueryStockRecordDTO;
 import com.jiyun.warehouse.domain.entity.StockRecord;
-import com.jiyun.warehouse.service.IStockRecordService;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
-@RequiredArgsConstructor
 @Service
-public class StockRecordServiceImpl implements IStockRecordService {
+public class StockRecordServiceImpl implements StockRecordService {
 	
-	private final StockRecordMapper wmsStockRecordMapper;
+	@Resource
+	private StockRecordMapper stockRecordMapper;
 	
 	@Override
 	public PageResult<StockRecord> getRecordPage(Integer number, Integer limit, QueryStockRecordDTO condition) {
@@ -30,7 +29,7 @@ public class StockRecordServiceImpl implements IStockRecordService {
 				.le(condition.endTime() != null, StockRecord::getCreateTime, condition.endTime())
 				.orderByDesc(StockRecord::getId);
 		
-		Page<StockRecord> page = wmsStockRecordMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<StockRecord> page = stockRecordMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		return new PageResult<>(page.getRecords(), page.getTotal());
 	}
 }

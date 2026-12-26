@@ -2,37 +2,24 @@ package com.jiyun.warehouse.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import com.alibaba.excel.EasyExcel;
 import com.jiyun.common.exception.ServiceException;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
-import com.jiyun.warehouse.domain.dto.InventoryDTO;
-import com.jiyun.warehouse.domain.dto.InventoryImportDTO;
-import com.jiyun.warehouse.domain.dto.QueryInventoryDTO;
-import com.jiyun.warehouse.domain.dto.StockAdjustDTO;
-import com.jiyun.warehouse.domain.dto.StockChangeDTO;
-import com.jiyun.warehouse.domain.dto.StockTransferDTO;
+import com.jiyun.warehouse.domain.dto.*;
 import com.jiyun.warehouse.domain.vo.ImportResultVO;
 import com.jiyun.warehouse.domain.vo.InventoryVO;
-import com.jiyun.warehouse.service.IInventoryService;
+import com.jiyun.warehouse.service.warehourse.InventoryService;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -47,12 +34,12 @@ import java.util.List;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/wms/inventory")
 public class InventoryController {
 	
-	private final IInventoryService wmsInventoryService;
+	@Resource
+	private InventoryService wmsInventoryService;
 	
 	/**
 	 * 库存建档

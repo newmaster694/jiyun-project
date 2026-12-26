@@ -9,39 +9,28 @@ import com.jiyun.order.domain.dto.ComplaintDTO;
 import com.jiyun.order.domain.dto.CustomerOrderDTO;
 import com.jiyun.order.domain.vo.OrderDetailsVO;
 import com.jiyun.order.domain.vo.OrderVO;
-import com.jiyun.order.service.IOrderService;
+import com.jiyun.order.service.OrderService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
- * 客户寄件接口（任务书四类角色中的"客户"）
- * <p>
- * 客户不再是独立账号体系：它是 sys_user 里挂了 customer 角色的账号，用同一个 token 登录，
- * 所以这里必须显式按角色收口——否则任何员工 token 都能调本接口，把自己的 id 写进
- * order.customer_id 冒充客户下单。
+ * 客户寄件接口
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @SaCheckRole(value = RoleCodes.CUSTOMER, type = StpKit.SYS_USER_TYPE)
 @RestController
 @RequestMapping("/order/customer")
 public class CustomerOrderController {
 	
-	private final IOrderService orderService;
+	@Resource
+	private OrderService orderService;
 	
 	/**
 	 * 客户下单

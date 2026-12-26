@@ -10,19 +10,13 @@ import com.jiyun.warehouse.domain.dto.InboundMatchDTO;
 import com.jiyun.warehouse.domain.dto.InboundReportDTO;
 import com.jiyun.warehouse.domain.dto.QueryInboundDTO;
 import com.jiyun.warehouse.domain.vo.InboundRecordVO;
-import com.jiyun.warehouse.service.IInboundService;
+import com.jiyun.warehouse.service.sort.InboundService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 入库智能质检接口
@@ -31,12 +25,12 @@ import org.springframework.web.bind.annotation.RestController;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/wms/inbound")
 public class InboundController {
 	
-	private final IInboundService wmsInboundService;
+	@Resource
+	private InboundService wmsInboundService;
 	
 	/**
 	 * 设备上报入库质检数据（IoT 桥接回调，MQTT warehouse/inbound → 云端落库）

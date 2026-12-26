@@ -1,4 +1,4 @@
-package com.jiyun.warehouse.service.impl;
+package com.jiyun.warehouse.service.performance;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -13,8 +13,7 @@ import com.jiyun.warehouse.domain.entity.PerformanceRule;
 import com.jiyun.warehouse.domain.vo.PerformanceAlertVO;
 import com.jiyun.warehouse.domain.vo.PerformanceRankVO;
 import com.jiyun.warehouse.domain.vo.PerformanceTrendVO;
-import com.jiyun.warehouse.service.IPerformanceService;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import org.springframework.aop.framework.AopContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,9 +25,8 @@ import java.time.LocalTime;
 import java.util.*;
 import java.util.function.Function;
 
-@RequiredArgsConstructor
 @Service
-public class PerformanceServiceImpl implements IPerformanceService {
+public class PerformanceServiceImpl implements PerformanceService {
 	
 	/**
 	 * 允许参与统计的指标名（与 wms_performance_rule.metric 对应）
@@ -46,8 +44,10 @@ public class PerformanceServiceImpl implements IPerformanceService {
 	 */
 	private static final BigDecimal RATIO_CAP = new BigDecimal("1.5");
 	
-	private final PerformanceMapper wmsPerformanceMapper;
-	private final PerformanceRuleMapper wmsPerformanceRuleMapper;
+	@Resource
+	private PerformanceMapper performanceMapper;
+	@Resource
+	private PerformanceRuleMapper performanceRuleMapper;
 	
 	@Transactional(rollbackFor = Exception.class)
 	@Override
@@ -70,7 +70,7 @@ public class PerformanceServiceImpl implements IPerformanceService {
 		increment.setSortCount(sortCount);
 		increment.setSortCorrect(sortCorrect);
 		increment.setInboundCount(nz(performanceRecordDTO.inboundCount()));
-		wmsPerformanceMapper.upsertIncrement(increment);
+		performanceMapper.upsertIncrement(increment);
 		
 		//重读累加后的行，重算准确率与综合得分
 		Performance current = getHourRow(performanceRecordDTO.userId(), today, hour);
@@ -78,18 +78,18 @@ public class PerformanceServiceImpl implements IPerformanceService {
 			current.setAvgResponseSec(performanceRecordDTO.avgResponseSec());
 		}
 		recalculate(current, getEnabledRules());
-		wmsPerformanceMapper.updateById(current);
+		performanceMapper.updateById(current);
 	}
 	
 	@Override
 	public void incrementInbound(Long userId, int count) {
-		IPerformanceService wmsPerformanceService = (IPerformanceService) AopContext.currentProxy();
+		PerformanceService wmsPerformanceService = (PerformanceService) AopContext.currentProxy();
 		wmsPerformanceService.recordActivity(new PerformanceRecordDTO(userId, 0, 0, 0, count, null));
 	}
 	
 	@Override
 	public void incrementSort(Long userId, int count, int correct) {
-		IPerformanceService wmsPerformanceService = (IPerformanceService) AopContext.currentProxy();
+		PerformanceService wmsPerformanceService = (PerformanceService) AopContext.currentProxy();
 		wmsPerformanceService.recordActivity(new PerformanceRecordDTO(userId, 0, count, correct, 0, null));
 	}
 	
@@ -111,17 +111,17 @@ public class PerformanceServiceImpl implements IPerformanceService {
 			dailyWrapper.eq(Performance::getUserId, agg.getUserId())
 					.eq(Performance::getStatDate, target)
 					.isNull(Performance::getStatHour);
-			Performance daily = wmsPerformanceMapper.selectOne(dailyWrapper);
+			Performance daily = performanceMapper.selectOne(dailyWrapper);
 			
 			agg.setStatDate(target);
 			agg.setStatHour(null);
 			recalculate(agg, rules);
 			
 			if (daily == null) {
-				wmsPerformanceMapper.insert(agg);
+				performanceMapper.insert(agg);
 			} else {
 				agg.setId(daily.getId());
-				wmsPerformanceMapper.updateById(agg);
+				performanceMapper.updateById(agg);
 			}
 		}
 	}
@@ -136,7 +136,7 @@ public class PerformanceServiceImpl implements IPerformanceService {
 				.orderByDesc(Performance::getStatDate)
 				.orderByDesc(Performance::getStatHour);
 		
-		Page<Performance> page = wmsPerformanceMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<Performance> page = performanceMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		return new PageResult<>(page.getRecords(), page.getTotal());
 	}
 	
@@ -294,7 +294,7 @@ public class PerformanceServiceImpl implements IPerformanceService {
 		} else {
 			queryWrapper.isNull(Performance::getStatHour);
 		}
-		return wmsPerformanceMapper.selectList(queryWrapper);
+		return performanceMapper.selectList(queryWrapper);
 	}
 	
 	private Performance getHourRow(Long userId, LocalDate date, byte hour) {
@@ -303,7 +303,7 @@ public class PerformanceServiceImpl implements IPerformanceService {
 				.eq(Performance::getStatDate, date)
 				.eq(Performance::getStatHour, hour);
 		
-		Performance row = wmsPerformanceMapper.selectOne(queryWrapper);
+		Performance row = performanceMapper.selectOne(queryWrapper);
 		if (row == null) {
 			throw new ServiceException("绩效记录写入失败，请重试");
 		}
@@ -313,7 +313,7 @@ public class PerformanceServiceImpl implements IPerformanceService {
 	private List<PerformanceRule> getEnabledRules() {
 		LambdaQueryWrapper<PerformanceRule> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper.eq(PerformanceRule::getEnabled, true);
-		return wmsPerformanceRuleMapper.selectList(queryWrapper);
+		return performanceRuleMapper.selectList(queryWrapper);
 	}
 	
 	/**
