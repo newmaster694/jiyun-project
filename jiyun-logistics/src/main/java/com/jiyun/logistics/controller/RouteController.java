@@ -2,50 +2,40 @@ package com.jiyun.logistics.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
-import com.jiyun.logistics.domain.dto.AssignRouteDTO;
-import com.jiyun.logistics.domain.dto.QueryRoutePlanDTO;
-import com.jiyun.logistics.domain.dto.ReorderStopsDTO;
-import com.jiyun.logistics.domain.dto.RoutePlanCreateDTO;
-import com.jiyun.logistics.domain.dto.StopActionDTO;
+import com.jiyun.logistics.domain.dto.*;
 import com.jiyun.logistics.domain.vo.RoutePlanDetailsVO;
 import com.jiyun.logistics.domain.vo.RoutePlanVO;
 import com.jiyun.logistics.domain.vo.RouteStopVO;
-import com.jiyun.logistics.service.IRoutePlanService;
-import com.jiyun.logistics.service.IRouteStopService;
+import com.jiyun.logistics.service.RoutePlanService;
+import com.jiyun.logistics.service.RouteStopService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * 配送路线规划与派单调度接口（任务书 2.7）
+ * 配送路线规划与派单调度接口
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/logistics/route")
 public class RouteController {
 	
-	private final IRoutePlanService routePlanService;
-	
-	private final IRouteStopService routeStopService;
+	@Resource
+	private RoutePlanService routePlanService;
+	@Resource
+	private RouteStopService routeStopService;
 	
 	/**
 	 * 生成配送方案（VRP/TSP 路线优化）

@@ -7,37 +7,32 @@ import com.jiyun.iot.domain.dto.QueryControlLogDTO;
 import com.jiyun.iot.domain.dto.QueryEnvDataDTO;
 import com.jiyun.iot.domain.entity.IotEnvControlLog;
 import com.jiyun.iot.domain.entity.IotEnvData;
-import com.jiyun.iot.service.IIotEnvControlService;
-import com.jiyun.iot.service.IIotEnvDataService;
+import com.jiyun.iot.service.iot.IotEnvControlService;
+import com.jiyun.iot.service.iot.IotEnvDataService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * 仓库环境监测接口（任务书 2.1：数据采集、实时监控、历史查询）
+ * 仓库环境监测接口：数据采集、实时监控、历史查询
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/iot/env")
 public class IotEnvDataController {
 	
-	private final IIotEnvDataService iotEnvDataService;
-	
-	private final IIotEnvControlService iotEnvControlService;
+	@Resource
+	private IotEnvDataService iotEnvDataService;
+	@Resource
+	private IotEnvControlService iotEnvControlService;
 	
 	/**
 	 * 环境数据上报（设备回调，免登录；MQTT warehouse/env/{nodeId} 亦桥接至此）

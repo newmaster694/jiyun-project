@@ -5,18 +5,13 @@ import com.jiyun.common.model.Result;
 import com.jiyun.logistics.domain.dto.QueryTrackDTO;
 import com.jiyun.logistics.domain.dto.TrackReportDTO;
 import com.jiyun.logistics.domain.entity.Track;
-import com.jiyun.logistics.service.ITrackService;
+import com.jiyun.logistics.service.TrackService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -27,12 +22,12 @@ import java.util.List;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/logistics/track")
 public class TrackController {
 	
-	private final ITrackService trackService;
+	@Resource
+	private TrackService trackService;
 	
 	/**
 	 * 内部接口：轨迹节点上报（order 服务在包裹状态推进处统一调用）

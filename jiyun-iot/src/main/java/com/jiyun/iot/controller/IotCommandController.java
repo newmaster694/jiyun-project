@@ -3,7 +3,7 @@ package com.jiyun.iot.controller;
 import com.jiyun.common.model.Result;
 import com.jiyun.iot.domain.dto.CommandPublishDTO;
 import com.jiyun.iot.mqtt.MqttCommandPublisher;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,12 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/iot/command")
 public class IotCommandController {
 	
-	private final MqttCommandPublisher mqttCommandPublisher;
+	@Resource
+	private MqttCommandPublisher mqttCommandPublisher;
 	
 	/**
 	 * 发布 MQTT 指令

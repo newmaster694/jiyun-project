@@ -10,33 +10,27 @@ import com.jiyun.iot.domain.dto.OtaCreateDTO;
 import com.jiyun.iot.domain.dto.OtaReportDTO;
 import com.jiyun.iot.domain.dto.QueryOtaDTO;
 import com.jiyun.iot.domain.entity.IotDeviceOta;
-import com.jiyun.iot.service.IIotDeviceOtaService;
+import com.jiyun.iot.service.iot.IotDeviceOtaService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
- * 设备 OTA 远程升级接口（任务书 2.6-(2)：远程下发指令）
+ * 设备 OTA 远程升级接口：远程下发指令
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/iot/ota")
 public class IotOtaController {
 	
-	private final IIotDeviceOtaService iotDeviceOtaService;
+	@Resource
+	private IotDeviceOtaService iotDeviceOtaService;
 	
 	/**
 	 * 创建升级任务（待下发）

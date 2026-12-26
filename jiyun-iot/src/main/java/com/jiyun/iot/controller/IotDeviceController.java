@@ -2,47 +2,39 @@ package com.jiyun.iot.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
 import com.jiyun.iot.domain.dto.DeviceDTO;
 import com.jiyun.iot.domain.dto.DeviceHeartbeatDTO;
 import com.jiyun.iot.domain.dto.QueryDeviceDTO;
 import com.jiyun.iot.domain.entity.IotDevice;
-import com.jiyun.iot.service.IIotDeviceService;
+import com.jiyun.iot.service.iot.IotDeviceService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * IoT 设备接入与管理接口（任务书 2.6-(2)：设备登记、信息查看、状态）
+ * IoT 设备接入与管理接口：设备登记、信息查看、状态）
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/iot/device")
 public class IotDeviceController {
 	
-	private final IIotDeviceService iotDeviceService;
+	@Resource
+	private IotDeviceService iotDeviceService;
 	
 	/**
 	 * 登记设备

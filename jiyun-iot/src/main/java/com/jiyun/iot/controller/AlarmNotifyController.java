@@ -3,32 +3,27 @@ package com.jiyun.iot.controller;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.iot.domain.entity.AlarmNotify;
-import com.jiyun.iot.service.IAlarmNotifyService;
+import com.jiyun.iot.service.alarm.AlarmNotifyService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
- * 告警通知接口（任务书 2.6-(4)：站内信查看与已读管理）
+ * 告警通知接口：站内信查看与已读管理）
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/iot/alarm/notify")
 public class AlarmNotifyController {
 	
-	private final IAlarmNotifyService alarmNotifyService;
+	@Resource
+	private AlarmNotifyService alarmNotifyService;
 	
 	/**
 	 * 我的站内信分页（含广播消息）

@@ -1,33 +1,25 @@
 package com.jiyun.admin.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
-import com.jiyun.common.security.RoleCodes;
 import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.admin.anno.OperLog;
-import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.domain.dto.QueryWorkRuleDTO;
 import com.jiyun.admin.domain.dto.WorkRuleDTO;
 import com.jiyun.admin.domain.entity.WorkRule;
-import com.jiyun.admin.service.IWorkRuleService;
+import com.jiyun.admin.domain.enums.OperationType;
+import com.jiyun.admin.service.WorkRuleService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -38,12 +30,12 @@ import java.util.List;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/work/rule")
 public class WorkRuleController {
 	
-	private final IWorkRuleService workRuleService;
+	@Resource
+	private WorkRuleService workRuleService;
 	
 	/**
 	 * 添加规则

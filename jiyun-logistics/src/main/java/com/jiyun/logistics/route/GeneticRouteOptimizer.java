@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * 遗传算法求解 TSP（任务书 2.7-(1) 路线优化算法）：
+ * 遗传算法求解 TSP：
  * <ul>
  *   <li>染色体 = 配送点访问顺序的排列编码</li>
  *   <li>适应度 = 闭环总里程（越小越优）</li>

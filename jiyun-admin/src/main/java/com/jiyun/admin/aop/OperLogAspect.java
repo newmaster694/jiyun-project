@@ -8,7 +8,7 @@ import com.jiyun.admin.dao.SysUserMapper;
 import com.jiyun.admin.domain.dto.AuthDTO;
 import com.jiyun.admin.domain.entity.SysOperLog;
 import com.jiyun.admin.domain.entity.SysUser;
-import com.jiyun.admin.service.ISysOperLogService;
+import com.jiyun.admin.service.SysOperLogService;
 import com.jiyun.common.security.StpKit;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
@@ -36,7 +36,7 @@ import java.util.List;
 @Component
 public class OperLogAspect {
 	
-	private final ISysOperLogService sysOperLogService;
+	private final SysOperLogService sysOperLogService;
 	private final SysUserMapper sysUserMapper;
 	private final ObjectMapper objectMapper;
 	

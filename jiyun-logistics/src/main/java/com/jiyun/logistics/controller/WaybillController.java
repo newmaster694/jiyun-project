@@ -2,10 +2,10 @@ package com.jiyun.logistics.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.logistics.domain.dto.QueryWaybillDTO;
 import com.jiyun.logistics.domain.dto.WaybillCreateDTO;
@@ -15,36 +15,30 @@ import com.jiyun.logistics.domain.entity.Waybill;
 import com.jiyun.logistics.domain.entity.WaybillVerify;
 import com.jiyun.logistics.domain.vo.VerifyResultVO;
 import com.jiyun.logistics.domain.vo.WaybillPrintVO;
-import com.jiyun.logistics.service.IWaybillService;
+import com.jiyun.logistics.service.WaybillService;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * 电子面单与防伪验证接口（任务书 2.10）
+ * 电子面单与防伪验证接口
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/logistics/waybill")
 public class WaybillController {
 	
-	private final IWaybillService waybillService;
+	@Resource
+	private WaybillService waybillService;
 	
 	/**
 	 * 生成电子面单

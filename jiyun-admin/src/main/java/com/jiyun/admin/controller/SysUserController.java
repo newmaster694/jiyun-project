@@ -2,31 +2,21 @@ package com.jiyun.admin.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import com.jiyun.admin.anno.OperLog;
+import com.jiyun.admin.domain.dto.*;
 import com.jiyun.admin.domain.enums.OperationType;
-import com.jiyun.admin.domain.dto.AuthDTO;
-import com.jiyun.admin.domain.dto.QuerySysUserDTO;
-import com.jiyun.admin.domain.dto.RoleFilterDTO;
-import com.jiyun.admin.domain.dto.SysUserDTO;
-import com.jiyun.admin.domain.dto.UnbindWarehouseDTO;
-import com.jiyun.admin.domain.dto.UserBriefDTO;
-import com.jiyun.admin.domain.dto.WarehouseBindingDTO;
 import com.jiyun.admin.domain.vo.SysUserDetailsVO;
 import com.jiyun.admin.domain.vo.SysUserVO;
 import com.jiyun.admin.domain.vo.UserOptionVO;
-import com.jiyun.admin.service.ISysUserService;
-import com.jiyun.admin.service.impl.AuthService;
+import com.jiyun.admin.service.SysUserService;
+import com.jiyun.admin.service.authentication.AuthService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
+import jakarta.validation.constraints.*;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,14 +29,15 @@ import java.util.List;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/sys/user")
 public class SysUserController {
 	
-	private final ISysUserService sysUserService;
+	@Resource
+	private SysUserService sysUserService;
 	
-	private final AuthService authService;
+	@Resource
+	private AuthService authService;
 	
 	@OperLog(module = "认证", type = OperationType.LOGIN, content = "系统用户登录")
 	@PostMapping("/login/{type}")

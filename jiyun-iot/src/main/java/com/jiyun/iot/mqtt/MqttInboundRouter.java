@@ -6,7 +6,7 @@ import com.jiyun.iot.domain.dto.EnvReportDTO;
 import com.jiyun.iot.feign.dto.InboundReportRequest;
 import com.jiyun.iot.feign.dto.SortTaskHandleRequest;
 import com.jiyun.iot.feign.WarehouseClient;
-import com.jiyun.iot.service.IIotEnvDataService;
+import com.jiyun.iot.service.iot.IotEnvDataService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -29,7 +29,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "iot.mqtt", name = "enabled", havingValue = "true")
 public class MqttInboundRouter {
 	
-	private final IIotEnvDataService iotEnvDataService;
+	private final IotEnvDataService iotEnvDataService;
 	private final WarehouseClient warehouseClient;
 	
 	@ServiceActivator(inputChannel = MqttConfig.INBOUND_CHANNEL)

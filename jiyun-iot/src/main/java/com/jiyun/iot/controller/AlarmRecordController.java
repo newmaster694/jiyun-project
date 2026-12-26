@@ -9,32 +9,27 @@ import com.jiyun.common.security.StpKit;
 import com.jiyun.iot.domain.dto.AlarmHandleDTO;
 import com.jiyun.iot.domain.dto.QueryAlarmRecordDTO;
 import com.jiyun.iot.domain.vo.AlarmRecordVO;
-import com.jiyun.iot.service.IAlarmService;
+import com.jiyun.iot.service.alarm.AlarmService;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
- * 告警记录接口（任务书 2.6-(3)：告警产生与处理）
+ * 告警记录接口：告警产生与处理）
  *
  * @author newmaster
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/iot/alarm")
 public class AlarmRecordController {
 	
-	private final IAlarmService alarmService;
+	@Resource
+	private AlarmService alarmService;
 	
 	/**
 	 * 告警处理流转（处理中/已处理/已忽略）

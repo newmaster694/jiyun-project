@@ -3,15 +3,15 @@ package com.jiyun.admin.controller;
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.jiyun.admin.domain.dto.QueryOperLogDTO;
 import com.jiyun.admin.domain.entity.SysOperLog;
-import com.jiyun.admin.service.ISysOperLogService;
+import com.jiyun.admin.service.SysOperLogService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
 import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,13 +24,13 @@ import org.springframework.web.bind.annotation.RestController;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 @RestController
 @RequestMapping("/sys/operlog")
 public class SysOperLogController {
 	
-	private final ISysOperLogService sysOperLogService;
+	@Resource
+	private SysOperLogService sysOperLogService;
 	
 	/**
 	 * 分页查询操作日志

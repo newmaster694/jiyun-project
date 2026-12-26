@@ -5,8 +5,8 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.jiyun.iot.dao.IotDeviceMapper;
 import com.jiyun.iot.domain.entity.IotDevice;
 import com.jiyun.iot.domain.enums.AlarmSourceType;
-import com.jiyun.iot.service.IAlarmEngine;
-import lombok.RequiredArgsConstructor;
+import com.jiyun.iot.service.alarm.AlarmEngine;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -22,17 +22,18 @@ import java.util.Map;
  * 并触发"设备离线"告警评估（任务书 2.1-(4)：离线监测；告警源 5）
  */
 @Slf4j
-@RequiredArgsConstructor
 @Component
 public class DeviceOfflineChecker {
 	
-	private final IotDeviceMapper iotDeviceMapper;
-	private final IAlarmEngine alarmEngine;
+	@Resource
+	private IotDeviceMapper iotDeviceMapper;
+	@Resource
+	private AlarmEngine alarmEngine;
 	
 	@Value("${iot.device.offline-seconds:30}")
 	private long offlineSeconds;
 	
-	@Scheduled(fixedDelay = 60_000)
+	@Scheduled(fixedDelay = 60_000)//这里采用的是固定延时，每分钟触发一次下线检查
 	public void checkOffline() {
 		LocalDateTime threshold = LocalDateTime.now().minusSeconds(offlineSeconds);
 		

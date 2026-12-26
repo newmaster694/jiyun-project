@@ -2,37 +2,24 @@ package com.jiyun.admin.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.annotation.SaMode;
-import com.jiyun.common.security.RoleCodes;
 import com.jiyun.admin.anno.OperLog;
+import com.jiyun.admin.domain.dto.*;
 import com.jiyun.admin.domain.enums.OperationType;
-import com.jiyun.admin.domain.dto.AssignWorkOrderDTO;
-import com.jiyun.admin.domain.dto.CreateWorkOrderDTO;
-import com.jiyun.admin.domain.dto.CustomerWorkOrderDTO;
-import com.jiyun.admin.domain.dto.HandleWorkOrderDTO;
-import com.jiyun.admin.domain.dto.QueryWorkOrderDTO;
-import com.jiyun.admin.domain.dto.ReviewWorkOrderDTO;
-import com.jiyun.admin.domain.dto.TriggerWorkOrderDTO;
 import com.jiyun.admin.domain.vo.WorkOrderDetailsVO;
 import com.jiyun.admin.domain.vo.WorkOrderStatsVO;
 import com.jiyun.admin.domain.vo.WorkOrderVO;
-import com.jiyun.admin.service.IWorkOrderService;
-import com.jiyun.admin.service.IWorkOrderTriggerService;
+import com.jiyun.admin.service.WorkOrderService;
+import com.jiyun.admin.service.WorkOrderTriggerService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
+import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
+import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -43,14 +30,15 @@ import java.util.List;
  * @version 1.0.0
  */
 @Validated
-@RequiredArgsConstructor
 @RestController
 @RequestMapping("/work/order")
 public class WorkOrderController {
 	
-	private final IWorkOrderService workOrderService;
+	@Resource
+	private WorkOrderService workOrderService;
 	
-	private final IWorkOrderTriggerService workOrderTriggerService;
+	@Resource
+	private WorkOrderTriggerService workOrderTriggerService;
 	
 	/**
 	 * 手动创建工单

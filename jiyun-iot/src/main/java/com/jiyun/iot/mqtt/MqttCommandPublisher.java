@@ -1,7 +1,7 @@
 package com.jiyun.iot.mqtt;
 
 import com.jiyun.iot.configuration.MqttProperties;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -10,12 +10,13 @@ import org.springframework.stereotype.Component;
  * MQTT 指令发布器：统一封装发布入口，MQTT 未启用时降级为日志并返回 false
  */
 @Slf4j
-@RequiredArgsConstructor
 @Component
 public class MqttCommandPublisher {
 	
-	private final MqttProperties mqttProperties;
-	private final ObjectProvider<MqttGateway> mqttGatewayProvider;
+	@Resource
+	private MqttProperties mqttProperties;
+	@Resource
+	private ObjectProvider<MqttGateway> mqttGatewayProvider;
 	
 	/**
 	 * @return 是否真实发布成功（MQTT 通道未启用返回 false）
