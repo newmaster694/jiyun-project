@@ -34,15 +34,11 @@ public class SaTokenConfig implements WebMvcConfigurer {
 					
 					//接下来是登录用户检查（代替一下 @Sacheck 注解），第一个是操作日志模块
 					SaRouter.match("/sys/operlog/**")
-							.check(r -> {
-								StpKit.SYS_USER.checkRole("admin");
-							});
+							.check(r -> StpKit.SYS_USER.checkRole("admin"));
 					
 					//角色管理模块
 					SaRouter.match("/sys/role/**")
-							.check(r -> {
-								StpKit.SYS_USER.checkRole("admin");
-							});
+							.check(r -> StpKit.SYS_USER.checkRole("admin"));
 					
 					//用户管理模块
 					SaRouter
@@ -50,48 +46,34 @@ public class SaTokenConfig implements WebMvcConfigurer {
 							.match(SaHttpMethod.GET).match("/sys/user/page")
 							.match(SaHttpMethod.GET).match("/sys/user/{id}")
 							.match(SaHttpMethod.PUT).match("sys/user/warehouse-binding")
-							.check(r -> {
-								StpKit.SYS_USER.checkRole("admin");
-							});
+							.check(r -> StpKit.SYS_USER.checkRole("admin"));
 					
 					SaRouter.match("/sys/user/options", "sys/user/brief")
-							.check(r -> {
-								StpKit.SYS_USER.checkRoleOr("admin", "warehourse_manager", "device_ops", "customer_service");
-							});
+							.check(r -> StpKit.SYS_USER.checkRoleOr("admin", "warehourse_manager", "device_ops", "customer_service"));
 					
 					//工单管理模块
 					SaRouter
 							.match(SaHttpMethod.POST).match("/work/order")
-							.check(r -> {
-								StpKit.SYS_USER.checkRoleOr("admin", "customer_service", "warehourse_manager");
-							});
+							.check(r -> StpKit.SYS_USER.checkRoleOr("admin", "customer_service", "warehourse_manager"));
 					
 					SaRouter
 							.match(SaHttpMethod.PUT)
 							.match("/work/order", "/work/order/review")
-							.check(r -> {
-								StpKit.SYS_USER.checkRoleOr("admin", "customer_service");
-							});
+							.check(r -> StpKit.SYS_USER.checkRoleOr("admin", "customer_service"));
 					
 					SaRouter
 							.match(SaHttpMethod.PUT)
 							.match("/work/order/process", "/work/order/submit", "/work/order/close")
-							.check(r -> {
-								StpKit.SYS_USER.checkRoleOr("admin", "customer_service", "warehourse_manager", "device_ops");
-							});
+							.check(r -> StpKit.SYS_USER.checkRoleOr("admin", "customer_service", "warehourse_manager", "device_ops"));
 					
 					SaRouter.match("/work/order/my/**")
-							.check(r -> {
-								StpKit.SYS_USER.checkRoleOr("customer");
-							});
+							.check(r -> StpKit.SYS_USER.checkRoleOr("customer"));
 					
 					//工单规则管理模块
 					SaRouter
 							.match(SaHttpMethod.POST, SaHttpMethod.PUT, SaHttpMethod.DELETE)
 							.match("/work/rule", "/work/rule/{id}/enable")
-							.check(r -> {
-								StpKit.SYS_USER.checkRole("admin");
-							});
+							.check(r -> StpKit.SYS_USER.checkRole("admin"));
 				}))
 				.addPathPatterns("/**");
 	}

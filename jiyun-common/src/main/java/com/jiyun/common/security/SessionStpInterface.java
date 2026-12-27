@@ -19,7 +19,6 @@ public class SessionStpInterface implements StpInterface {
 	
 	@Override
 	public List<String> getRoleList(Object loginId, String loginType) {
-		// 只认 sys_user 体系，原生 StpUtil（loginType=login）一律不给角色
 		if (!StpKit.SYS_USER_TYPE.equals(loginType)) {
 			return List.of();
 		}
