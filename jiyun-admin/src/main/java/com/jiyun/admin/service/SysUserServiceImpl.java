@@ -124,8 +124,8 @@ public class SysUserServiceImpl implements SysUserService {
 	}
 	
 	@Override
-	public PageResult<SysUserVO> getUserPage(Integer number, Integer limit, QuerySysUserDTO condition) {
-		String username = condition.username();
+	public PageResult<SysUserVO> getUserPage(QuerySysUserDTO condition) {
+		String username = condition.getUsername();
 		
 		List<Long> uidList;
 		
@@ -134,7 +134,7 @@ public class SysUserServiceImpl implements SysUserService {
 		queryWrapper
 				.like(StrUtil.isNotBlank(username), SysUser::getUsername, username);
 		
-		Long roleId = condition.roleId();
+		Long roleId = condition.getRoleId();
 		if (roleId != null) {
 			uidList = sysUserRoleMapper.selectUserList(roleId);
 			if (uidList.isEmpty()) {
@@ -144,7 +144,10 @@ public class SysUserServiceImpl implements SysUserService {
 			queryWrapper.in(SysUser::getId, uidList);
 		}
 		
-		Page<SysUser> page = sysUserMapper.selectPage(new Page<>(number, limit), queryWrapper);
+		Page<SysUser> page = sysUserMapper.selectPage(new Page<>(
+				condition.getNumber(),
+				condition.getLimit()),
+				queryWrapper);
 		
 		List<SysUserVO> records = page.getRecords().stream()
 				.map(item -> BeanUtil.copyProperties(item, SysUserVO.class))
@@ -185,7 +188,7 @@ public class SysUserServiceImpl implements SysUserService {
 			return List.of();
 		}
 		
-		// 只 select 选择器要用的列：这个接口不是管理员级，别把密码散列读进内存再靠 VO 挡
+		// 只 select 选择器要用的列。
 		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper.in(SysUser::getId, userIds)
 				.select(SysUser::getId, SysUser::getUsername, SysUser::getRealName, SysUser::getWarehouseId)

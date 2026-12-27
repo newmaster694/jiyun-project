@@ -1,13 +1,10 @@
 package com.jiyun.admin.controller;
 
-import cn.dev33.satoken.annotation.SaCheckRole;
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.entity.SysRole;
 import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.service.SysRoleService;
 import com.jiyun.common.model.Result;
-import com.jiyun.common.security.RoleCodes;
-import com.jiyun.common.security.StpKit;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.validation.annotation.Validated;
@@ -22,7 +19,6 @@ import java.util.List;
  * @version 1.0.0
  */
 @Validated
-@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 @RestController
 @RequestMapping("/sys/role")
 public class SysRoleController {

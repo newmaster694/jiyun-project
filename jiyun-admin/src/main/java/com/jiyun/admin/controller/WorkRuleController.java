@@ -1,6 +1,5 @@
 package com.jiyun.admin.controller;
 
-import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.hutool.core.bean.BeanUtil;
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.dto.QueryWorkRuleDTO;
@@ -10,12 +9,8 @@ import com.jiyun.admin.domain.enums.OperationType;
 import com.jiyun.admin.service.WorkRuleService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
-import com.jiyun.common.security.RoleCodes;
-import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
 import jakarta.annotation.Resource;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.validation.annotation.Validated;
@@ -41,7 +36,6 @@ public class WorkRuleController {
 	 * 添加规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.CREATE, content = "添加工单规则")
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createRule(@RequestBody @Validated(RequestGroup.Insert.class) WorkRuleDTO workRuleDTO) {
 		WorkRule rule = BeanUtil.copyProperties(workRuleDTO, WorkRule.class);
@@ -54,7 +48,6 @@ public class WorkRuleController {
 	 * 更新规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.UPDATE, content = "更新工单规则")
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateRule(@RequestBody @Validated(RequestGroup.Update.class) WorkRuleDTO workRuleDTO) {
 		WorkRule rule = BeanUtil.copyProperties(workRuleDTO, WorkRule.class);
@@ -66,7 +59,6 @@ public class WorkRuleController {
 	 * 删除规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.DELETE, content = "删除工单规则")
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> deleteRule(@RequestParam("ids") @NotEmpty(message = "删除的id值不能为空") List<Long> ids) {
 		workRuleService.removeByIds(ids);
@@ -77,10 +69,10 @@ public class WorkRuleController {
 	 * 启用/停用规则
 	 */
 	@OperLog(module = "工单规则", type = OperationType.UPDATE, content = "启用/停用工单规则")
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/{id}/enabled")
-	public Result<Void> changeEnabled(@PathVariable Long id,
-	                                  @RequestParam("enabled") @NotNull(message = "启用状态不能为空") Boolean enabled) {
+	public Result<Void> changeEnabled(
+			@PathVariable Long id,
+			@RequestParam("enabled") @NotNull(message = "启用状态不能为空") Boolean enabled) {
 		workRuleService.changeEnabled(id, enabled);
 		return Result.success("操作成功");
 	}
@@ -89,10 +81,8 @@ public class WorkRuleController {
 	 * 分页查询规则
 	 */
 	@GetMapping("/page")
-	public Result<PageResult<WorkRule>> getRulePage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number,
-	                                                @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit,
-	                                                QueryWorkRuleDTO condition) {
-		PageResult<WorkRule> result = workRuleService.getRulePage(number, limit, condition);
+	public Result<PageResult<WorkRule>> getRulePage(@Validated QueryWorkRuleDTO condition) {
+		PageResult<WorkRule> result = workRuleService.getRulePage(condition);
 		return Result.success("查询成功", result);
 	}
 	

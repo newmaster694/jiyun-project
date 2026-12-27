@@ -152,20 +152,49 @@ public class WorkOrderServiceImpl implements WorkOrderService {
 	}
 	
 	@Override
-	public PageResult<WorkOrderVO> getWorkOrderPage(Integer number, Integer limit, QueryWorkOrderDTO condition) {
+	public PageResult<WorkOrderVO> getWorkOrderPage(QueryWorkOrderDTO condition) {
 		LambdaQueryWrapper<WorkOrder> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper
-				.like(StrUtil.isNotBlank(condition.orderNo()), WorkOrder::getOrderNo, condition.orderNo())
-				.eq(condition.woType() != null, WorkOrder::getWoType, condition.woType())
-				.eq(condition.status() != null, WorkOrder::getStatus, condition.status())
-				.eq(condition.priority() != null, WorkOrder::getPriority, condition.priority())
-				.eq(condition.assigneeId() != null, WorkOrder::getAssigneeId, condition.assigneeId())
-				.eq(StrUtil.isNotBlank(condition.bizType()), WorkOrder::getBizType, condition.bizType())
-				.eq(condition.bizId() != null, WorkOrder::getBizId, condition.bizId())
-				.ge(condition.beginTime() != null, WorkOrder::getCreateAt, condition.beginTime())
-				.le(condition.endTime() != null, WorkOrder::getCreateAt, condition.endTime())
+				.like(
+						StrUtil.isNotBlank(condition.getOrderNo()),
+						WorkOrder::getOrderNo,
+						condition.getOrderNo())
+				.eq(
+						condition.getWoType() != null,
+						WorkOrder::getWoType,
+						condition.getWoType())
+				.eq(
+						condition.getStatus() != null,
+						WorkOrder::getStatus,
+						condition.getStatus())
+				.eq(
+						condition.getPriority() != null,
+						WorkOrder::getPriority,
+						condition.getPriority())
+				.eq(
+						condition.getAssigneeId() != null,
+						WorkOrder::getAssigneeId,
+						condition.getAssigneeId())
+				.eq(
+						StrUtil.isNotBlank(condition.getBizType()),
+						WorkOrder::getBizType,
+						condition.getBizType())
+				.eq(
+						condition.getBizId() != null,
+						WorkOrder::getBizId,
+						condition.getBizId())
+				.ge(
+						condition.getBeginTime() != null,
+						WorkOrder::getCreateAt,
+						condition.getBeginTime())
+				.le(
+						condition.getEndTime() != null,
+						WorkOrder::getCreateAt,
+						condition.getEndTime())
 				.orderByDesc(WorkOrder::getId);
 		
+		Integer number = condition.getNumber();
+		Integer limit = condition.getLimit();
 		Page<WorkOrder> page = workOrderMapper.selectPage(new Page<>(number, limit), queryWrapper);
 		return new PageResult<>(toVOList(page.getRecords()), page.getTotal());
 	}

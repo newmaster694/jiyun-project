@@ -1,14 +1,19 @@
 package com.jiyun.admin.domain.dto;
 
-import org.springframework.format.annotation.DateTimeFormat;
+import com.jiyun.common.model.CommonQueryPage;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
 
-public record QueryOperLogDTO(Long userId,
-                              String username,
-                              String module,
-                              String operType,
-                              Boolean status,
-                              @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime beginTime,
-                              @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endTime) {
+@EqualsAndHashCode(callSuper = true)
+@Data
+public class QueryOperLogDTO extends CommonQueryPage {
+	private Long userId;
+	private String username;
+	private String module;
+	private String operType;
+	private Boolean status;
+	private LocalDateTime beginTime;
+	private LocalDateTime endTime;
 }

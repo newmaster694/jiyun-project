@@ -13,10 +13,7 @@ public interface SysOperLogService {
 	
 	/**
 	 * 分页查询操作日志
-	 *
-	 * @param number    页码
-	 * @param limit     每页大小
 	 * @param condition 查询条件
 	 */
-	PageResult<SysOperLog> getLogPage(Integer number, Integer limit, QueryOperLogDTO condition);
+	PageResult<SysOperLog> getLogPage(QueryOperLogDTO condition);
 }

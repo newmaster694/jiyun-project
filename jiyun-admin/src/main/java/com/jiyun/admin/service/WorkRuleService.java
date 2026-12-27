@@ -13,11 +13,9 @@ public interface WorkRuleService extends IService<WorkRule> {
 	/**
 	 * 分页查询工单规则
 	 *
-	 * @param number    页码
-	 * @param limit     每页大小
 	 * @param condition 查询条件
 	 */
-	PageResult<WorkRule> getRulePage(Integer number, Integer limit, QueryWorkRuleDTO condition);
+	PageResult<WorkRule> getRulePage(QueryWorkRuleDTO condition);
 	
 	/**
 	 * 启用/停用规则

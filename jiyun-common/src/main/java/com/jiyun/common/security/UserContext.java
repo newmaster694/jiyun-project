@@ -36,8 +36,7 @@ public final class UserContext {
 			return null;
 		}
 		try {
-			Object loginId = StpKit.SYS_USER.getLoginIdDefaultNull();
-			return loginId == null ? null : Long.parseLong(loginId.toString());
+			return StpKit.SYS_USER.getLoginIdAsLong();
 		} catch (Exception e) {
 			return null;
 		}

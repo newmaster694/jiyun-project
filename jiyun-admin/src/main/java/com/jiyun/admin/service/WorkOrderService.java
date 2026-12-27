@@ -56,7 +56,7 @@ public interface WorkOrderService {
 	/**
 	 * 分页查询工单
 	 */
-	PageResult<WorkOrderVO> getWorkOrderPage(Integer number, Integer limit, QueryWorkOrderDTO condition);
+	PageResult<WorkOrderVO> getWorkOrderPage(QueryWorkOrderDTO condition);
 	
 	/**
 	 * 客户「我的工单」分页（仅返回该客户发起的工单）

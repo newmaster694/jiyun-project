@@ -1,7 +1,5 @@
 package com.jiyun.admin.controller;
 
-import cn.dev33.satoken.annotation.SaCheckRole;
-import cn.dev33.satoken.annotation.SaMode;
 import com.jiyun.admin.anno.OperLog;
 import com.jiyun.admin.domain.dto.*;
 import com.jiyun.admin.domain.enums.OperationType;
@@ -12,11 +10,11 @@ import com.jiyun.admin.service.SysUserService;
 import com.jiyun.admin.service.authentication.AuthService;
 import com.jiyun.common.model.PageResult;
 import com.jiyun.common.model.Result;
-import com.jiyun.common.security.RoleCodes;
 import com.jiyun.common.security.StpKit;
 import com.jiyun.common.validation.RequestGroup;
 import jakarta.annotation.Resource;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -72,7 +70,6 @@ public class SysUserController {
 	 * @return 操作成功消息
 	 */
 	@OperLog(module = "系统用户", type = OperationType.CREATE, content = "创建系统用户")
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PostMapping
 	public Result<Void> createUser(@RequestBody @Validated(RequestGroup.Insert.class) SysUserDTO sysUserDTO) {
 		sysUserService.addSysUser(sysUserDTO);
@@ -86,7 +83,6 @@ public class SysUserController {
 	 * @return 操作成功消息
 	 */
 	@OperLog(module = "系统用户", type = OperationType.DELETE, content = "删除系统用户")
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@DeleteMapping
 	public Result<Void> removeUser(@RequestParam("ids") @NotEmpty(message = "传入的id值不能为空") List<Long> ids) {
 		sysUserService.removeUser(ids);
@@ -99,7 +95,6 @@ public class SysUserController {
 	 * @return 操作成功消息
 	 */
 	@OperLog(module = "系统用户", type = OperationType.UPDATE, content = "更新系统用户资料")
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping
 	public Result<Void> updateUser(@RequestBody @Validated(RequestGroup.Update.class) SysUserDTO sysUserDTO) {
 		sysUserService.updateUser(sysUserDTO);
@@ -109,10 +104,9 @@ public class SysUserController {
 	/**
 	 * 分页查询系统用户信息
 	 */
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@GetMapping("/page")
-	public Result<PageResult<SysUserVO>> getUserPage(@NotNull(message = "页码不能为空") @Min(value = 1, message = "页码最小为1") Integer number, @NotNull(message = "每页大小不能为空") @Min(value = 1, message = "每页大小最小为1") @Max(value = 100, message = "每页大小最大为100") Integer limit, QuerySysUserDTO condition) {
-		PageResult<SysUserVO> result = sysUserService.getUserPage(number, limit, condition);
+	public Result<PageResult<SysUserVO>> getUserPage(@Validated QuerySysUserDTO condition) {
+		PageResult<SysUserVO> result = sysUserService.getUserPage(condition);
 		return Result.success("查询成功", result);
 	}
 	
@@ -122,7 +116,6 @@ public class SysUserController {
 	 * @param id 用户id
 	 * @return 用户详情信息
 	 */
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@GetMapping("/{id}")
 	public Result<SysUserDetailsVO> getUserDetails(@PathVariable Long id) {
 		SysUserDetailsVO userDetails = sysUserService.getUserDetails(id);
@@ -138,20 +131,16 @@ public class SysUserController {
 	 *
 	 * @param keyword 用户名/真名的模糊匹配词，客户这类人数多的角色靠它远程搜
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS,
-			RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@GetMapping("/options")
-	public Result<List<UserOptionVO>> getUserOptions(@RequestParam("roleCode")
-	@NotBlank(message = "角色码不能为空") String roleCode,
-	                                                   @RequestParam(value = "keyword", required = false) String keyword) {
+	public Result<List<UserOptionVO>> getUserOptions(
+			@RequestParam("roleCode") @NotBlank(message = "角色码不能为空") String roleCode,
+			@RequestParam(value = "keyword", required = false) String keyword) {
 		return Result.success("查询成功", sysUserService.listUsersByRoleCode(roleCode, keyword));
 	}
 	
 	/**
 	 * 按 id 批量取用户展示信息（登录级）：前端把列表和详情里的主键翻成姓名用
 	 */
-	@SaCheckRole(value = {RoleCodes.ADMIN, RoleCodes.WAREHOUSE_MANAGER, RoleCodes.DEVICE_OPS,
-			RoleCodes.CUSTOMER_SERVICE}, mode = SaMode.OR, type = StpKit.SYS_USER_TYPE)
 	@PostMapping("/brief")
 	public Result<List<UserOptionVO>> getUserBrief(@RequestBody @Validated UserBriefDTO userBriefDTO) {
 		return Result.success("查询成功", sysUserService.listUsersByIds(userBriefDTO.ids()));
@@ -178,7 +167,6 @@ public class SysUserController {
 	 * 所以换绑完当场生效，不需要被绑的人重新登录。
 	 */
 	@OperLog(module = "系统用户", type = OperationType.UPDATE, content = "换绑仓库人员")
-	@SaCheckRole(value = RoleCodes.ADMIN, type = StpKit.SYS_USER_TYPE)
 	@PutMapping("/warehouse-binding")
 	public Result<Void> bindWarehouseUsers(@RequestBody @Validated WarehouseBindingDTO warehouseBindingDTO) {
 		sysUserService.bindWarehouseUsers(warehouseBindingDTO);

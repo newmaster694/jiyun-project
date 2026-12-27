@@ -31,14 +31,25 @@ public class WorkRuleServiceImpl extends ServiceImpl<WorkRuleMapper, WorkRule> i
 	private static final SpelExpressionParser PARSER = new SpelExpressionParser();
 	
 	@Override
-	public PageResult<WorkRule> getRulePage(Integer number, Integer limit, QueryWorkRuleDTO condition) {
+	public PageResult<WorkRule> getRulePage(QueryWorkRuleDTO condition) {
 		LambdaQueryWrapper<WorkRule> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper
-				.like(StrUtil.isNotBlank(condition.ruleName()), WorkRule::getRuleName, condition.ruleName())
-				.eq(condition.woType() != null, WorkRule::getWoType, condition.woType())
-				.eq(condition.enabled() != null, WorkRule::getEnabled, condition.enabled())
+				.like(
+						StrUtil.isNotBlank(condition.getRuleName()),
+						WorkRule::getRuleName,
+						condition.getRuleName())
+				.eq(
+						condition.getWoType() != null,
+						WorkRule::getWoType,
+						condition.getWoType())
+				.eq(
+						condition.getEnabled() != null,
+						WorkRule::getEnabled,
+						condition.getEnabled())
 				.orderByDesc(WorkRule::getId);
 		
+		Integer number = condition.getNumber();
+		Integer limit = condition.getLimit();
 		Page<WorkRule> page = this.page(new Page<>(number, limit), queryWrapper);
 		return new PageResult<>(page.getRecords(), page.getTotal());
 	}
