@@ -39,5 +39,9 @@ build/
 .DS_Store
 
 ### custom
-.idea/**
+.idea
 **/src/main/resources/application.yml
+.agents
+.run
+docs
+database
