@@ -32,13 +32,10 @@ public class SaTokenConfig implements WebMvcConfigurer {
 								}
 							});
 					
-					//接下来是登录用户检查（代替一下 @Sacheck 注解），第一个是操作日志模块
-					SaRouter.match("/sys/operlog/**")
+					//接下来是登录用户检查（代替一下 @Sacheck 注解）
+					SaRouter.match("/sys/operlog/**", "/sys/role/**")
 							.check(r -> StpKit.SYS_USER.checkRole("admin"));
 					
-					//角色管理模块
-					SaRouter.match("/sys/role/**")
-							.check(r -> StpKit.SYS_USER.checkRole("admin"));
 					
 					//用户管理模块
 					SaRouter
